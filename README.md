@@ -1,3 +1,10 @@
+## Preview
+
+| Landing Page | Speaking Parts | Practice Features |
+| :---: | :---: | :---: |
+| <img src="assets/hero.png" width="300" alt="Landing Page"> | <img src="assets/speaking-parts.png" width="300" alt="Speaking Parts"> | <img src="assets/practice-features.png" width="300" alt="Practice Features"> |
+
+
 # Smoothie — IELTS Speaking practice
 
 Practise IELTS Speaking Parts 1–3, get structured AI feedback (Gemini), track recurring mistakes, build a vocabulary notebook, group related topics and reuse personal stories. English and Persian (RTL), light and dark themes.
