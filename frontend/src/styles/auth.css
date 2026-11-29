@@ -1,0 +1,23 @@
+.auth { min-height: 100dvh; display: grid; grid-template-rows: auto 1fr; }
+.auth-top { display: flex; align-items: center; justify-content: space-between; padding: var(--s-4) clamp(20px, 4vw, 40px); }
+.auth-main { display: grid; place-items: center; padding: var(--s-6) 20px var(--s-16); position: relative; }
+.auth-main::before {
+  /* a single quiet nod to the brand blend, behind the card */
+  content: ""; position: absolute; inset-inline: 10%; top: 50%; height: 2px; background: var(--blend); opacity: 0.35;
+}
+.auth-card {
+  position: relative; width: min(420px, 100%); display: grid; gap: var(--s-5);
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg);
+  padding: clamp(24px, 5vw, 40px); box-shadow: var(--shadow-2);
+}
+.auth-head { display: grid; gap: var(--s-2); }
+.auth-head h1 { font-size: var(--fs-2xl); }
+.auth-switch { font-size: var(--fs-sm); color: var(--ink-2); text-align: center; }
+.boot { min-height: 100dvh; }
+.auth-main { grid-template-columns: auto; }
+.auth-art { display: none; }
+@media (min-width: 1000px) {
+  .auth-main { grid-template-columns: minmax(0, 360px) minmax(0, 420px); justify-content: center; gap: var(--s-16); align-items: center; }
+  .auth-art { display: block; position: relative; z-index: 1; }
+  .auth-art .illo { --illo-cut: var(--bg); }
+}

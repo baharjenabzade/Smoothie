@@ -1,0 +1,481 @@
+"""Database models. Questions are shared content; everything else is owned by a user."""
+from datetime import date, datetime, timezone
+
+from sqlalchemy import (
+    JSON,
+    Column,
+    Date,
+    DateTime,
+    Float,
+    ForeignKey,
+    Integer,
+    String,
+    Table,
+    Text,
+    UniqueConstraint,
+)
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from app.db import Base
+
+
+def utcnow() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+# --- association tables (questions are referenced, never duplicated) -------
+
+question_topics = Table(
+    "question_topics",
+    Base.metadata,
+    Column("question_id", ForeignKey("questions.id", ondelete="CASCADE"), primary_key=True),
+    Column("topic_id", ForeignKey("topics.id", ondelete="CASCADE"), primary_key=True),
+)
+
+group_topics = Table(
+    "group_topics",
+    Base.metadata,
+    Column("group_id", ForeignKey("topic_groups.id", ondelete="CASCADE"), primary_key=True),
+    Column("topic_id", ForeignKey("topics.id", ondelete="CASCADE"), primary_key=True),
+)
+
+group_questions = Table(
+    "group_questions",
+    Base.metadata,
+    Column("group_id", ForeignKey("topic_groups.id", ondelete="CASCADE"), primary_key=True),
+    Column("question_id", ForeignKey("questions.id", ondelete="CASCADE"), primary_key=True),
+)
+
+story_topics = Table(
+    "story_topics",
+    Base.metadata,
+    Column("story_id", ForeignKey("stories.id", ondelete="CASCADE"), primary_key=True),
+    Column("topic_id", ForeignKey("topics.id", ondelete="CASCADE"), primary_key=True),
+)
+
+
+class User(Base):
+    __tablename__ = "users"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(120))
+    email: Mapped[str] = mapped_column(String(255), unique=True, index=True)
+    password_hash: Mapped[str] = mapped_column(String(255))
+    target_band: Mapped[float] = mapped_column(Float, default=7.0)
+    exam_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+    # plan
+    plan: Mapped[str] = mapped_column(String(20), default="free", server_default="free")
+    premium_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+    # referrals
+    referral_code: Mapped[str | None] = mapped_column(String(16), unique=True, nullable=True)
+    referred_by_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+
+    # community profile (partner discovery is opt-in)
+    bio: Mapped[str] = mapped_column(String(300), default="", server_default="")
+    discoverable: Mapped[bool] = mapped_column(default=False, server_default="0")
+    show_band: Mapped[bool] = mapped_column(default=False, server_default="0")
+    is_admin: Mapped[bool] = mapped_column(default=False, server_default="0")
+
+
+class Topic(Base):
+    __tablename__ = "topics"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    slug: Mapped[str] = mapped_column(String(60), unique=True)
+    name_en: Mapped[str] = mapped_column(String(120))
+    name_fa: Mapped[str] = mapped_column(String(120))
+    cluster: Mapped[str] = mapped_column(String(40), index=True)
+
+    questions: Mapped[list["Question"]] = relationship(
+        secondary=question_topics, back_populates="topics"
+    )
+
+
+class Question(Base):
+    __tablename__ = "questions"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    part: Mapped[int] = mapped_column(Integer, index=True)
+    text: Mapped[str] = mapped_column(Text)
+    cue_points: Mapped[list[str]] = mapped_column(JSON, default=list)  # Part 2 only
+    source: Mapped[str] = mapped_column(String(120), default="Smoothie", server_default="Smoothie")
+    is_active: Mapped[bool] = mapped_column(default=True, server_default="1", index=True)
+
+    topics: Mapped[list[Topic]] = relationship(
+        secondary=question_topics, back_populates="questions", lazy="selectin"
+    )
+
+
+class TopicGroup(Base):
+    __tablename__ = "topic_groups"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    name: Mapped[str] = mapped_column(String(120))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+    topics: Mapped[list[Topic]] = relationship(secondary=group_topics, lazy="selectin")
+    questions: Mapped[list[Question]] = relationship(secondary=group_questions, lazy="selectin")
+
+
+class PracticeSession(Base):
+    __tablename__ = "practice_sessions"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    part: Mapped[int] = mapped_column(Integer)
+    title: Mapped[str] = mapped_column(String(200))
+    group_id: Mapped[int | None] = mapped_column(
+        ForeignKey("topic_groups.id", ondelete="SET NULL"), nullable=True
+    )
+    story_id: Mapped[int | None] = mapped_column(
+        ForeignKey("stories.id", ondelete="SET NULL"), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
+
+    answers: Mapped[list["Answer"]] = relationship(
+        back_populates="session", cascade="all, delete-orphan", lazy="selectin",
+        order_by="Answer.created_at",
+    )
+
+
+class Answer(Base):
+    __tablename__ = "answers"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    session_id: Mapped[int] = mapped_column(
+        ForeignKey("practice_sessions.id", ondelete="CASCADE"), index=True
+    )
+    question_id: Mapped[int] = mapped_column(ForeignKey("questions.id"), index=True)
+    text: Mapped[str] = mapped_column(Text)
+    input_mode: Mapped[str] = mapped_column(String(20), default="text")
+
+    overall_band: Mapped[float] = mapped_column(Float)
+    fluency_coherence: Mapped[float] = mapped_column(Float)
+    lexical_resource: Mapped[float] = mapped_column(Float)
+    grammar: Mapped[float] = mapped_column(Float)
+    pronunciation: Mapped[float | None] = mapped_column(Float, nullable=True)  # voice answers only
+    feedback: Mapped[dict] = mapped_column(JSON)
+
+    # evaluation metadata
+    provider: Mapped[str] = mapped_column(String(40))
+    model: Mapped[str] = mapped_column(String(80))
+    prompt_version: Mapped[str] = mapped_column(String(20))
+    target_band: Mapped[float] = mapped_column(Float)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
+
+    session: Mapped[PracticeSession] = relationship(back_populates="answers")
+    question: Mapped[Question] = relationship(lazy="selectin")
+
+
+class GrammarIssue(Base):
+    __tablename__ = "grammar_issues"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    answer_id: Mapped[int] = mapped_column(ForeignKey("answers.id", ondelete="CASCADE"), index=True)
+    category: Mapped[str] = mapped_column(String(40), index=True)
+    original: Mapped[str] = mapped_column(Text)
+    correction: Mapped[str] = mapped_column(Text)
+    explanation: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class VocabularyItem(Base):
+    __tablename__ = "vocabulary_items"
+    __table_args__ = (UniqueConstraint("user_id", "term_key", name="uq_vocab_user_term"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    term: Mapped[str] = mapped_column(String(200))
+    term_key: Mapped[str] = mapped_column(String(200))  # lowercased, for duplicate checks
+    type: Mapped[str] = mapped_column(String(30))
+    topic: Mapped[str] = mapped_column(String(120), default="")
+    meaning: Mapped[str] = mapped_column(Text, default="")
+    example: Mapped[str] = mapped_column(Text, default="")
+    usage_note: Mapped[str] = mapped_column(Text, default="")
+    synonyms: Mapped[list[str]] = mapped_column(JSON, default=list)
+    common_mistakes: Mapped[str] = mapped_column(Text, default="")
+    source: Mapped[str] = mapped_column(String(30))  # answer | suggestion | topic | manual
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
+
+
+class Story(Base):
+    __tablename__ = "stories"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    title: Mapped[str] = mapped_column(String(200))
+    body: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+    topics: Mapped[list[Topic]] = relationship(secondary=story_topics, lazy="selectin")
+
+
+# ============================================================================
+# Usage, dictionary, graded content
+# ============================================================================
+
+class UsageEvent(Base):
+    """Counts AI actions that aren't stored elsewhere (for free-plan daily quotas)."""
+    __tablename__ = "usage_events"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    kind: Mapped[str] = mapped_column(String(30), index=True)  # story_adapt | vocab_generate | dictionary_ai | dictionary_lookup
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
+
+
+class DictionaryEntry(Base):
+    """Shared cache of dictionary lookups (not personal data)."""
+    __tablename__ = "dictionary_entries"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    word: Mapped[str] = mapped_column(String(80), unique=True, index=True)
+    found: Mapped[bool] = mapped_column(default=True)
+    data: Mapped[dict] = mapped_column(JSON, default=dict)        # normalised free-dictionary result
+    enrichment: Mapped[dict | None] = mapped_column(JSON, nullable=True)  # AI estimates (level, collocations)
+    fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+content_topics = Table(
+    "content_topics",
+    Base.metadata,
+    Column("content_id", ForeignKey("content_items.id", ondelete="CASCADE"), primary_key=True),
+    Column("topic_id", ForeignKey("topics.id", ondelete="CASCADE"), primary_key=True),
+)
+
+
+class ContentItem(Base):
+    __tablename__ = "content_items"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    slug: Mapped[str] = mapped_column(String(80), unique=True)
+    kind: Mapped[str] = mapped_column(String(20), index=True)   # story | audiobook | podcast | reader
+    level: Mapped[str] = mapped_column(String(2), index=True)   # A1..C2
+    title: Mapped[str] = mapped_column(String(200))
+    summary: Mapped[str] = mapped_column(Text)
+    body: Mapped[list] = mapped_column(JSON, default=list)       # chapters/sections of paragraphs or speaker lines
+    expressions: Mapped[list] = mapped_column(JSON, default=list)  # [{phrase, meaning}]
+    minutes: Mapped[int] = mapped_column(Integer, default=3)
+    source: Mapped[str] = mapped_column(String(20), default="original")  # original | external
+    external_url: Mapped[str] = mapped_column(String(400), default="")
+    attribution: Mapped[str] = mapped_column(String(200), default="")
+    cue_question_id: Mapped[int | None] = mapped_column(ForeignKey("questions.id", ondelete="SET NULL"), nullable=True)
+
+    topics: Mapped[list[Topic]] = relationship(secondary=content_topics, lazy="selectin")
+
+
+class ContentProgress(Base):
+    __tablename__ = "content_progress"
+    __table_args__ = (UniqueConstraint("user_id", "content_id", name="uq_progress_user_content"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    content_id: Mapped[int] = mapped_column(ForeignKey("content_items.id", ondelete="CASCADE"))
+    completed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
+
+
+# ============================================================================
+# Missions, points, discount codes
+# ============================================================================
+
+class PointsEvent(Base):
+    """Append-only ledger. `ref` is unique per user so the same reward can't be claimed twice."""
+    __tablename__ = "points_events"
+    __table_args__ = (UniqueConstraint("user_id", "ref", name="uq_points_user_ref"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    kind: Mapped[str] = mapped_column(String(20))  # mission | referral | redeem
+    ref: Mapped[str] = mapped_column(String(120))  # e.g. mission:daily_answer:2026-11-29
+    points: Mapped[int] = mapped_column(Integer)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
+
+
+class DiscountCode(Base):
+    __tablename__ = "discount_codes"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    code: Mapped[str] = mapped_column(String(24), unique=True)
+    percent: Mapped[int] = mapped_column(Integer)
+    points_cost: Mapped[int] = mapped_column(Integer)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+# ============================================================================
+# Community: clubs, speaking sessions, partners, safety
+# ============================================================================
+
+class Club(Base):
+    __tablename__ = "clubs"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    slug: Mapped[str] = mapped_column(String(80), unique=True)
+    name: Mapped[str] = mapped_column(String(120))
+    description: Mapped[str] = mapped_column(Text)
+    focus: Mapped[str] = mapped_column(String(40), default="general")  # topic cluster key or general
+    band_min: Mapped[float] = mapped_column(Float, default=4.0)
+    band_max: Mapped[float] = mapped_column(Float, default=9.0)
+    is_official: Mapped[bool] = mapped_column(default=False)
+    created_by_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class ClubMember(Base):
+    __tablename__ = "club_members"
+    __table_args__ = (UniqueConstraint("club_id", "user_id", name="uq_club_member"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    club_id: Mapped[int] = mapped_column(ForeignKey("clubs.id", ondelete="CASCADE"), index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    role: Mapped[str] = mapped_column(String(20), default="member")  # owner | member
+    joined_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class ClubPost(Base):
+    __tablename__ = "club_posts"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    club_id: Mapped[int] = mapped_column(ForeignKey("clubs.id", ondelete="CASCADE"), index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    body: Mapped[str] = mapped_column(Text)
+    shared_answer_id: Mapped[int | None] = mapped_column(ForeignKey("answers.id", ondelete="SET NULL"), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
+
+
+class SpeakingRoom(Base):
+    """A practice session that partners or club members join together."""
+    __tablename__ = "speaking_rooms"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    host_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    club_id: Mapped[int | None] = mapped_column(ForeignKey("clubs.id", ondelete="CASCADE"), nullable=True, index=True)
+    title: Mapped[str] = mapped_column(String(160))
+    question_id: Mapped[int | None] = mapped_column(ForeignKey("questions.id", ondelete="SET NULL"), nullable=True)
+    scheduled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    status: Mapped[str] = mapped_column(String(20), default="open")  # open | closed
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
+
+    question: Mapped[Question | None] = relationship(lazy="selectin")
+
+
+class RoomMember(Base):
+    __tablename__ = "room_members"
+    __table_args__ = (UniqueConstraint("room_id", "user_id", name="uq_room_member"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    room_id: Mapped[int] = mapped_column(ForeignKey("speaking_rooms.id", ondelete="CASCADE"), index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    joined_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class RoomMessage(Base):
+    __tablename__ = "room_messages"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    room_id: Mapped[int] = mapped_column(ForeignKey("speaking_rooms.id", ondelete="CASCADE"), index=True)
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    kind: Mapped[str] = mapped_column(String(10), default="text")  # text | voice | system
+    body: Mapped[str] = mapped_column(Text, default="")
+    audio_file: Mapped[str] = mapped_column(String(120), default="")
+    audio_mime: Mapped[str] = mapped_column(String(60), default="")
+    duration: Mapped[float] = mapped_column(Float, default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
+
+
+class PartnerRequest(Base):
+    __tablename__ = "partner_requests"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    from_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    to_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    message: Mapped[str] = mapped_column(String(300), default="")
+    status: Mapped[str] = mapped_column(String(20), default="pending")  # pending | accepted | declined | withdrawn
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    responded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class Block(Base):
+    __tablename__ = "blocks"
+    __table_args__ = (UniqueConstraint("blocker_id", "blocked_id", name="uq_block"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    blocker_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    blocked_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class Report(Base):
+    __tablename__ = "reports"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    reporter_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    target_type: Mapped[str] = mapped_column(String(20))  # user | post | message | club
+    target_id: Mapped[int] = mapped_column(Integer)
+    reason: Mapped[str] = mapped_column(String(500))
+    status: Mapped[str] = mapped_column(String(20), default="open")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+
+# ============================================================================
+# Content studio: hand-curated dictionary and reference library (RAG)
+# ============================================================================
+
+class CuratedWord(Base):
+    """Dictionary entries added by hand by admins. Shown before external sources."""
+    __tablename__ = "curated_words"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    word: Mapped[str] = mapped_column(String(80), unique=True, index=True)  # normalised (lowercase)
+    part_of_speech: Mapped[str] = mapped_column(String(30), default="")
+    ipa: Mapped[str] = mapped_column(String(80), default="")
+    level: Mapped[str] = mapped_column(String(2), default="")  # A1..C2 or ""
+    entry_type: Mapped[str] = mapped_column(String(20), default="word")
+    meaning: Mapped[str] = mapped_column(Text, default="")
+    meaning_fa: Mapped[str] = mapped_column(Text, default="")
+    examples: Mapped[list] = mapped_column(JSON, default=list)
+    synonyms: Mapped[list] = mapped_column(JSON, default=list)
+    antonyms: Mapped[list] = mapped_column(JSON, default=list)
+    collocations: Mapped[list] = mapped_column(JSON, default=list)
+    notes: Mapped[str] = mapped_column(Text, default="")
+    source: Mapped[str] = mapped_column(String(120), default="")
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+
+class KnowledgeDoc(Base):
+    """Reference material (sample answers, tips, band notes) the AI can consult. Split into chunks for retrieval."""
+    __tablename__ = "knowledge_docs"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    title: Mapped[str] = mapped_column(String(200))
+    kind: Mapped[str] = mapped_column(String(30), default="notes")  # sample_answer | band_notes | vocabulary | tips | notes
+    source: Mapped[str] = mapped_column(String(120), default="")
+    part: Mapped[int | None] = mapped_column(Integer, nullable=True)  # optional Part 1/2/3 focus
+    text: Mapped[str] = mapped_column(Text)
+    is_active: Mapped[bool] = mapped_column(default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+    chunks: Mapped[list["KnowledgeChunk"]] = relationship(back_populates="doc", cascade="all, delete-orphan",
+                                                          order_by="KnowledgeChunk.position")
+
+
+class KnowledgeChunk(Base):
+    __tablename__ = "knowledge_chunks"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    doc_id: Mapped[int] = mapped_column(ForeignKey("knowledge_docs.id", ondelete="CASCADE"), index=True)
+    position: Mapped[int] = mapped_column(Integer)
+    text: Mapped[str] = mapped_column(Text)
+
+    doc: Mapped[KnowledgeDoc] = relationship(back_populates="chunks")

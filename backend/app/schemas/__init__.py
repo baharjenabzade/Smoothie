@@ -1,0 +1,295 @@
+from datetime import date, datetime
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
+
+Lang = Literal["en", "fa"]
+VocabTypeIn = Literal["word", "collocation", "idiom", "phrasal_verb", "expression"]
+VocabSource = Literal["answer", "suggestion", "topic", "manual"]
+
+
+class ORM(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+
+def _half_band(v: float | None) -> float | None:
+    if v is None:
+        return v
+    if v * 2 != int(v * 2):
+        raise ValueError("Band must be in steps of 0.5")
+    return v
+
+
+# ---- auth / account ---------------------------------------------------------
+
+class RegisterIn(BaseModel):
+    name: str = Field(min_length=1, max_length=120)
+    email: EmailStr
+    password: str = Field(min_length=8, max_length=128)
+    ref: str | None = Field(default=None, max_length=16)
+
+    @field_validator("name")
+    @classmethod
+    def strip_name(cls, v: str) -> str:
+        v = v.strip()
+        if not v:
+            raise ValueError("Enter your name")
+        return v
+
+
+class LoginIn(BaseModel):
+    email: EmailStr
+    password: str = Field(min_length=1, max_length=128)
+
+
+class UserOut(ORM):
+    id: int
+    name: str
+    email: str
+    target_band: float
+    exam_date: date | None
+    created_at: datetime
+    plan: str = "free"
+    bio: str = ""
+    discoverable: bool = False
+    show_band: bool = False
+    is_admin: bool = False
+
+
+class AccountUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=120)
+    target_band: float | None = Field(default=None, ge=4.0, le=9.0)
+    exam_date: date | None = None
+    clear_exam_date: bool = False
+    bio: str | None = Field(default=None, max_length=300)
+    discoverable: bool | None = None
+    show_band: bool | None = None
+
+    @field_validator("target_band")
+    @classmethod
+    def half_band(cls, v: float | None) -> float | None:
+        return _half_band(v)
+
+
+class PasswordChange(BaseModel):
+    current_password: str = Field(min_length=1, max_length=128)
+    new_password: str = Field(min_length=8, max_length=128)
+
+
+class DeleteAccountIn(BaseModel):
+    password: str = Field(min_length=1, max_length=128)
+
+
+# ---- topics / questions -----------------------------------------------------
+
+class TopicOut(ORM):
+    id: int
+    slug: str
+    name_en: str
+    name_fa: str
+    cluster: str
+
+
+class PartCounts(BaseModel):
+    p1: int = 0
+    p2: int = 0
+    p3: int = 0
+
+
+class TopicDetail(TopicOut):
+    counts: PartCounts
+    related: list[str]
+
+
+class ClusterOut(BaseModel):
+    key: str
+    name_en: str
+    name_fa: str
+    topics: list[TopicDetail]
+
+
+class QuestionOut(ORM):
+    id: int
+    part: int
+    text: str
+    cue_points: list[str]
+    topics: list[TopicOut]
+
+
+class QuestionDetail(QuestionOut):
+    related: list[QuestionOut]
+
+
+class QuestionPage(BaseModel):
+    items: list[QuestionOut]
+    total: int
+
+
+# ---- practice ---------------------------------------------------------------
+
+class AnswerIn(BaseModel):
+    question_id: int
+    text: str = Field(min_length=1, max_length=8000)
+    session_id: int | None = None
+    group_id: int | None = None
+    story_id: int | None = None
+    feedback_language: Lang = "en"
+
+    @field_validator("text")
+    @classmethod
+    def enough_words(cls, v: str) -> str:
+        v = v.strip()
+        if len(v.split()) < 5:
+            raise ValueError("Write at least a few sentences (5+ words) so there is something to assess")
+        return v
+
+
+class AnswerOut(ORM):
+    id: int
+    session_id: int
+    question: QuestionOut
+    text: str
+    input_mode: str
+    overall_band: float
+    fluency_coherence: float
+    lexical_resource: float
+    grammar: float
+    pronunciation: float | None = None
+    feedback: dict
+    provider: str
+    model: str
+    prompt_version: str
+    target_band: float
+    created_at: datetime
+
+
+class SessionSummary(BaseModel):
+    id: int
+    part: int
+    title: str
+    created_at: datetime
+    answer_count: int
+    average_band: float | None
+
+
+class SessionDetail(SessionSummary):
+    answers: list[AnswerOut]
+
+
+class SessionPage(BaseModel):
+    items: list[SessionSummary]
+    total: int
+
+
+# ---- groups -----------------------------------------------------------------
+
+class GroupIn(BaseModel):
+    name: str = Field(min_length=1, max_length=120)
+    topic_ids: list[int] = Field(default_factory=list, max_length=40)
+    question_ids: list[int] = Field(default_factory=list, max_length=200)
+
+
+class GroupOut(BaseModel):
+    id: int
+    name: str
+    topics: list[TopicOut]
+    question_ids: list[int]
+    counts: PartCounts
+    updated_at: datetime
+
+
+# ---- stories ----------------------------------------------------------------
+
+class StoryIn(BaseModel):
+    title: str = Field(min_length=1, max_length=200)
+    body: str = Field(min_length=20, max_length=8000)
+    topic_ids: list[int] = Field(default_factory=list, max_length=20)
+
+
+class StoryOut(BaseModel):
+    id: int
+    title: str
+    body: str
+    topics: list[TopicOut]
+    matching_count: int
+    created_at: datetime
+    updated_at: datetime
+
+
+class MatchingCueCard(BaseModel):
+    question: QuestionOut
+    practised: bool
+
+
+class StoryDetail(StoryOut):
+    matches: list[MatchingCueCard]
+
+
+class AdaptIn(BaseModel):
+    question_id: int
+    feedback_language: Lang = "en"
+
+
+class AdaptOut(BaseModel):
+    adapted_answer: str
+    details_used: list[str]
+    details_not_fitting: list[str]
+    missing_information_questions: list[str]
+    tips: list[str]
+
+
+# ---- vocabulary -------------------------------------------------------------
+
+class VocabIn(BaseModel):
+    term: str = Field(min_length=1, max_length=200)
+    type: VocabTypeIn = "word"
+    topic: str = Field(default="", max_length=120)
+    meaning: str = Field(default="", max_length=2000)
+    example: str = Field(default="", max_length=2000)
+    usage_note: str = Field(default="", max_length=2000)
+    synonyms: list[str] = Field(default_factory=list, max_length=12)
+    common_mistakes: str = Field(default="", max_length=2000)
+    source: VocabSource = "manual"
+
+
+class VocabOut(ORM):
+    id: int
+    term: str
+    type: str
+    topic: str
+    meaning: str
+    example: str
+    usage_note: str
+    synonyms: list[str]
+    common_mistakes: str
+    source: str
+    created_at: datetime
+
+
+class VocabPage(BaseModel):
+    items: list[VocabOut]
+    total: int
+    topics: list[str]
+
+
+class GenerateIn(BaseModel):
+    topic: str = Field(min_length=2, max_length=120)
+    count: int = Field(default=10, ge=5, le=20)
+    save: bool = True
+    feedback_language: Lang = "en"
+
+
+class GeneratedItem(BaseModel):
+    term: str
+    type: str
+    meaning: str
+    example: str
+    usage_note: str
+    synonyms: list[str]
+    common_mistakes: str
+    saved_id: int | None
+    duplicate: bool
+
+
+class GenerateOut(BaseModel):
+    items: list[GeneratedItem]

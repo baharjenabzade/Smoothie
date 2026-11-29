@@ -1,0 +1,86 @@
+import { lazy, Suspense, type ReactNode } from "react";
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { Loader } from "./components/Loader";
+import { PageSkeleton, ToastProvider } from "./components/ui";
+import { AuthProvider, useAuth } from "./lib/auth";
+import { PrefsProvider } from "./lib/prefs";
+import { Landing } from "./pages/Landing";
+
+// The authenticated app is code-split so the landing page stays light.
+const AuthPage = lazy(() => import("./pages/Auth"));
+const Privacy = lazy(() => import("./pages/Privacy"));
+const NotFound = lazy(() => import("./pages/NotFound"));
+const AppLayout = lazy(() => import("./app/AppLayout"));
+const Dashboard = lazy(() => import("./app/Dashboard"));
+const Practice = lazy(() => import("./app/Practice"));
+const Library = lazy(() => import("./app/Library"));
+const Stories = lazy(() => import("./app/Stories"));
+const StoryDetail = lazy(() => import("./app/StoryDetail"));
+const Vocabulary = lazy(() => import("./app/Vocabulary"));
+const Insights = lazy(() => import("./app/Insights"));
+const History = lazy(() => import("./app/History"));
+const SessionDetail = lazy(() => import("./app/SessionDetail"));
+const Account = lazy(() => import("./app/Account"));
+const ListenItem = lazy(() => import("./app/Listen"));
+const Plans = lazy(() => import("./app/Plans"));
+const Missions = lazy(() => import("./app/Missions"));
+const Clubs = lazy(() => import("./app/Clubs"));
+const ClubDetail = lazy(() => import("./app/ClubDetail"));
+const Room = lazy(() => import("./app/Room"));
+const Studio = lazy(() => import("./app/Studio"));
+
+function RequireAuth({ children }: { children: ReactNode }) {
+  const { user, status } = useAuth();
+  const loc = useLocation();
+  if (status === "loading") return <div className="boot"><Loader /></div>;
+  if (!user) return <Navigate to="/login" replace state={{ from: loc.pathname + loc.search }} />;
+  return <>{children}</>;
+}
+
+function GuestOnly({ children }: { children: ReactNode }) {
+  const { user, status } = useAuth();
+  if (status === "loading") return <div className="boot"><Loader /></div>;
+  if (user) return <Navigate to="/app" replace />;
+  return <>{children}</>;
+}
+
+export function App() {
+  return (
+    <PrefsProvider>
+      <AuthProvider>
+        <ToastProvider>
+          <BrowserRouter>
+            <Suspense fallback={<div className="boot"><Loader /></div>}>
+              <Routes>
+                <Route path="/" element={<Landing />} />
+                <Route path="/login" element={<GuestOnly><AuthPage mode="login" /></GuestOnly>} />
+                <Route path="/register" element={<GuestOnly><AuthPage mode="register" /></GuestOnly>} />
+                <Route path="/privacy" element={<Privacy />} />
+                <Route path="/app" element={<RequireAuth><AppLayout /></RequireAuth>}>
+                  <Route index element={<Suspense fallback={<PageSkeleton />}><Dashboard /></Suspense>} />
+                  <Route path="practice" element={<Suspense fallback={<PageSkeleton />}><Practice /></Suspense>} />
+                  <Route path="library" element={<Suspense fallback={<PageSkeleton />}><Library /></Suspense>} />
+                  <Route path="stories" element={<Suspense fallback={<PageSkeleton />}><Stories /></Suspense>} />
+                  <Route path="stories/:id" element={<Suspense fallback={<PageSkeleton />}><StoryDetail /></Suspense>} />
+                  <Route path="vocabulary" element={<Suspense fallback={<PageSkeleton />}><Vocabulary /></Suspense>} />
+                  <Route path="insights" element={<Suspense fallback={<PageSkeleton />}><Insights /></Suspense>} />
+                  <Route path="history" element={<Suspense fallback={<PageSkeleton />}><History /></Suspense>} />
+                  <Route path="history/:id" element={<Suspense fallback={<PageSkeleton />}><SessionDetail /></Suspense>} />
+                  <Route path="account" element={<Suspense fallback={<PageSkeleton />}><Account /></Suspense>} />
+                  <Route path="listen/:slug" element={<Suspense fallback={<PageSkeleton />}><ListenItem /></Suspense>} />
+                  <Route path="plans" element={<Suspense fallback={<PageSkeleton />}><Plans /></Suspense>} />
+                  <Route path="missions" element={<Suspense fallback={<PageSkeleton />}><Missions /></Suspense>} />
+                  <Route path="clubs" element={<Suspense fallback={<PageSkeleton />}><Clubs /></Suspense>} />
+                  <Route path="clubs/:id" element={<Suspense fallback={<PageSkeleton />}><ClubDetail /></Suspense>} />
+                  <Route path="sessions/:id" element={<Suspense fallback={<PageSkeleton />}><Room /></Suspense>} />
+                  <Route path="studio" element={<Suspense fallback={<PageSkeleton />}><Studio /></Suspense>} />
+                </Route>
+                <Route path="*" element={<NotFound />} />
+              </Routes>
+            </Suspense>
+          </BrowserRouter>
+        </ToastProvider>
+      </AuthProvider>
+    </PrefsProvider>
+  );
+}

@@ -1,0 +1,133 @@
+
+import { useEffect } from "react";
+import { Link, useLocation } from "react-router-dom";
+import { Illo } from "../components/Illustrations";
+import { recView } from "../components/recs";
+import { EmptyState, ErrorState, Meter, PageHeader, PageSkeleton } from "../components/ui";
+import { api } from "../lib/api";
+import { useDocumentTitle, useQuery } from "../lib/hooks";
+import { useI18n, type Key } from "../lib/i18n";
+import type { Criterion } from "../lib/types";
+
+const CRITS: Criterion[] = ["fluency_coherence", "lexical_resource", "grammar"];
+
+export default function Insights() {
+  const { t, fmt } = useI18n();
+  useDocumentTitle(t("insights.title"));
+  const q = useQuery(() => api.insights(), []);
+  const loc = useLocation();
+
+  useEffect(() => {
+    if (!q.data || !loc.hash) return;
+    const el = document.getElementById(loc.hash.slice(1));
+    el?.scrollIntoView({ behavior: "smooth", block: "start" });
+    el?.querySelector<HTMLElement>("h3")?.focus();
+  }, [q.data, loc.hash]);
+
+  if (q.loading && !q.data) return <PageSkeleton />;
+  if (q.error) return <ErrorState error={q.error} onRetry={q.reload} />;
+  const d = q.data!;
+
+  if (d.answers === 0) {
+    return (
+      <>
+        <PageHeader title={t("insights.title")} sub={t("insights.sub")} />
+        <EmptyState art={<Illo name="progress" size={150} />} title={t("insights.empty.title")} body={t("insights.empty.body")}
+          action={<Link className="btn btn-primary" to="/app/practice?part=1">{t("rec.first_answer.cta")}</Link>} />
+      </>
+    );
+  }
+
+  const recs = d.recommendations.map((r) => recView(r, t, fmt.band));
+
+  return (
+    <>
+      <PageHeader title={t("insights.title")} sub={t("insights.sub")} />
+
+      <section aria-labelledby="plan-h">
+        <h2 className="h-sec" id="plan-h">{t("insights.plan")}</h2>
+        <ol className="plan">
+          {recs.map((r) => (
+            <li key={r.title}>
+              <div className="stack" style={{ gap: 6 }}>
+                <h3>{r.title}</h3>
+                <p className="muted">{r.body}</p>
+                {r.tip && <p className="subtle">{r.tip}</p>}
+                <div><Link to={r.to} className="btn btn-secondary btn-sm">{r.cta}</Link></div>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <section className="section-gap" aria-labelledby="pat-h">
+        <h2 className="h-sec" id="pat-h">{t("insights.patterns")}</h2>
+        {d.patterns.length === 0 ? <p className="muted">{t("insights.patterns.empty")}</p> : (
+          <div className="patterns">
+            {d.patterns.map((p) => (
+              <article key={p.category} id={`gram-${p.category}`} className="pattern" style={{ scrollMarginTop: 80 }}>
+                <div className="pattern-head">
+                  <h3 tabIndex={-1}>{t(`gram.${p.category}` as Key).replace(/^./, (c) => c.toUpperCase())}</h3>
+                  <span className="subtle">{t("insights.times", { n: p.count })}</span>
+                  <div className="pattern-count" aria-hidden="true">{Array.from({ length: Math.min(p.count, 20) }, (_, i) => <i key={i} />)}</div>
+                </div>
+                <div className="corrections">
+                  {p.examples.map((ex, i) => (
+                    <div key={i} className="corr">
+                      <div className="corr-line"><span className="corr-k">{t("result.youSaid")}</span><p className="en"><del>{ex.original}</del></p></div>
+                      <div className="corr-line"><span className="corr-k">{t("result.better")}</span><p className="en"><ins>{ex.correction}</ins></p></div>
+                      {ex.explanation && <p className="corr-why">{ex.explanation}</p>}
+                    </div>
+                  ))}
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <div className="grid-2 section-gap">
+        <section className="panel" aria-labelledby="crit-h">
+          <h2 className="h-sec" id="crit-h">{t("insights.criteria")}</h2>
+          <div className="crit-table">
+            <div className="crit-table-row crit-table-head" aria-hidden="true">
+              <span /> <span /> <span style={{ textAlign: "end" }}>{t("insights.criteria.recent")}</span><span style={{ textAlign: "end" }}>{t("insights.criteria.all")}</span>
+            </div>
+            {CRITS.map((c) => (
+              <div key={c} className="crit-table-row">
+                <span>{t(`crit.short.${c}` as Key)}</span>
+                <Meter value={d.criteria_recent?.[c] ?? 0} label={`${t(`crit.${c}` as Key)}: ${fmt.band(d.criteria_recent?.[c])}`} />
+                <b aria-label={`${t("insights.criteria.recent")} ${fmt.band(d.criteria_recent?.[c])}`}>{fmt.band(d.criteria_recent?.[c])}</b>
+                <b className="muted" aria-label={`${t("insights.criteria.all")} ${fmt.band(d.criteria_all?.[c])}`}>{fmt.band(d.criteria_all?.[c])}</b>
+              </div>
+            ))}
+            <div className="crit-table-row"><span className="subtle">{t("crit.pronunciation")}</span><span className="subtle">{t("crit.notAssessed")}</span></div>
+          </div>
+        </section>
+        <section className="panel" aria-labelledby="parts-h">
+          <h2 className="h-sec" id="parts-h">{t("insights.parts")}</h2>
+          <div className="crit-table">
+            {[1, 2, 3].map((p) => {
+              const pd = d.parts[String(p)];
+              return (
+                <div key={p} className="crit-table-row" style={{ gridTemplateColumns: "minmax(0,1.4fr) minmax(0,2fr) 3.5ch" }}>
+                  <span>{t("part.label", { n: p })} <span className="subtle">({pd ? t("history.answers", { n: pd.count }) : t("dash.parts.none")})</span></span>
+                  <Meter value={pd?.band ?? 0} label={`${t("part.label", { n: p })}: ${fmt.band(pd?.band)}`} />
+                  <b>{fmt.band(pd?.band)}</b>
+                </div>
+              );
+            })}
+          </div>
+          {d.top_topics.length > 0 && (
+            <>
+              <h3 style={{ fontSize: "var(--fs-md)", marginTop: 24, marginBottom: 8, fontFamily: "var(--font-ui)", fontWeight: 620 }}>{t("insights.topics")}</h3>
+              <ul className="list-rows" style={{ listStyle: "none" }}>
+                {d.top_topics.map((x) => <li key={x.title} className="row-between" style={{ padding: "8px 0" }}><span>{x.title}</span><span className="subtle num">{fmt.num(x.count)}</span></li>)}
+              </ul>
+            </>
+          )}
+        </section>
+      </div>
+    </>
+  );
+}

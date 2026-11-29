@@ -1,0 +1,54 @@
+from fastapi import APIRouter, Depends, HTTPException, Response, status
+from sqlalchemy.orm import Session
+
+from app.core.config import get_settings
+from app.core.deps import get_current_user
+from app.core.security import hash_password, verify_password
+from app.db import get_db
+from app.models import User
+from app.schemas import AccountUpdate, DeleteAccountIn, PasswordChange, UserOut
+
+router = APIRouter(prefix="/account", tags=["account"])
+
+
+@router.patch("", response_model=UserOut)
+def update_account(data: AccountUpdate, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    if data.name is not None:
+        user.name = data.name.strip()
+    if data.target_band is not None:
+        user.target_band = data.target_band
+    if data.bio is not None:
+        user.bio = data.bio.strip()
+    if data.discoverable is not None:
+        user.discoverable = data.discoverable
+    if data.show_band is not None:
+        user.show_band = data.show_band
+    if data.clear_exam_date:
+        user.exam_date = None
+    elif data.exam_date is not None:
+        user.exam_date = data.exam_date
+    db.commit()
+    db.refresh(user)
+    return user
+
+
+@router.post("/password", status_code=status.HTTP_204_NO_CONTENT)
+def change_password(data: PasswordChange, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    if not verify_password(data.current_password, user.password_hash):
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, detail={
+            "code": "wrong_password", "message": "Current password is incorrect.",
+            "fields": {"current_password": "wrong_password"}})
+    user.password_hash = hash_password(data.new_password)
+    db.commit()
+
+
+@router.post("/delete", status_code=status.HTTP_204_NO_CONTENT)
+def delete_account(data: DeleteAccountIn, response: Response, user: User = Depends(get_current_user),
+                   db: Session = Depends(get_db)):
+    """Permanently deletes the account and all owned data (cascades)."""
+    if not verify_password(data.password, user.password_hash):
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, detail={
+            "code": "wrong_password", "message": "Password is incorrect.", "fields": {"password": "wrong_password"}})
+    db.delete(user)
+    db.commit()
+    response.delete_cookie(get_settings().cookie_name, path="/")

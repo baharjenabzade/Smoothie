@@ -1,0 +1,128 @@
+import {
+  BookA, BookOpen, Flag, PenTool, History, Layers, LayoutDashboard, LineChart, LogOut, MessagesSquare, MoreHorizontal, Sparkles, UserRound, UsersRound,
+} from "lucide-react";
+import { useEffect, useState } from "react";
+import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { LookupProvider } from "../components/Dictionary";
+import { LangToggle, Logo, Modal, ThemeToggle } from "../components/ui";
+import { useAuth } from "../lib/auth";
+import { useI18n, type Key } from "../lib/i18n";
+import "../styles/app.css";
+
+const NAV: { to: string; key: Key; icon: typeof Layers; end?: boolean; mobile?: boolean }[] = [
+  { to: "/app", key: "nav.dashboard", icon: LayoutDashboard, end: true, mobile: true },
+  { to: "/app/practice", key: "nav.practice", icon: MessagesSquare, mobile: true },
+  { to: "/app/library", key: "nav.library", icon: Layers },
+  { to: "/app/stories", key: "nav.stories", icon: BookOpen },
+  { to: "/app/vocabulary", key: "nav.vocabulary", icon: BookA, mobile: true },
+  { to: "/app/clubs", key: "nav.clubs", icon: UsersRound, mobile: true },
+  { to: "/app/missions", key: "nav.missions", icon: Flag },
+  { to: "/app/insights", key: "nav.insights", icon: LineChart },
+  { to: "/app/history", key: "nav.history", icon: History },
+  { to: "/app/account", key: "nav.account", icon: UserRound },
+];
+
+export default function AppLayout() {
+  const { t } = useI18n();
+  const { user, logout, sessionExpired } = useAuth();
+  const nav = useNavigate();
+  const loc = useLocation();
+  const [moreOpen, setMoreOpen] = useState(false);
+
+  useEffect(() => { setMoreOpen(false); }, [loc.pathname]);
+  useEffect(() => {
+    // move focus to the page heading on navigation, for keyboard and screen-reader users
+    const h = document.querySelector<HTMLElement>("#app-main h1");
+    if (h) { h.setAttribute("tabindex", "-1"); h.focus({ preventScroll: true }); }
+    window.scrollTo(0, 0);
+  }, [loc.pathname]);
+  useEffect(() => {
+    if (sessionExpired) nav("/login", { replace: true, state: { from: loc.pathname } });
+  }, [sessionExpired, nav, loc.pathname]);
+
+  async function doLogout() {
+    await logout();
+    nav("/", { replace: true });
+  }
+
+  const initials = (user?.name ?? "?").trim().split(/\s+/).map((p) => p[0]).slice(0, 2).join("").toUpperCase();
+  const moreActive = NAV.some((n) => !n.mobile && loc.pathname.startsWith(n.to));
+
+  return (
+    <div className="shell">
+      <a className="skip-link" href="#app-main">{t("nav.skip")}</a>
+
+      <aside className="sidebar">
+        <div className="sidebar-logo"><Logo to="/app" size={28} /></div>
+        <nav aria-label={t("nav.main")} className="sidenav">
+          {NAV.map(({ to, key, icon: Icon, end }) => (
+            <NavLink key={to} to={to} end={end} className="sidenav-link">
+              <Icon aria-hidden="true" /><span>{t(key)}</span>
+            </NavLink>
+          ))}
+          {user?.is_admin && (
+            <NavLink to="/app/studio" className="sidenav-link sidenav-admin"><PenTool aria-hidden="true" /><span>{t("nav.studio")}</span></NavLink>
+          )}
+        </nav>
+        <div className="sidebar-foot">
+          {user?.plan === "premium" ? (
+            <NavLink to="/app/plans" className="plan-link is-premium"><Sparkles aria-hidden="true" />{t("plan.premium")}</NavLink>
+          ) : (
+            <NavLink to="/app/plans" className="plan-link"><Sparkles aria-hidden="true" />{t("plan.goPremium")}</NavLink>
+          )}
+          <div className="row" style={{ gap: 2 }}>
+            <ThemeToggle />
+            <LangToggle />
+          </div>
+          <div className="sidebar-user">
+            <span className="avatar" aria-hidden="true">{initials}</span>
+            <span className="grow sidebar-user-name" title={user?.email}>{user?.name}</span>
+            <button type="button" className="btn btn-quiet btn-icon btn-sm" onClick={doLogout} aria-label={t("nav.logout")} title={t("nav.logout")}>
+              <LogOut className="flip" />
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      <header className="topbar">
+        <Logo to="/app" size={26} />
+        <div className="row" style={{ gap: 0 }}>
+          <LangToggle compact />
+          <ThemeToggle />
+        </div>
+      </header>
+
+      <main id="app-main" className="main">
+        <LookupProvider>
+          <Outlet />
+        </LookupProvider>
+      </main>
+
+      <nav className="tabbar" aria-label={t("nav.main")}>
+        {NAV.filter((n) => n.mobile).map(({ to, key, icon: Icon, end }) => (
+          <NavLink key={to} to={to} end={end} className="tab">
+            <Icon aria-hidden="true" /><span>{t(key)}</span>
+          </NavLink>
+        ))}
+        <button type="button" className={`tab ${moreActive ? "active" : ""}`} onClick={() => setMoreOpen(true)} aria-haspopup="dialog">
+          <MoreHorizontal aria-hidden="true" /><span>{t("nav.more")}</span>
+        </button>
+      </nav>
+
+      <Modal open={moreOpen} onClose={() => setMoreOpen(false)}>
+        <div className="row-between">
+          <h2>{t("nav.more")}</h2>
+          <button type="button" className="btn btn-quiet btn-sm" onClick={() => setMoreOpen(false)}>{t("action.close")}</button>
+        </div>
+        <nav className="more-list" aria-label={t("nav.more")}>
+          {NAV.filter((n) => !n.mobile).map(({ to, key, icon: Icon }) => (
+            <NavLink key={to} to={to} className="sidenav-link"><Icon aria-hidden="true" /><span>{t(key)}</span></NavLink>
+          ))}
+          {user?.is_admin && <NavLink to="/app/studio" className="sidenav-link"><PenTool aria-hidden="true" /><span>{t("nav.studio")}</span></NavLink>}
+          <NavLink to="/app/plans" className="sidenav-link"><Sparkles aria-hidden="true" /><span>{user?.plan === "premium" ? t("plan.premium") : t("plan.goPremium")}</span></NavLink>
+          <button type="button" className="sidenav-link" onClick={doLogout}><LogOut className="flip" aria-hidden="true" /><span>{t("nav.logout")}</span></button>
+        </nav>
+      </Modal>
+    </div>
+  );
+}

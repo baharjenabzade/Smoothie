@@ -1,0 +1,152 @@
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from app.ai import prompts
+from app.ai.provider import LLMProvider, get_provider
+from app.core.deps import ai_rate_limit, get_current_user
+from app.db import get_db
+from app.models import Answer, PracticeSession, Question, Story, TopicGroup, User
+from app.schemas import AnswerIn, AnswerOut, SessionDetail, SessionPage
+from app.services import insights as insight_svc
+from app.core.config import get_settings
+from app.services.evaluation import find_references, run_evaluation, run_voice_evaluation, save_answer
+from app.services.plans import check_quota
+
+router = APIRouter(tags=["practice"])
+
+
+def _not_found(what: str):
+    return HTTPException(status.HTTP_404_NOT_FOUND, detail={"code": "not_found", "message": f"{what} not found."})
+
+
+def _owned_session(db: Session, user: User, session_id: int) -> PracticeSession:
+    s = db.get(PracticeSession, session_id)
+    if not s or s.user_id != user.id:
+        raise _not_found("Session")
+    return s
+
+
+def _prepare(db: Session, user: User, question_id: int, session_id: int | None, group_id: int | None,
+             story_id: int | None) -> tuple[Question, PracticeSession | None]:
+    question = db.get(Question, question_id)
+    if not question:
+        raise _not_found("Question")
+    session = None
+    if session_id:
+        session = _owned_session(db, user, session_id)
+        if session.part != question.part:
+            session = None  # a session holds one speaking part; start a fresh one
+    for model, oid, label in ((TopicGroup, group_id, "Group"), (Story, story_id, "Story")):
+        if oid:
+            obj = db.get(model, oid)
+            if not obj or obj.user_id != user.id:
+                raise _not_found(label)
+    return question, session
+
+
+@router.post("/practice/answers", response_model=AnswerOut, status_code=status.HTTP_201_CREATED)
+async def submit_answer(
+    data: AnswerIn,
+    user: User = Depends(ai_rate_limit),
+    db: Session = Depends(get_db),
+    provider: LLMProvider = Depends(get_provider),
+):
+    question, session = _prepare(db, user, data.question_id, data.session_id, data.group_id, data.story_id)
+    check_quota(db, user, "text_evaluation")
+    target = user.target_band
+    refs = find_references(db, question)
+    db.commit()  # release the connection while waiting on the AI provider
+
+    out = await run_evaluation(provider, question=question, text=data.text, target_band=target,
+                               feedback_language=data.feedback_language, references=refs)
+    return save_answer(db, user=user, question=question, session=session, group_id=data.group_id,
+                       story_id=data.story_id, text=data.text, out=out,
+                       feedback_language=data.feedback_language, provider=provider,
+                       prompt_version=prompts.EVALUATION_PROMPT_VERSION, references=refs)
+
+
+AUDIO_TYPES = {"audio/wav", "audio/x-wav", "audio/wave", "audio/webm", "audio/ogg", "audio/mpeg", "audio/mp4",
+               "audio/aac", "audio/flac"}
+
+
+@router.post("/practice/voice-answers", response_model=AnswerOut, status_code=status.HTTP_201_CREATED)
+async def submit_voice_answer(
+    question_id: int = Form(...),
+    feedback_language: str = Form("en"),
+    session_id: int | None = Form(None),
+    group_id: int | None = Form(None),
+    story_id: int | None = Form(None),
+    audio: UploadFile = File(...),
+    user: User = Depends(ai_rate_limit),
+    db: Session = Depends(get_db),
+    provider: LLMProvider = Depends(get_provider),
+):
+    """Evaluates a recorded answer on all four criteria. The audio is sent to the AI and not stored."""
+    mime = (audio.content_type or "").split(";")[0].lower()
+    if mime not in AUDIO_TYPES:
+        raise HTTPException(415, detail={"code": "bad_audio", "message": "Unsupported audio format."})
+    data = await audio.read(get_settings().max_voice_answer_bytes + 1)
+    if len(data) > get_settings().max_voice_answer_bytes:
+        raise HTTPException(413, detail={"code": "audio_too_large", "message": "The recording is too long."})
+    if len(data) < 2000:
+        raise HTTPException(422, detail={"code": "audio_too_short", "message": "The recording is too short."})
+    lang = feedback_language if feedback_language in ("en", "fa") else "en"
+    question, session = _prepare(db, user, question_id, session_id, group_id, story_id)
+    check_quota(db, user, "voice_evaluation")
+    target = user.target_band
+    refs = find_references(db, question)
+    db.commit()
+
+    out = await run_voice_evaluation(provider, question=question, audio=data, mime=mime, target_band=target,
+                                     feedback_language=lang, references=refs)
+    return save_answer(db, user=user, question=question, session=session, group_id=group_id, story_id=story_id,
+                       text="", out=out, feedback_language=lang, provider=provider,
+                       prompt_version=prompts.EVALUATION_PROMPT_VERSION + "-voice", references=refs)
+
+
+@router.get("/answers/{answer_id}", response_model=AnswerOut)
+def get_answer(answer_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    a = db.get(Answer, answer_id)
+    if not a or a.session.user_id != user.id:
+        raise _not_found("Answer")
+    return a
+
+
+@router.get("/sessions", response_model=SessionPage)
+def list_sessions(
+    part: int | None = Query(None, ge=1, le=3),
+    limit: int = Query(20, ge=1, le=100),
+    offset: int = Query(0, ge=0),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    stmt = select(PracticeSession).where(PracticeSession.user_id == user.id)
+    if part:
+        stmt = stmt.where(PracticeSession.part == part)
+    total = db.scalar(select(func.count()).select_from(stmt.subquery())) or 0
+    rows = db.scalars(stmt.order_by(PracticeSession.created_at.desc(), PracticeSession.id.desc())
+                      .limit(limit).offset(offset))
+    return {"items": [insight_svc.session_summary(s) for s in rows], "total": total}
+
+
+@router.get("/sessions/{session_id}", response_model=SessionDetail)
+def get_session(session_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    s = _owned_session(db, user, session_id)
+    return {**insight_svc.session_summary(s), "answers": s.answers}
+
+
+@router.delete("/sessions/{session_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_session(session_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    db.delete(_owned_session(db, user, session_id))
+    db.commit()
+
+
+@router.get("/dashboard")
+def get_dashboard(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    return insight_svc.dashboard(db, user)
+
+
+@router.get("/insights")
+def get_insights(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    return insight_svc.insights(db, user)

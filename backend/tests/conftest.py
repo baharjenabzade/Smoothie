@@ -1,0 +1,121 @@
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine, event
+from sqlalchemy.orm import sessionmaker
+from sqlalchemy.pool import StaticPool
+
+from app.ai.provider import AIError, get_provider
+from app.ai.schemas import (
+    CriterionFeedback, Correction, DictionaryEnrichment, EvaluationOutput, GeneratedVocabItem, GrammarIssueOut,
+    PronunciationIssue, StoryAdaptationOutput, VocabularyGenerationOutput, VocabularyUpgrade, VoiceEvaluationOutput,
+)
+from app.services.dictionary import get_fetcher
+from app.core.ratelimit import limiter
+from app.db import Base, get_db
+from app.main import app
+from app.seed.seed import seed
+
+
+class FakeProvider:
+    name = "fake"
+    model = "fake-1"
+
+    def __init__(self):
+        self.fail: AIError | None = None
+        self.bands = (6.5, 6.0, 5.5)
+        self.calls: list[dict] = []
+
+    async def generate(self, *, system, prompt, schema, temperature=0.3, audio=None):
+        self.calls.append({"schema": schema.__name__, "prompt": prompt, "audio": audio})
+        if self.fail:
+            raise self.fail
+        if schema is DictionaryEnrichment:
+            return DictionaryEnrichment(level="B2", entry_type="word", is_collocation=False, meaning="m",
+                                        collocations=["make a decision"], speaking_example="e", usage_register="neutral")
+        if schema in (EvaluationOutput, VoiceEvaluationOutput):
+            fc, lr, gr = self.bands
+            extra = dict(transcript="Um I grew up near the sea", pronunciation=CriterionFeedback(band=7.0, comment="clear"),
+                         pronunciation_issues=[PronunciationIssue(word="sea", issue="vowel", tip="longer ee")])                 if schema is VoiceEvaluationOutput else {}
+            return schema(**extra,
+                is_relevant=True,
+                fluency_coherence=CriterionFeedback(band=fc, comment="Clear ideas."),
+                lexical_resource=CriterionFeedback(band=lr, comment="Some repetition."),
+                grammar=CriterionFeedback(band=gr, comment="Tense slips."),
+                strengths=["Answers the question directly"], priorities=["Keep past tense consistent"],
+                corrections=[Correction(original="I go there yesterday", corrected="I went there yesterday",
+                                        explanation="Past time needs past tense.", natural_alternative="")],
+                grammar_issues=[GrammarIssueOut(category="verb_tense", original="I go there yesterday",
+                                                correction="I went there yesterday", explanation="Past tense.")],
+                vocabulary_upgrades=[VocabularyUpgrade(original="very nice", upgrade="really welcoming",
+                                                       type="collocation", meaning="friendly", example="It's a really welcoming place.")],
+                model_answer="Model answer.", follow_up_questions=["Why?"], limitations="",
+            )
+        if schema is StoryAdaptationOutput:
+            return StoryAdaptationOutput(adapted_answer="Adapted.", details_used=["café"], details_not_fitting=[],
+                                         missing_information_questions=["When was it?"], tips=[])
+        if schema is VocabularyGenerationOutput:
+            return VocabularyGenerationOutput(items=[
+                GeneratedVocabItem(term=f"term {i}", type="collocation", meaning="m", example="e",
+                                   usage_note="", synonyms=[], common_mistakes="") for i in range(6)
+            ] + [GeneratedVocabItem(term="Term 0", type="word", meaning="dup", example="e", usage_note="",
+                                    synonyms=[], common_mistakes="")])
+        raise AssertionError(schema)
+
+
+FETCH_CALLS: list[str] = []
+
+
+async def fake_fetch(word):
+    FETCH_CALLS.append(word)
+    if word == "zzzz":
+        return None
+    return {"phonetics": [{"text": "/dɪˈsɪʒ.ən/", "audio": "https://x/decision-uk.mp3", "accent": "uk"}],
+            "meanings": [{"part_of_speech": "noun", "definitions": [{"definition": "a choice", "example": ""}],
+                          "synonyms": ["choice"], "antonyms": ["indecision"]}],
+            "source_url": "", "license": "CC BY-SA"}
+
+
+@pytest.fixture()
+def provider():
+    return FakeProvider()
+
+
+@pytest.fixture()
+def client(provider):
+    engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+
+    @event.listens_for(engine, "connect")
+    def _fk(dbapi_conn, _):
+        dbapi_conn.execute("PRAGMA foreign_keys=ON")
+
+    Base.metadata.create_all(engine)
+    TestSession = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
+    with TestSession() as db:
+        seed(db)
+
+    def _db():
+        db = TestSession()
+        try:
+            yield db
+        finally:
+            db.close()
+
+    app.dependency_overrides[get_db] = _db
+    app.dependency_overrides[get_provider] = lambda: provider
+    app.dependency_overrides[get_fetcher] = lambda: fake_fetch
+    limiter.reset()
+    with TestClient(app) as c:
+        yield c
+    app.dependency_overrides.clear()
+
+
+def register(client, email="learner@example.com", name="Test Learner", password="password123"):
+    r = client.post("/api/auth/register", json={"name": name, "email": email, "password": password})
+    assert r.status_code == 201, r.text
+    return r.json()
+
+
+@pytest.fixture()
+def authed(client):
+    register(client)
+    return client

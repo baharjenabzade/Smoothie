@@ -1,0 +1,98 @@
+"""LLM provider abstraction. Routes and services depend on `LLMProvider`, never on a vendor SDK."""
+from typing import Protocol, TypeVar
+
+from pydantic import BaseModel, ValidationError
+
+from app.core.config import get_settings
+
+T = TypeVar("T", bound=BaseModel)
+
+
+class AIError(Exception):
+    """Raised when the provider is unavailable or returns unusable output."""
+
+    def __init__(self, code: str, message: str):
+        super().__init__(message)
+        self.code = code
+        self.message = message
+
+
+class LLMProvider(Protocol):
+    name: str
+    model: str
+
+    async def generate(self, *, system: str, prompt: str, schema: type[T], temperature: float = 0.3,
+                       audio: tuple[bytes, str] | None = None) -> T: ...
+
+
+class GeminiProvider:
+    name = "gemini"
+
+    def __init__(self, api_key: str, model: str, timeout_seconds: int):
+        from google import genai
+        from google.genai import types
+
+        self._types = types
+        self.model = model
+        self._client = genai.Client(
+            api_key=api_key, http_options=types.HttpOptions(timeout=timeout_seconds * 1000)
+        )
+
+    async def generate(self, *, system: str, prompt: str, schema: type[T], temperature: float = 0.3,
+                       audio: tuple[bytes, str] | None = None) -> T:
+        types = self._types
+        contents = [types.Part.from_bytes(data=audio[0], mime_type=audio[1]), prompt] if audio else prompt
+        try:
+            resp = await self._client.aio.models.generate_content(
+                model=self.model,
+                contents=contents,
+                config=types.GenerateContentConfig(
+                    system_instruction=system,
+                    response_mime_type="application/json",
+                    response_schema=schema,
+                    temperature=temperature,
+                ),
+            )
+        except Exception as exc:  # network, auth, quota, timeout
+            msg = str(exc).lower()
+            if "api key" in msg or "permission" in msg or "401" in msg or "403" in msg:
+                raise AIError("ai_auth", "The AI provider rejected the server's API key.") from exc
+            if "429" in msg or "quota" in msg or "exhausted" in msg:
+                raise AIError("ai_quota", "The AI provider's usage limit was reached. Try again later.") from exc
+            if "timeout" in msg or "timed out" in msg:
+                raise AIError("ai_timeout", "The AI provider took too long to respond. Try again.") from exc
+            raise AIError("ai_unavailable", "The AI provider is unavailable right now. Try again.") from exc
+
+        text = getattr(resp, "text", None)
+        if not text:
+            raise AIError("ai_empty", "The AI provider returned an empty response. Try again.")
+        try:
+            return schema.model_validate_json(text)
+        except ValidationError as exc:
+            raise AIError("ai_malformed", "The AI response was incomplete. Try again.") from exc
+
+
+class NotConfiguredProvider:
+    name = "none"
+    model = "none"
+
+    async def generate(self, **_):
+        raise AIError(
+            "ai_not_configured",
+            "AI feedback isn't set up on this server yet. Add GEMINI_API_KEY to backend/.env and restart.",
+        )
+
+
+_provider: LLMProvider | None = None
+
+
+def get_provider() -> LLMProvider:
+    """FastAPI dependency. Tests override this with a fake provider."""
+    global _provider
+    if _provider is None:
+        s = get_settings()
+        if s.llm_provider == "gemini" and s.gemini_api_key:
+            _provider = GeminiProvider(s.gemini_api_key, s.gemini_model, s.llm_timeout_seconds)
+        else:
+            _provider = NotConfiguredProvider()
+    return _provider

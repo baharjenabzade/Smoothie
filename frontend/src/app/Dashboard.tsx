@@ -1,0 +1,225 @@
+import { ArrowDownRight, ArrowRight, ArrowUpRight, Mic, Minus, Sparkles, TrendingUp } from "lucide-react";
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import { BandChart } from "../components/BandChart";
+import { BandPath } from "../components/BandPath";
+import { recView } from "../components/recs";
+import { EmptyState, ErrorState, Field, PageHeader, PageSkeleton, PartTag, useToast } from "../components/ui";
+import { api } from "../lib/api";
+import { useAuth } from "../lib/auth";
+import { useCountUp, useDocumentTitle, useQuery } from "../lib/hooks";
+import { Illo } from "../components/Illustrations";
+import { useI18n } from "../lib/i18n";
+import type { Dashboard as D } from "../lib/types";
+
+const BANDS = [5, 5.5, 6, 6.5, 7, 7.5, 8, 8.5, 9];
+
+function greetingKey() {
+  const h = new Date().getHours();
+  return h < 12 ? "dash.morning" : h < 18 ? "dash.afternoon" : "dash.evening";
+}
+
+const REC_ART = { first_answer: "practice", grammar: "dictionary", part_untried: "speaking", part_weak: "speaking", criterion: "progress",
+  vocab_review: "dictionary", story_reuse: "library", story_create: "library" } as const;
+
+function Stat({ value, label, kind }: { value: number | null; label: string; kind: "num" | "band" }) {
+  const { fmt } = useI18n();
+  const v = useCountUp(value);
+  return (
+    <div className="stat"><b>{v === null ? "–" : kind === "band" ? fmt.band(Math.round(v * 10) / 10) : fmt.num(Math.round(v))}</b><span>{label}</span></div>
+  );
+}
+
+function daysUntil(date: string) {
+  const d = new Date(date + "T00:00:00");
+  const now = new Date();
+  now.setHours(0, 0, 0, 0);
+  return Math.round((d.getTime() - now.getTime()) / 86400000);
+}
+
+export default function Dashboard() {
+  const { t, fmt } = useI18n();
+  const { user, setUser } = useAuth();
+  const toast = useToast();
+  useDocumentTitle(t("nav.dashboard"));
+  const q = useQuery(() => api.dashboard(), []);
+  const [savingGoal, setSavingGoal] = useState(false);
+  const bandAnim = useCountUp(q.data?.estimate.current ?? null, 1100);
+
+  if (q.loading && !q.data) return <PageSkeleton />;
+  if (q.error) return <ErrorState error={q.error} onRetry={q.reload} />;
+  const d = q.data as D;
+  const first = (user?.name ?? "").split(" ")[0];
+  const est = d.estimate;
+  const has = est.current !== null;
+
+  let summary = t("dash.summary.empty");
+  if (has && est.previous !== null && est.current! - est.previous >= 0.5) summary = t("dash.summary.up", { diff: fmt.band(est.current! - est.previous) });
+  else if (has && est.previous !== null && est.previous - est.current! >= 0.5) summary = t("dash.summary.down", { diff: fmt.band(est.previous - est.current!) });
+  else if (has) summary = t("dash.summary.flat", { n: d.stats.answers });
+
+  async function saveGoal(patch: { target_band?: number; exam_date?: string | null }) {
+    setSavingGoal(true);
+    try {
+      const body = patch.exam_date === null ? { clear_exam_date: true } : patch;
+      const u = await api.updateAccount(body);
+      setUser(u);
+      q.setData((prev) => prev && { ...prev, estimate: { ...prev.estimate, target: u.target_band }, exam_date: u.exam_date });
+      toast(t("dash.saved"));
+    } catch {
+      toast(t("error.generic"));
+    } finally {
+      setSavingGoal(false);
+    }
+  }
+
+  const [main, ...more] = d.recommendations.map((r) => recView(r, t, fmt.band));
+  const days = d.exam_date ? daysUntil(d.exam_date) : null;
+  const diffToTarget = has ? est.target - est.current! : null;
+
+  return (
+    <>
+      <PageHeader title={t(greetingKey(), { name: first })} sub={summary}
+        actions={<Link className="btn btn-primary" to="/app/practice">{t("nav.startPractice")}</Link>} />
+
+      <div className="dash-top" style={has ? undefined : { gridTemplateColumns: "1fr" }}>
+        <section className="estimate" aria-labelledby="est-h">
+          <h2 id="est-h">{t("dash.estimate.title")}</h2>
+          {has ? (
+            <>
+              <div className="est-hero">
+                <div className="estimate-row">
+                  <span className="band" aria-label={`${t("band.estimate")} ${fmt.band(est.current)}`}>
+                    <span aria-hidden="true">{fmt.band(bandAnim === null ? est.current : Math.round(bandAnim * 10) / 10)}</span>
+                  </span>
+                  <div className="estimate-meta">
+                    {est.previous !== null && (
+                      <span className="trend">
+                        {est.current! > est.previous ? <ArrowUpRight aria-hidden="true" /> : est.current! < est.previous ? <ArrowDownRight aria-hidden="true" /> : <Minus aria-hidden="true" />}
+                        {est.current! > est.previous ? t("dash.estimate.trendUp", { diff: fmt.band(est.current! - est.previous) })
+                          : est.current! < est.previous ? t("dash.estimate.trendDown", { diff: fmt.band(est.previous - est.current!) })
+                          : t("dash.estimate.trendFlat")}
+                      </span>
+                    )}
+                    <span>{diffToTarget! > 0 ? t("dash.estimate.toTarget", { diff: fmt.band(diffToTarget!), target: fmt.band(est.target) })
+                      : t("dash.estimate.reached", { target: fmt.band(est.target) })}</span>
+                  </div>
+                </div>
+                <BandPath value={bandAnim ?? est.current} target={est.target} />
+              </div>
+              <div className="estimate-parts">
+                {[1, 2, 3].map((p) => {
+                  const pd = d.parts[String(p)];
+                  return (
+                    <div key={p}>
+                      <span className="subtle">{t("part.label", { n: p })}</span>
+                      <b>{pd ? fmt.band(pd.band) : "–"}</b>
+                      {!pd && <span className="subtle" style={{ fontSize: 12 }}>{t("dash.parts.none")}</span>}
+                    </div>
+                  );
+                })}
+              </div>
+              <p className="subtle" style={{ fontSize: 12 }}>{t("dash.estimate.basis", { n: est.based_on })}</p>
+            </>
+          ) : (
+            <div className="est-hero">
+              <div className="estimate-empty">
+                <p>{t("dash.estimate.empty")}</p>
+                <ol className="est-steps">
+                  {([[Mic, "dash.estimate.step1"], [Sparkles, "dash.estimate.step2"], [TrendingUp, "dash.estimate.step3"]] as const).map(([Icon, k], i) => (
+                    <li key={k} style={{ ["--i" as string]: i }}><span aria-hidden="true"><Icon /></span>{t(k)}</li>
+                  ))}
+                </ol>
+                <Link className="btn btn-primary btn-lg" to="/app/practice?part=1">{t("dash.firstCta")}<ArrowRight className="flip" aria-hidden="true" /></Link>
+              </div>
+              <BandPath value={null} target={est.target} empty />
+            </div>
+          )}
+        </section>
+
+        {main && has && (
+          <section className="next" aria-labelledby="next-h">
+            <Illo name={REC_ART[d.recommendations[0].kind]} size={110} className="next-art" />
+            <span className="next-k" id="next-h">{t("dash.next")}</span>
+            <h3>{main.title}</h3>
+            <p className="muted">{main.body}</p>
+            {main.tip && <p className="tip">{main.tip}</p>}
+            <div><Link className="btn btn-secondary" to={main.to}>{main.cta}<ArrowRight className="flip" /></Link></div>
+            {more.length > 0 && (
+              <div className="next-more">
+                {more.slice(0, 2).map((r) => <Link key={r.title} to={r.to}>{r.title}</Link>)}
+              </div>
+            )}
+          </section>
+        )}
+      </div>
+
+      <div className="stats">
+        <Stat value={d.stats.answers} label={t("dash.stats.answers")} kind="num" />
+        <Stat value={d.stats.average_band} label={t("dash.stats.average")} kind="band" />
+        <Stat value={d.stats.vocabulary} label={t("dash.stats.vocab")} kind="num" />
+        <Stat value={d.stats.streak_days > 1 ? d.stats.streak_days : d.stats.this_week}
+          label={t(d.stats.streak_days > 1 ? "dash.stats.streak" : "dash.stats.week")} kind="num" />
+      </div>
+
+      <div className="dash-mid">
+        <section className="panel">
+          {d.series.length >= 2 ? <BandChart series={d.series} target={est.target} /> : (
+            <>
+              <h2 className="h-sec">{t("dash.chart.title")}</h2>
+              <p className="muted">{t("dash.chart.empty")}</p>
+            </>
+          )}
+        </section>
+
+        <section className="panel goal-form" aria-labelledby="goal-h">
+          <h2 className="h-sec" id="goal-h" style={{ margin: 0 }}>{t("account.goal")}</h2>
+          <div className="goal-row">
+            <Field label={t("dash.target")}>
+              {({ id }) => (
+                <select id={id} className="select" value={est.target} disabled={savingGoal}
+                  onChange={(e) => saveGoal({ target_band: Number(e.target.value) })}>
+                  {BANDS.map((b) => <option key={b} value={b}>{fmt.band(b)}</option>)}
+                </select>
+              )}
+            </Field>
+            <Field label={t("dash.examDate")}>
+              {({ id }) => (
+                <input id={id} type="date" className="input" value={d.exam_date ?? ""} disabled={savingGoal}
+                  onChange={(e) => saveGoal({ exam_date: e.target.value || null })} />
+              )}
+            </Field>
+          </div>
+          <p className="countdown">
+            {days === null ? <span className="subtle">{t("dash.examDate.none")}</span>
+              : days > 0 ? t("dash.examDate.days", { n: days })
+              : days === 0 ? t("dash.examDate.today") : <span className="subtle">{t("dash.examDate.past")}</span>}
+          </p>
+        </section>
+      </div>
+
+      <section className="section-gap" aria-labelledby="recent-h">
+        <div className="row-between" style={{ marginBottom: 8 }}>
+          <h2 className="h-sec" id="recent-h" style={{ margin: 0 }}>{t("dash.recent")}</h2>
+          {d.recent_sessions.length > 0 && <Link to="/app/history">{t("action.viewAll")}</Link>}
+        </div>
+        {d.recent_sessions.length === 0 ? (
+          <EmptyState title={t("dash.recent.empty")} />
+        ) : (
+          <div className="list-rows">
+            {d.recent_sessions.map((s) => (
+              <Link key={s.id} to={`/app/history/${s.id}`} className="srow">
+                <PartTag part={s.part} />
+                <div className="grow">
+                  <div className="srow-title">{s.title}</div>
+                  <div className="srow-sub">{fmt.relative(s.created_at)} · {s.answer_count === 1 ? t("history.answer1") : t("history.answers", { n: s.answer_count })}</div>
+                </div>
+                <span className="srow-band">{fmt.band(s.average_band)}</span>
+              </Link>
+            ))}
+          </div>
+        )}
+      </section>
+    </>
+  );
+}

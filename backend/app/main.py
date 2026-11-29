@@ -1,0 +1,87 @@
+import logging
+from pathlib import Path
+
+from fastapi import APIRouter, FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
+
+from app.ai.provider import AIError
+from app.api.routes import account, auth, community, content, dictionary, groups, listen, practice, rewards, stories, studio, vocabulary
+from app.core.config import get_settings
+
+log = logging.getLogger("smoothie")
+settings = get_settings()
+
+if settings.is_production and settings.jwt_secret.startswith(("dev-only", "change-me")):
+    raise RuntimeError("Set a strong JWT_SECRET before running in production.")
+
+app = FastAPI(title="Smoothie API", version="1.0.0",
+              docs_url=None if settings.is_production else "/api/docs", openapi_url="/api/openapi.json")
+
+app.add_middleware(GZipMiddleware, minimum_size=800)
+app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins, allow_credentials=True,
+                   allow_methods=["*"], allow_headers=["*"])
+
+
+@app.middleware("http")
+async def headers(request: Request, call_next):
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    if request.url.path.startswith("/api"):
+        response.headers["Cache-Control"] = "no-store"  # user data must never be cached
+    return response
+
+
+AI_STATUS = {"ai_not_configured": 503, "ai_quota": 503, "ai_timeout": 504}
+
+
+@app.exception_handler(AIError)
+async def ai_error(_: Request, exc: AIError):
+    log.warning("AI error: %s", exc.code)  # never log answers, keys or tokens
+    return JSONResponse(status_code=AI_STATUS.get(exc.code, 502),
+                        content={"detail": {"code": exc.code, "message": exc.message, "retryable": exc.code != "ai_not_configured"}})
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_error(_: Request, exc: RequestValidationError):
+    fields = {}
+    for err in exc.errors():
+        loc = [str(x) for x in err.get("loc", []) if x not in ("body", "query", "path")]
+        if loc:
+            msg = err.get("msg", "Invalid value").removeprefix("Value error, ")
+            fields.setdefault(loc[0], msg)
+    return JSONResponse(status_code=422, content={"detail": {
+        "code": "validation_error", "message": "Check the highlighted fields.", "fields": fields}})
+
+
+api = APIRouter(prefix="/api")
+for r in (auth.router, account.router, content.router, practice.router, groups.router, stories.router, vocabulary.router,
+          dictionary.router, listen.router, rewards.router, community.router, studio.router):
+    api.include_router(r)
+
+
+@api.get("/health")
+def health():
+    return {"status": "ok", "ai_configured": bool(settings.gemini_api_key)}
+
+
+app.include_router(api)
+
+# Serve the built frontend (npm run build) from the same origin in production.
+DIST = Path(__file__).resolve().parents[2] / "frontend" / "dist"
+if DIST.exists():
+    app.mount("/assets", StaticFiles(directory=DIST / "assets"), name="assets")
+
+    @app.get("/{path:path}", include_in_schema=False)
+    def spa(path: str):
+        if path.startswith("api/"):
+            return JSONResponse(status_code=404, content={"detail": {"code": "not_found", "message": "Not found."}})
+        f = (DIST / path).resolve()
+        if path and f.is_file() and DIST in f.parents:
+            return FileResponse(f)
+        return FileResponse(DIST / "index.html", headers={"Cache-Control": "no-cache"})

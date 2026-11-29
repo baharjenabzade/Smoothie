@@ -1,0 +1,191 @@
+import type {
+  CuratedWord, ImportResult, RagHit, StudioContent, StudioDoc, StudioOverview, StudioQuestion,
+  AdaptResult, AnswerOut, Billing, Checkout, Club, ClubDetail, ClubPost, Cluster, ContentDetail, ContentSummary, Dashboard,
+  DictResult, GenerateResult, Group, Insights, MissionsOverview, PartnersOut, PublicPlans, PublicUser, QuestionDetail,
+  QuestionOut, RoomDetail, RoomMessage, RoomSummary, SessionDetail, SessionSummary, Story, StoryDetail, User, VocabItem, VocabPage,
+} from "./types";
+
+export class ApiError extends Error {
+  status: number;
+  code: string;
+  fields: Record<string, string>;
+  retryable: boolean;
+  constructor(status: number, code: string, message: string, fields: Record<string, string> = {}, retryable = true) {
+    super(message);
+    this.status = status;
+    this.code = code;
+    this.fields = fields;
+    this.retryable = retryable;
+  }
+}
+
+let onUnauthorized: (() => void) | null = null;
+export function setUnauthorizedHandler(fn: () => void) {
+  onUnauthorized = fn;
+}
+
+type Query = Record<string, string | number | boolean | undefined | null | (string | number)[]>;
+
+function qs(params?: Query): string {
+  if (!params) return "";
+  const sp = new URLSearchParams();
+  for (const [k, v] of Object.entries(params)) {
+    if (v === undefined || v === null || v === "") continue;
+    if (Array.isArray(v)) v.forEach((x) => sp.append(k, String(x)));
+    else sp.set(k, String(v));
+  }
+  const s = sp.toString();
+  return s ? `?${s}` : "";
+}
+
+async function request<T>(method: string, path: string, body?: unknown, query?: Query, signal?: AbortSignal): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(`/api${path}${qs(query)}`, {
+      method,
+      credentials: "same-origin",
+      headers: body !== undefined && !(body instanceof FormData) ? { "Content-Type": "application/json" } : undefined,
+      body: body instanceof FormData ? body : body !== undefined ? JSON.stringify(body) : undefined,
+      signal,
+    });
+  } catch (e) {
+    if ((e as Error).name === "AbortError") throw e;
+    throw new ApiError(0, "network", "Can't reach the server. Check your connection and try again.");
+  }
+  if (res.status === 204) return undefined as T;
+  let data: any = null;
+  try {
+    data = await res.json();
+  } catch {
+    /* non-JSON */
+  }
+  if (!res.ok) {
+    const d = data?.detail;
+    const err = typeof d === "object" && d
+      ? new ApiError(res.status, d.code ?? "error", d.message ?? "Something went wrong.", d.fields ?? {}, d.retryable ?? true)
+      : new ApiError(res.status, "error", typeof d === "string" ? d : "Something went wrong. Try again.");
+    if (res.status === 401 && path !== "/auth/login" && path !== "/auth/me") onUnauthorized?.();
+    throw err;
+  }
+  return data as T;
+}
+
+const get = <T,>(p: string, q?: Query, s?: AbortSignal) => request<T>("GET", p, undefined, q, s);
+const post = <T,>(p: string, b?: unknown) => request<T>("POST", p, b ?? {});
+const put = <T,>(p: string, b: unknown) => request<T>("PUT", p, b);
+const patch = <T,>(p: string, b: unknown) => request<T>("PATCH", p, b);
+const del = (p: string) => request<void>("DELETE", p);
+const form = <T,>(p: string, f: FormData) => request<T>("POST", p, f);
+
+export const api = {
+  health: () => get<{ status: string; ai_configured: boolean }>("/health"),
+  // auth
+  me: () => get<User>("/auth/me"),
+  login: (email: string, password: string) => post<User>("/auth/login", { email, password }),
+  register: (name: string, email: string, password: string, ref?: string | null) =>
+    post<User>("/auth/register", { name, email, password, ref: ref || undefined }),
+  logout: () => post<void>("/auth/logout"),
+  // account
+  updateAccount: (b: Partial<{ name: string; target_band: number; exam_date: string | null; clear_exam_date: boolean;
+    bio: string; discoverable: boolean; show_band: boolean }>) =>
+    patch<User>("/account", b),
+  changePassword: (current_password: string, new_password: string) => post<void>("/account/password", { current_password, new_password }),
+  deleteAccount: (password: string) => post<void>("/account/delete", { password }),
+  // content
+  topics: () => get<Cluster[]>("/topics"),
+  questions: (q: Query, s?: AbortSignal) => get<{ items: QuestionOut[]; total: number }>("/questions", q, s),
+  randomQuestion: (q: Query) => get<QuestionOut>("/questions/random", q),
+  question: (id: number) => get<QuestionDetail>(`/questions/${id}`),
+  // practice
+  submitAnswer: (b: { question_id: number; text: string; session_id?: number | null; group_id?: number | null; story_id?: number | null; feedback_language: string }) =>
+    post<AnswerOut>("/practice/answers", b),
+  answer: (id: number) => get<AnswerOut>(`/answers/${id}`),
+  sessions: (q: Query) => get<{ items: SessionSummary[]; total: number }>("/sessions", q),
+  session: (id: number) => get<SessionDetail>(`/sessions/${id}`),
+  deleteSession: (id: number) => del(`/sessions/${id}`),
+  dashboard: () => get<Dashboard>("/dashboard"),
+  insights: () => get<Insights>("/insights"),
+  // groups
+  groups: () => get<Group[]>("/groups"),
+  createGroup: (b: { name: string; topic_ids: number[]; question_ids: number[] }) => post<Group>("/groups", b),
+  updateGroup: (id: number, b: { name: string; topic_ids: number[]; question_ids: number[] }) => put<Group>(`/groups/${id}`, b),
+  deleteGroup: (id: number) => del(`/groups/${id}`),
+  // stories
+  stories: () => get<Story[]>("/stories"),
+  story: (id: number) => get<StoryDetail>(`/stories/${id}`),
+  createStory: (b: { title: string; body: string; topic_ids: number[] }) => post<Story>("/stories", b),
+  updateStory: (id: number, b: { title: string; body: string; topic_ids: number[] }) => put<Story>(`/stories/${id}`, b),
+  deleteStory: (id: number) => del(`/stories/${id}`),
+  adaptStory: (id: number, question_id: number, feedback_language: string) =>
+    post<AdaptResult>(`/stories/${id}/adapt`, { question_id, feedback_language }),
+  // vocabulary
+  vocabulary: (q: Query, s?: AbortSignal) => get<VocabPage>("/vocabulary", q, s),
+  addVocab: (b: Partial<VocabItem> & { term: string }) => post<VocabItem>("/vocabulary", b),
+  deleteVocab: (id: number) => del(`/vocabulary/${id}`),
+  generateVocab: (b: { topic: string; count: number; save: boolean; feedback_language: string }) =>
+    post<GenerateResult>("/vocabulary/generate", b),
+  // v2: voice answers, dictionary, library, plans, missions, community
+  submitVoiceAnswer: (f: FormData) => form<AnswerOut>("/practice/voice-answers", f),
+  lookup: (word: string) => get<DictResult>(`/dictionary/${encodeURIComponent(word)}`),
+  listen: (q: Query, s?: AbortSignal) => get<{ items: ContentSummary[] }>("/listen", q, s),
+  listenItem: (slug: string) => get<ContentDetail>(`/listen/${slug}`),
+  completeListen: (slug: string) => post<void>(`/listen/${slug}/complete`),
+  plans: () => get<PublicPlans>("/plans"),
+  billing: () => get<Billing>("/billing"),
+  checkout: (interval: "monthly" | "yearly", code?: string) => post<Checkout>("/billing/checkout", { interval, code: code || undefined }),
+  missions: () => get<MissionsOverview>("/missions"),
+  claimMission: (key: string) => post<{ points: number; balance: number }>(`/missions/${key}/claim`),
+  claimReferral: (ref: string) => post<{ points: number; balance: number }>("/referrals/claim", { ref }),
+  redeem: (percent: number) => post<{ code: string; percent: number; expires_at: string; balance: number }>("/rewards/redeem", { percent }),
+  clubs: () => get<Club[]>("/clubs"),
+  club: (id: number) => get<ClubDetail>(`/clubs/${id}`),
+  createClub: (b: { name: string; description: string; focus: string; band_min: number; band_max: number }) => post<Club>("/clubs", b),
+  joinClub: (id: number) => post<void>(`/clubs/${id}/join`),
+  leaveClub: (id: number) => post<void>(`/clubs/${id}/leave`),
+  deleteClub: (id: number) => del(`/clubs/${id}`),
+  posts: (clubId: number, before?: number) => get<{ items: ClubPost[]; has_more: boolean }>(`/clubs/${clubId}/posts`, { before }),
+  createPost: (clubId: number, body: string, shared_answer_id?: number | null) => post<ClubPost>(`/clubs/${clubId}/posts`, { body, shared_answer_id }),
+  deletePost: (id: number) => del(`/posts/${id}`),
+  myAnswers: () => get<{ id: number; question: string; part: number; band: number; created_at: string }[]>("/community/my-answers"),
+  rooms: () => get<RoomSummary[]>("/rooms"),
+  room: (id: number) => get<RoomDetail>(`/rooms/${id}`),
+  createRoom: (b: { title: string; club_id?: number | null; question_id?: number | null; scheduled_at?: string | null; invite_user_ids: number[] }) =>
+    post<RoomSummary>("/rooms", b),
+  joinRoom: (id: number) => post<void>(`/rooms/${id}/join`),
+  leaveRoom: (id: number) => post<void>(`/rooms/${id}/leave`),
+  closeRoom: (id: number) => post<void>(`/rooms/${id}/close`),
+  messages: (id: number, after?: number) => get<RoomMessage[]>(`/rooms/${id}/messages`, { after }),
+  sendMessage: (id: number, body: string) => post<RoomMessage>(`/rooms/${id}/messages`, { body }),
+  sendVoice: (id: number, f: FormData) => form<RoomMessage>(`/rooms/${id}/voice`, f),
+  suggestions: () => get<{ needs_opt_in: boolean; items: PublicUser[] }>("/partners/suggestions"),
+  partners: () => get<PartnersOut>("/partners"),
+  requestPartner: (to_user_id: number, message: string) => post<{ request_id: number }>("/partners/requests", { to_user_id, message }),
+  respondPartner: (id: number, action: "accept" | "decline" | "withdraw") => post<void>(`/partners/requests/${id}/${action}`),
+  removePartner: (userId: number) => del(`/partners/${userId}`),
+  block: (user_id: number) => post<void>("/blocks", { user_id }),
+  unblock: (userId: number) => del(`/blocks/${userId}`),
+  blocks: () => get<PublicUser[]>("/blocks"),
+  report: (target_type: "user" | "post" | "message" | "club", target_id: number, reason: string) =>
+    post<void>("/reports", { target_type, target_id, reason }),
+  // v3: content studio (admins)
+  studio: {
+    overview: () => get<StudioOverview>("/studio/overview"),
+    questions: (q: Query) => get<{ items: StudioQuestion[]; total: number }>("/studio/questions", q),
+    saveQuestion: (b: { part: number; text: string; cue_points: string[]; topics: string[]; source: string; is_active: boolean }, id?: number) =>
+      id ? put<StudioQuestion>(`/studio/questions/${id}`, b) : post<StudioQuestion>("/studio/questions", b),
+    deleteQuestion: (id: number) => request<{ result: string }>("DELETE", `/studio/questions/${id}`),
+    words: (q: Query) => get<{ items: CuratedWord[]; total: number }>("/studio/words", q),
+    saveWord: (b: Partial<CuratedWord>, id?: number) => (id ? put<CuratedWord>(`/studio/words/${id}`, b) : post<CuratedWord>("/studio/words", b)),
+    deleteWord: (id: number) => del(`/studio/words/${id}`),
+    content: () => get<StudioContent[]>("/studio/content"),
+    saveContent: (b: Record<string, unknown>, id?: number) => (id ? put<StudioContent>(`/studio/content/${id}`, b) : post<StudioContent>("/studio/content", b)),
+    deleteContent: (id: number) => del(`/studio/content/${id}`),
+    docs: () => get<StudioDoc[]>("/studio/docs"),
+    doc: (id: number) => get<StudioDoc>(`/studio/docs/${id}`),
+    saveDoc: (b: Record<string, unknown>, id?: number) => (id ? put<StudioDoc>(`/studio/docs/${id}`, b) : post<StudioDoc>("/studio/docs", b)),
+    deleteDoc: (id: number) => del(`/studio/docs/${id}`),
+    searchDocs: (q: string, part?: number) => get<RagHit[]>("/studio/docs-search", { q, part }),
+    import: (kind: "questions" | "words" | "content", b: { format: "csv" | "json"; data: string; source: string; dry_run: boolean; rights_confirmed: boolean }) =>
+      post<ImportResult>(`/studio/${kind}/import`, b),
+  },
+};

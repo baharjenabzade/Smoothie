@@ -1,0 +1,112 @@
+"""Structured output schemas the model must return.
+
+Kept deliberately simple (no defaults, no numeric constraints) so they translate cleanly to the
+Gemini response_schema format. Ranges are validated server-side in app.services.evaluation.
+"""
+from typing import Literal
+
+from pydantic import BaseModel
+
+GrammarCategory = Literal[
+    "verb_tense",
+    "articles",
+    "subject_verb_agreement",
+    "prepositions",
+    "sentence_fragments",
+    "word_choice",
+    "repetition",
+    "idea_development",
+    "linking_coherence",
+    "other",
+]
+
+VocabType = Literal["word", "collocation", "idiom", "phrasal_verb", "expression"]
+
+
+class CriterionFeedback(BaseModel):
+    band: float
+    comment: str
+
+
+class Correction(BaseModel):
+    original: str
+    corrected: str
+    explanation: str
+    natural_alternative: str
+
+
+class GrammarIssueOut(BaseModel):
+    category: GrammarCategory
+    original: str
+    correction: str
+    explanation: str
+
+
+class VocabularyUpgrade(BaseModel):
+    original: str
+    upgrade: str
+    type: VocabType
+    meaning: str
+    example: str
+
+
+class EvaluationOutput(BaseModel):
+    is_relevant: bool
+    fluency_coherence: CriterionFeedback
+    lexical_resource: CriterionFeedback
+    grammar: CriterionFeedback
+    strengths: list[str]
+    priorities: list[str]
+    corrections: list[Correction]
+    grammar_issues: list[GrammarIssueOut]
+    vocabulary_upgrades: list[VocabularyUpgrade]
+    model_answer: str
+    follow_up_questions: list[str]
+    limitations: str
+
+
+class StoryAdaptationOutput(BaseModel):
+    adapted_answer: str
+    details_used: list[str]
+    details_not_fitting: list[str]
+    missing_information_questions: list[str]
+    tips: list[str]
+
+
+class GeneratedVocabItem(BaseModel):
+    term: str
+    type: VocabType
+    meaning: str
+    example: str
+    usage_note: str
+    synonyms: list[str]
+    common_mistakes: str
+
+
+class VocabularyGenerationOutput(BaseModel):
+    items: list[GeneratedVocabItem]
+
+
+CEFR = Literal["A1", "A2", "B1", "B2", "C1", "C2"]
+
+
+class DictionaryEnrichment(BaseModel):
+    level: CEFR
+    entry_type: VocabType
+    is_collocation: bool
+    meaning: str
+    collocations: list[str]
+    speaking_example: str
+    usage_register: str
+
+
+class PronunciationIssue(BaseModel):
+    word: str
+    issue: str
+    tip: str
+
+
+class VoiceEvaluationOutput(EvaluationOutput):
+    transcript: str
+    pronunciation: CriterionFeedback
+    pronunciation_issues: list[PronunciationIssue]

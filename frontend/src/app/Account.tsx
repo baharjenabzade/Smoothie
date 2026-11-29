@@ -1,0 +1,221 @@
+import { useState, type FormEvent } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { Field, Modal, PageHeader, PasswordInput, useToast } from "../components/ui";
+import { api, ApiError } from "../lib/api";
+import { useAuth } from "../lib/auth";
+import { useDocumentTitle, useQuery } from "../lib/hooks";
+import { useI18n } from "../lib/i18n";
+import { usePrefs } from "../lib/prefs";
+
+const BANDS = [5, 5.5, 6, 6.5, 7, 7.5, 8, 8.5, 9];
+
+export default function Account() {
+  const { t, fmt, errorText } = useI18n();
+  const { user, setUser } = useAuth();
+  const { theme, setTheme, lang, setLang } = usePrefs();
+  const toast = useToast();
+  const nav = useNavigate();
+  useDocumentTitle(t("account.title"));
+
+  const [name, setName] = useState(user!.name);
+  const [target, setTarget] = useState(user!.target_band);
+  const [exam, setExam] = useState(user!.exam_date ?? "");
+  const [profileErr, setProfileErr] = useState<{ name?: string; form?: unknown }>({});
+  const [savingProfile, setSavingProfile] = useState(false);
+
+  const [pw, setPw] = useState({ current: "", next: "" });
+  const [pwErr, setPwErr] = useState<{ current?: string; next?: string; form?: unknown }>({});
+  const [savingPw, setSavingPw] = useState(false);
+
+  const [delOpen, setDelOpen] = useState(false);
+  const [delPw, setDelPw] = useState("");
+  const [delErr, setDelErr] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
+
+  async function saveProfile(e: FormEvent) {
+    e.preventDefault();
+    if (savingProfile) return;
+    if (!name.trim()) { setProfileErr({ name: t("auth.err.name") }); return; }
+    setSavingProfile(true); setProfileErr({});
+    try {
+      const u = await api.updateAccount({ name: name.trim(), target_band: target, ...(exam ? { exam_date: exam } : { clear_exam_date: true }) });
+      setUser(u);
+      toast(t("account.saved"));
+    } catch (x) { setProfileErr({ form: x }); } finally { setSavingProfile(false); }
+  }
+
+  async function savePassword(e: FormEvent) {
+    e.preventDefault();
+    if (savingPw) return;
+    const fe: typeof pwErr = {};
+    if (!pw.current) fe.current = t("field.required");
+    if (pw.next.length < 8) fe.next = t("auth.err.password");
+    setPwErr(fe);
+    if (Object.keys(fe).length) return;
+    setSavingPw(true);
+    try {
+      await api.changePassword(pw.current, pw.next);
+      setPw({ current: "", next: "" });
+      toast(t("account.passwordChanged"));
+    } catch (x) {
+      if (x instanceof ApiError && x.code === "wrong_password") setPwErr({ current: t("error.wrong_password") });
+      else setPwErr({ form: x });
+    } finally { setSavingPw(false); }
+  }
+
+  async function deleteAccount(e: FormEvent) {
+    e.preventDefault();
+    if (deleting) return;
+    if (!delPw) { setDelErr(t("field.required")); return; }
+    setDeleting(true); setDelErr(null);
+    try {
+      await api.deleteAccount(delPw);
+      setUser(null);
+      nav("/", { replace: true });
+    } catch (x) {
+      setDelErr(x instanceof ApiError && x.code === "wrong_password" ? t("error.wrong_password") : errorText(x));
+      setDeleting(false);
+    }
+  }
+
+  return (
+    <>
+      <PageHeader title={t("account.title")} sub={`${user!.email} · ${t("account.memberSince", { date: fmt.dateLong(user!.created_at) })}`} />
+      <div className="acct">
+        <section className="acct-sec" aria-labelledby="pf-h">
+          <h2 id="pf-h">{t("account.profile")}</h2>
+          <form className="stack" onSubmit={saveProfile} noValidate>
+            {profileErr.form !== undefined && <div className="alert alert-error" role="alert">{errorText(profileErr.form)}</div>}
+            <Field label={t("auth.name")} error={profileErr.name}>
+              {({ id, describedBy, invalid }) => <input id={id} className="input" value={name} maxLength={120} autoComplete="name"
+                onChange={(e) => setName(e.target.value)} aria-invalid={invalid} aria-describedby={describedBy} />}
+            </Field>
+            <div className="grid-2">
+              <Field label={t("account.targetBand")} hint={t("account.targetHint")}>
+                {({ id, describedBy }) => (
+                  <select id={id} className="select" value={target} onChange={(e) => setTarget(Number(e.target.value))} aria-describedby={describedBy}>
+                    {BANDS.map((b) => <option key={b} value={b}>{fmt.band(b)}</option>)}
+                  </select>
+                )}
+              </Field>
+              <Field label={t("account.examDate")} hint={t("account.examDateHint")}>
+                {({ id, describedBy }) => <input id={id} type="date" className="input" value={exam} onChange={(e) => setExam(e.target.value)} aria-describedby={describedBy} />}
+              </Field>
+            </div>
+            <div className="row">
+              <button type="submit" className="btn btn-primary" disabled={savingProfile}>{savingProfile && <span className="spinner" aria-hidden="true" />}{t("action.save")}</button>
+              {exam && <button type="button" className="btn btn-quiet" onClick={() => setExam("")}>{t("account.clearDate")}</button>}
+            </div>
+          </form>
+        </section>
+
+        <section className="acct-sec" aria-labelledby="pr-h">
+          <h2 id="pr-h">{t("account.prefs")}</h2>
+          <div className="stack">
+            <div className="field">
+              <span className="label" id="theme-l">{t("account.theme")}</span>
+              <div className="seg" role="group" aria-labelledby="theme-l">
+                <button type="button" aria-pressed={theme === "light"} onClick={() => setTheme("light")}>{t("account.theme.light")}</button>
+                <button type="button" aria-pressed={theme === "dark"} onClick={() => setTheme("dark")}>{t("account.theme.dark")}</button>
+              </div>
+            </div>
+            <div className="field">
+              <span className="label" id="lang-l">{t("account.language")}</span>
+              <div className="seg" role="group" aria-labelledby="lang-l">
+                <button type="button" aria-pressed={lang === "en"} onClick={() => setLang("en")} lang="en">English</button>
+                <button type="button" aria-pressed={lang === "fa"} onClick={() => setLang("fa")} lang="fa">فارسی</button>
+              </div>
+              <span className="hint">{t("account.languageHint")}</span>
+            </div>
+          </div>
+        </section>
+
+        <CommunitySettings />
+
+        <section className="acct-sec" aria-labelledby="pw-h">
+          <h2 id="pw-h">{t("account.password")}</h2>
+          <form className="stack" onSubmit={savePassword} noValidate>
+            {pwErr.form !== undefined && <div className="alert alert-error" role="alert">{errorText(pwErr.form)}</div>}
+            <Field label={t("account.currentPassword")} error={pwErr.current}>
+              {({ id, describedBy, invalid }) => <PasswordInput id={id} autoComplete="current-password" value={pw.current}
+                onChange={(e) => setPw({ ...pw, current: e.target.value })} aria-invalid={invalid} aria-describedby={describedBy} />}
+            </Field>
+            <Field label={t("account.newPassword")} error={pwErr.next} hint={t("auth.passwordHint")}>
+              {({ id, describedBy, invalid }) => <PasswordInput id={id} autoComplete="new-password" value={pw.next}
+                onChange={(e) => setPw({ ...pw, next: e.target.value })} aria-invalid={invalid} aria-describedby={describedBy} />}
+            </Field>
+            <div><button type="submit" className="btn btn-secondary" disabled={savingPw}>{savingPw && <span className="spinner" aria-hidden="true" />}{t("account.changePassword")}</button></div>
+          </form>
+        </section>
+
+        <section className="acct-sec" aria-labelledby="pv-h">
+          <h2 id="pv-h">{t("account.privacy")}</h2>
+          <p className="muted">{t("account.privacyBody")} <Link to="/privacy">{t("landing.footer.privacy")}</Link></p>
+        </section>
+
+        <section className="acct-sec acct-danger" aria-labelledby="dz-h">
+          <h2 id="dz-h">{t("account.danger")}</h2>
+          <div className="stack">
+            <p className="muted">{t("account.dangerBody")}</p>
+            <div><button type="button" className="btn btn-danger" onClick={() => setDelOpen(true)}>{t("account.deleteConfirm")}</button></div>
+          </div>
+        </section>
+      </div>
+
+      <Modal open={delOpen} onClose={() => { setDelOpen(false); setDelPw(""); setDelErr(null); }} labelledBy="del-h">
+        <form className="stack" onSubmit={deleteAccount} noValidate>
+          <h2 id="del-h">{t("account.deleteTitle")}</h2>
+          <p className="muted">{t("account.deleteBody")}</p>
+          <Field label={t("auth.password")} error={delErr ?? undefined}>
+            {({ id, describedBy, invalid }) => <PasswordInput id={id} autoComplete="current-password" value={delPw}
+              onChange={(e) => setDelPw(e.target.value)} aria-invalid={invalid} aria-describedby={describedBy} />}
+          </Field>
+          <div className="dialog-actions">
+            <button type="button" className="btn btn-secondary" onClick={() => setDelOpen(false)} autoFocus>{t("action.cancel")}</button>
+            <button type="submit" className="btn btn-danger" disabled={deleting}>{deleting && <span className="spinner" aria-hidden="true" />}{t("account.deleteConfirm")}</button>
+          </div>
+        </form>
+      </Modal>
+    </>
+  );
+}
+
+
+function CommunitySettings() {
+  const { t, errorText } = useI18n();
+  const { user, setUser } = useAuth();
+  const toast = useToast();
+  const [bio, setBio] = useState(user!.bio);
+  const blocks = useQuery(() => api.blocks(), []);
+  async function patch(b: { discoverable?: boolean; show_band?: boolean; bio?: string }) {
+    try { setUser(await api.updateAccount(b)); toast(t("account.saved")); } catch (e) { toast(errorText(e)); }
+  }
+  return (
+    <section className="acct-sec" aria-labelledby="cm-h">
+      <h2 id="cm-h">{t("account.community")}</h2>
+      <div className="stack">
+        <label className="check"><input type="checkbox" checked={user!.discoverable} onChange={(e) => patch({ discoverable: e.target.checked })} />{t("account.discoverable")}</label>
+        <label className="check"><input type="checkbox" checked={user!.show_band} onChange={(e) => patch({ show_band: e.target.checked })} />{t("account.showBand")}</label>
+        <form className="stack" style={{ gap: 8 }} onSubmit={(e) => { e.preventDefault(); patch({ bio: bio.trim() }); }}>
+          <Field label={t("account.bio")} hint={t("account.bioHint")}>
+            {({ id, describedBy }) => <textarea id={id} className="textarea" rows={2} maxLength={300} value={bio} onChange={(e) => setBio(e.target.value)} aria-describedby={describedBy} dir="auto" />}
+          </Field>
+          <div><button type="submit" className="btn btn-secondary btn-sm" disabled={bio === user!.bio}>{t("action.save")}</button></div>
+        </form>
+        <div className="field">
+          <span className="label">{t("account.blocked")}</span>
+          {!blocks.data || blocks.data.length === 0 ? <span className="subtle">{t("account.noBlocked")}</span> : (
+            <ul className="member-list">
+              {blocks.data.map((b) => (
+                <li key={b.id} style={{ gridTemplateColumns: "1fr auto" }}>
+                  <span>{b.name}</span>
+                  <button type="button" className="btn btn-quiet btn-sm" onClick={async () => { await api.unblock(b.id); blocks.reload(); }}>{t("account.unblock")}</button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}

@@ -1,0 +1,120 @@
+/* Smoothie design tokens.
+   Palette is the brand palette (violet, deep violet, coral, peach, off-white, ink);
+   everything else is derived from it. */
+
+:root {
+  /* brand */
+  --violet: #7a6ff0;
+  --violet-deep: #4b36b0;
+  --coral: #f26d5b;
+  --peach: #ffa37b;
+  --off-white: #faf8ff;
+  --ink-brand: #231f42;
+
+  /* the blend: the brand's one recurring motif (progress, active states, the hero ribbon) */
+  --blend: linear-gradient(90deg, var(--coral), var(--peach) 48%, var(--violet));
+  --blend-v: linear-gradient(180deg, var(--coral), var(--peach) 48%, var(--violet));
+
+  /* type */
+  --font-display: "Young Serif", "Iowan Old Style", Georgia, serif;
+  --font-ui: "Onest Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-en-sample: var(--font-ui);
+
+  --fs-xs: 0.8125rem;   /* 13 */
+  --fs-sm: 0.9375rem;   /* 15 */
+  --fs-md: 1rem;        /* 16 */
+  --fs-lg: 1.1875rem;   /* 19 */
+  --fs-xl: 1.5rem;      /* 24 */
+  --fs-2xl: 1.875rem;   /* 30 */
+  --fs-3xl: 2.375rem;   /* 38 */
+  --fs-4xl: clamp(2.5rem, 1.6rem + 3.6vw, 4.5rem);
+
+  /* spacing (4px base) */
+  --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 20px;
+  --s-6: 24px; --s-8: 32px; --s-10: 40px; --s-12: 48px; --s-16: 64px; --s-20: 80px; --s-24: 96px;
+
+  /* shape: radius grows with the size of the surface, so hierarchy reads at a glance */
+  --r-xs: 6px;
+  --r-sm: 9px;
+  --r-md: 14px;
+  --r-lg: 22px;
+
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --dur: 180ms;
+
+  --content: 1160px;
+  --reading: 68ch;
+}
+
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+  --bg: #faf8ff;
+  --surface: #ffffff;
+  --surface-2: #f3f0fd;
+  --surface-3: #ebe6fb;
+  --ink: #231f42;
+  --ink-2: #57527a;
+  --ink-3: #6d6890;
+  --line: #e7e2f6;
+  --line-strong: #d2cbea;
+
+  --action-bg: #4b36b0;
+  --action-bg-hover: #3d2b96;
+  --action-ink: #ffffff;
+  --link: #4b36b0;
+  --accent-soft: #eeebff;
+  --coral-ink: #b13d2c;     /* coral that passes contrast as text */
+  --coral-soft: #fdebe7;
+  --peach-soft: #fff1ea;
+
+  --success: #1d7350;
+  --success-soft: #e3f4ec;
+  --warning: #8f5300;
+  --warning-soft: #fdf1dc;
+  --danger: #b3261e;
+  --danger-soft: #fbe9e7;
+  --focus: #4b36b0;
+
+  --shadow-1: 0 1px 2px rgb(35 31 66 / 0.06);
+  --shadow-2: 0 12px 32px -12px rgb(35 31 66 / 0.18);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #141127;
+  --surface: #1b1734;
+  --surface-2: #221d40;
+  --surface-3: #2b2550;
+  --ink: #f2efff;
+  --ink-2: #bdb7dc;
+  --ink-3: #9e98c2;
+  --line: #2d2850;
+  --line-strong: #3f3868;
+
+  --action-bg: #8f86f5;
+  --action-bg-hover: #a49cf8;
+  --action-ink: #141127;
+  --link: #b3acff;
+  --accent-soft: #2a2456;
+  --coral-ink: #ff9a8b;
+  --coral-soft: #3a2131;
+  --peach-soft: #3a2a2c;
+
+  --success: #6fd4a6;
+  --success-soft: #16352b;
+  --warning: #f2c06b;
+  --warning-soft: #3a2e17;
+  --danger: #ff8f86;
+  --danger-soft: #3d1c22;
+  --focus: #b3acff;
+
+  --shadow-1: 0 1px 2px rgb(0 0 0 / 0.3);
+  --shadow-2: 0 18px 40px -16px rgb(0 0 0 / 0.6);
+}
+
+/* Persian: one family throughout, slightly larger and looser for legibility */
+:lang(fa) {
+  --font-display: "Vazirmatn Variable", Tahoma, sans-serif;
+  --font-ui: "Vazirmatn Variable", Tahoma, sans-serif;
+}

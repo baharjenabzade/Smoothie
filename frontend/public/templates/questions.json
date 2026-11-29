@@ -1,0 +1,6 @@
+[
+  { "part": 1, "text": "Do you enjoy cooking at the weekend?", "topics": ["food", "weekends"], "source": "My notes" },
+  { "part": 2, "text": "Describe a market you like to visit.", "topics": ["shopping", "cities"],
+    "cue_points": ["where it is", "what it sells", "when you usually go", "and explain why you like it"], "source": "My notes" },
+  { "part": 3, "text": "Why do some people prefer small shops to supermarkets?", "topics": ["shopping"], "source": "My notes" }
+]

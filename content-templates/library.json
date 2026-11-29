@@ -1,0 +1,30 @@
+[
+  {
+    "kind": "story",
+    "level": "A2",
+    "title": "A Rainy Saturday",
+    "summary": "Two friends change their plans when it rains.",
+    "topics": ["weekends", "family_friends"],
+    "body": "It was Saturday, and Lina wanted to go to the park.\n\nBut it started to rain, so she called her friend Sam. They made pancakes and watched an old film instead.",
+    "expressions": "change their plans = decide to do something different\nwatch an old film = see a film that was made long ago",
+    "cue_card": "Describe a meal you cooked or enjoyed at home.",
+    "attribution": "Written by me"
+  },
+  {
+    "kind": "podcast",
+    "level": "B1",
+    "title": "Talking About Weekends",
+    "summary": "Two speakers compare busy and relaxing weekends.",
+    "topics": ["weekends"],
+    "body": "## Episode 1\n\nMina: How do you usually spend your weekends?\nBen: I tend to keep them quiet. I sleep in and catch up with friends.\n\nMina: I'm the opposite. I like to keep busy.",
+    "expressions": "sleep in = stay in bed later than usual\ncatch up with = talk to someone you haven't seen for a while"
+  },
+  {
+    "kind": "reader",
+    "level": "B2",
+    "title": "Free Online Course",
+    "summary": "A link to a free external resource (opens on their site).",
+    "external_url": "https://learningenglish.voanews.com/",
+    "attribution": "Voice of America"
+  }
+]
