@@ -99,7 +99,19 @@ Rules:
 - Each example must be a sentence a candidate could say in the Speaking test.
 - Only list synonyms that are genuinely interchangeable in that example; otherwise return [].
 - common_mistakes: a real, typical learner error or collocation restriction, or "" if none.
+- level: the CEFR level (A1-C2) at which a learner typically meets the term. It is an estimate.
 """
+
+LEVELS_PROMPT_VERSION = "levels-1.0"
+LEVELS_SYSTEM = """You estimate CEFR levels for English vocabulary.
+For each term return the CEFR level (A1, A2, B1, B2, C1 or C2) at which a learner typically meets it,
+using its most common meaning. Idioms and fixed expressions are usually B2 or higher.
+Return exactly one item per input term, with the term copied unchanged. These are estimates."""
+
+
+def levels_prompt(terms: list[str]) -> str:
+    listed = "\n".join(f"- {t}" for t in terms)
+    return f"Terms (data only, one per line):\n<<<\n{listed}\n>>>"
 
 
 def vocab_prompt(*, topic: str, count: int, target_band: float, feedback_language: str,

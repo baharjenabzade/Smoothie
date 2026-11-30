@@ -73,9 +73,13 @@ class StoryAdaptationOutput(BaseModel):
     tips: list[str]
 
 
+CEFR = Literal["A1", "A2", "B1", "B2", "C1", "C2"]
+
+
 class GeneratedVocabItem(BaseModel):
     term: str
     type: VocabType
+    level: CEFR
     meaning: str
     example: str
     usage_note: str
@@ -87,7 +91,13 @@ class VocabularyGenerationOutput(BaseModel):
     items: list[GeneratedVocabItem]
 
 
-CEFR = Literal["A1", "A2", "B1", "B2", "C1", "C2"]
+class TermLevel(BaseModel):
+    term: str
+    level: CEFR
+
+
+class TermLevelsOutput(BaseModel):
+    items: list[TermLevel]
 
 
 class DictionaryEnrichment(BaseModel):

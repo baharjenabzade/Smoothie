@@ -7,7 +7,7 @@ from app.ai.provider import LLMProvider, get_provider
 from app.core.deps import ai_rate_limit, get_current_user
 from app.db import get_db
 from app.models import Answer, PracticeSession, Question, Story, TopicGroup, User
-from app.schemas import AnswerIn, AnswerOut, SessionDetail, SessionPage
+from app.schemas import AnswerIn, AnswerOut, HighlightedAnswer, HighlightsIn, SessionDetail, SessionPage
 from app.services import insights as insight_svc
 from app.core.config import get_settings
 from app.services.evaluation import find_references, run_evaluation, run_voice_evaluation, save_answer
@@ -111,6 +111,49 @@ def get_answer(answer_id: int, user: User = Depends(get_current_user), db: Sessi
     if not a or a.session.user_id != user.id:
         raise _not_found("Answer")
     return a
+
+
+@router.put("/answers/{answer_id}/highlights", response_model=list)
+def save_highlights(answer_id: int, data: HighlightsIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Replace the learner's highlights on this answer's model answer. Ranges are clipped to the text,
+    sorted, and overlaps resolved in favour of the later range."""
+    a = db.get(Answer, answer_id)
+    if not a or a.session.user_id != user.id:
+        raise _not_found("Answer")
+    n = len((a.feedback or {}).get("model_answer") or "")
+    clean: list[dict] = []
+    for h in data.highlights:
+        start, end = min(h.start, n), min(h.end, n)
+        if end <= start:
+            continue
+        kept = []
+        for c in clean:                          # trim earlier ranges that the new one covers
+            if c["end"] <= start or c["start"] >= end:
+                kept.append(c)
+                continue
+            if c["start"] < start:
+                kept.append({**c, "end": start})
+            if c["end"] > end:
+                kept.append({**c, "start": end})
+        clean = kept + [{"start": start, "end": end, "kind": h.kind}]
+    a.highlights = sorted(clean, key=lambda x: x["start"])
+    db.commit()
+    return a.highlights
+
+
+@router.get("/practice/highlights", response_model=list[HighlightedAnswer])
+def list_highlights(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Every model answer the learner has highlighted, newest first, for review."""
+    rows = db.scalars(select(Answer).join(PracticeSession).where(PracticeSession.user_id == user.id)
+                      .order_by(Answer.created_at.desc()).limit(300))
+    out = []
+    for a in rows:
+        if not a.highlights:
+            continue
+        out.append({"answer_id": a.id, "session_id": a.session_id, "question_text": a.question.text,
+                    "part": a.question.part, "model_answer": (a.feedback or {}).get("model_answer", ""),
+                    "target_band": a.target_band, "highlights": a.highlights, "created_at": a.created_at})
+    return out
 
 
 @router.get("/sessions", response_model=SessionPage)

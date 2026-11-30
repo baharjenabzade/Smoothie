@@ -1,4 +1,6 @@
+import asyncio
 import logging
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import APIRouter, FastAPI, Request
@@ -9,8 +11,9 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.ai.provider import AIError
-from app.api.routes import account, auth, community, content, dictionary, groups, listen, practice, rewards, stories, studio, vocabulary
+from app.api.routes import account, auth, community, content, dictionary, groups, listen, practice, reviews, rewards, stories, studio, vocabulary
 from app.core.config import get_settings
+from app.services import dictionary as dictionary_service
 
 log = logging.getLogger("smoothie")
 settings = get_settings()
@@ -18,7 +21,15 @@ settings = get_settings()
 if settings.is_production and settings.jwt_secret.startswith(("dev-only", "change-me")):
     raise RuntimeError("Set a strong JWT_SECRET before running in production.")
 
-app = FastAPI(title="Smoothie API", version="1.0.0",
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    # warm the dictionary connection in the background so the first search is quick
+    task = asyncio.create_task(dictionary_service.warm_up())
+    yield
+    task.cancel()
+
+
+app = FastAPI(title="Smoothie API", version="1.0.0", lifespan=lifespan,
               docs_url=None if settings.is_production else "/api/docs", openapi_url="/api/openapi.json")
 
 app.add_middleware(GZipMiddleware, minimum_size=800)
@@ -61,7 +72,7 @@ async def validation_error(_: Request, exc: RequestValidationError):
 
 api = APIRouter(prefix="/api")
 for r in (auth.router, account.router, content.router, practice.router, groups.router, stories.router, vocabulary.router,
-          dictionary.router, listen.router, rewards.router, community.router, studio.router):
+          dictionary.router, listen.router, rewards.router, community.router, studio.router, reviews.router):
     api.include_router(r)
 
 

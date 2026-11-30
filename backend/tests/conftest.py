@@ -6,7 +6,7 @@ from sqlalchemy.pool import StaticPool
 
 from app.ai.provider import AIError, get_provider
 from app.ai.schemas import (
-    CriterionFeedback, Correction, DictionaryEnrichment, EvaluationOutput, GeneratedVocabItem, GrammarIssueOut,
+    CriterionFeedback, Correction, DictionaryEnrichment, EvaluationOutput, GeneratedVocabItem, GrammarIssueOut, TermLevel, TermLevelsOutput,
     PronunciationIssue, StoryAdaptationOutput, VocabularyGenerationOutput, VocabularyUpgrade, VoiceEvaluationOutput,
 )
 from app.services.dictionary import get_fetcher
@@ -55,10 +55,14 @@ class FakeProvider:
                                          missing_information_questions=["When was it?"], tips=[])
         if schema is VocabularyGenerationOutput:
             return VocabularyGenerationOutput(items=[
-                GeneratedVocabItem(term=f"term {i}", type="collocation", meaning="m", example="e",
+                GeneratedVocabItem(term=f"term {i}", type="collocation", level="B1", meaning="m", example="e",
                                    usage_note="", synonyms=[], common_mistakes="") for i in range(6)
-            ] + [GeneratedVocabItem(term="Term 0", type="word", meaning="dup", example="e", usage_note="",
+            ] + [GeneratedVocabItem(term="Term 0", type="word", level="B1", meaning="dup", example="e", usage_note="",
                                     synonyms=[], common_mistakes="")])
+        if schema is TermLevelsOutput:
+            import re as _re
+            terms = _re.findall(r"^- (.+)$", prompt, _re.M)
+            return TermLevelsOutput(items=[TermLevel(term=t, level="C1") for t in terms])
         raise AssertionError(schema)
 
 

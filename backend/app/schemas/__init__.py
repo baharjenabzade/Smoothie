@@ -156,10 +156,35 @@ class AnswerOut(ORM):
     grammar: float
     pronunciation: float | None = None
     feedback: dict
+    highlights: list = []
     provider: str
     model: str
     prompt_version: str
     target_band: float
+    created_at: datetime
+
+
+HighlightKind = Literal["collocation", "grammar", "linking", "idiom"]
+
+
+class HighlightIn(BaseModel):
+    start: int = Field(ge=0)
+    end: int = Field(gt=0)
+    kind: HighlightKind
+
+
+class HighlightsIn(BaseModel):
+    highlights: list[HighlightIn] = Field(max_length=120)
+
+
+class HighlightedAnswer(BaseModel):
+    answer_id: int
+    session_id: int
+    question_text: str
+    part: int
+    model_answer: str
+    target_band: float
+    highlights: list
     created_at: datetime
 
 
@@ -250,6 +275,7 @@ class VocabIn(BaseModel):
     synonyms: list[str] = Field(default_factory=list, max_length=12)
     common_mistakes: str = Field(default="", max_length=2000)
     source: VocabSource = "manual"
+    level: Literal["", "A1", "A2", "B1", "B2", "C1", "C2"] = ""
 
 
 class VocabOut(ORM):
@@ -263,6 +289,8 @@ class VocabOut(ORM):
     synonyms: list[str]
     common_mistakes: str
     source: str
+    level: str
+    mastery: int
     created_at: datetime
 
 
@@ -270,6 +298,29 @@ class VocabPage(BaseModel):
     items: list[VocabOut]
     total: int
     topics: list[str]
+
+
+class DeckIn(BaseModel):
+    name: str = Field(min_length=1, max_length=80)
+    item_ids: list[int] = Field(min_length=1, max_length=200)
+
+
+class DeckOut(ORM):
+    id: int
+    name: str
+    item_ids: list[int]
+    created_at: datetime
+    last_studied: datetime | None
+
+
+class ReviewResult(BaseModel):
+    id: int
+    known: bool
+
+
+class ReviewIn(BaseModel):
+    deck_id: int | None = None
+    results: list[ReviewResult] = Field(min_length=1, max_length=400)
 
 
 class GenerateIn(BaseModel):

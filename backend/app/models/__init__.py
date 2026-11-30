@@ -160,6 +160,8 @@ class Answer(Base):
     grammar: Mapped[float] = mapped_column(Float)
     pronunciation: Mapped[float | None] = mapped_column(Float, nullable=True)  # voice answers only
     feedback: Mapped[dict] = mapped_column(JSON)
+    # learner's own highlights on the model answer: [{start, end, kind}] as character offsets
+    highlights: Mapped[list] = mapped_column(JSON, default=list, server_default="[]")
 
     # evaluation metadata
     provider: Mapped[str] = mapped_column(String(40))
@@ -201,7 +203,38 @@ class VocabularyItem(Base):
     synonyms: Mapped[list[str]] = mapped_column(JSON, default=list)
     common_mistakes: Mapped[str] = mapped_column(Text, default="")
     source: Mapped[str] = mapped_column(String(30))  # answer | suggestion | topic | manual
+    level: Mapped[str] = mapped_column(String(2), default="", server_default="")  # CEFR estimate, "" until known
+    mastery: Mapped[int] = mapped_column(Integer, default=0, server_default="0")  # 0-5, from flashcards/quizzes
+    last_reviewed: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
+
+
+class Review(Base):
+    """A learner's own rating of Smoothie (one per user). Shown publicly unless an admin hides it."""
+    __tablename__ = "reviews"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), unique=True, index=True)
+    rating: Mapped[int] = mapped_column(Integer)
+    text: Mapped[str] = mapped_column(Text)
+    context: Mapped[str] = mapped_column(String(60), default="", server_default="")  # e.g. "Preparing for Academic, May"
+    hidden: Mapped[bool] = mapped_column(default=False, server_default="0")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+    user: Mapped[User] = relationship(lazy="selectin")
+
+
+class FlashcardDeck(Base):
+    """A learner-built set of their own vocabulary items, studied as flip cards or a quiz."""
+    __tablename__ = "flashcard_decks"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    name: Mapped[str] = mapped_column(String(80))
+    item_ids: Mapped[list[int]] = mapped_column(JSON, default=list)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    last_studied: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
 class Story(Base):

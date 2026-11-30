@@ -244,9 +244,11 @@ def test_dictionary_falls_back_to_datamuse(monkeypatch):
     real = httpx.AsyncClient
     monkeypatch.setattr(dmod.httpx, "AsyncClient", lambda **kw: real(transport=httpx.MockTransport(handler), **kw))
     dmod._primary_down_until = 0.0
+    dmod._client = None
     r = asyncio.run(dmod.fetch_free_dictionary("decision"))
     assert [m["part_of_speech"] for m in r["meanings"]] == ["noun", "verb"]
     assert r["phonetics"][0]["text"] == "/dɪsˈɪʒʌn/"
     assert r["meanings"][0]["synonyms"] == ["choice"] and r["meanings"][0]["antonyms"] == ["indecision"]
     assert dmod._primary_down_until > 0  # primary marked down, skipped next time
     dmod._primary_down_until = 0.0
+    dmod._client = None
