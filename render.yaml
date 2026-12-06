@@ -1,5 +1,5 @@
 # Render Blueprint, FREE beta setup: New > Blueprint > pick this repo and branch. Creates the web service and a Postgres.
-# Every start runs the migrations and the (idempotent) seed, because free instances have no shell or pre-deploy step.
+# Every start runs the migrations and the (idempotent) seed (see the Dockerfile's CMD): free instances have no shell.
 #
 # Free-tier limits to know:
 # - the service sleeps after ~15 minutes without visitors; the first visit after that takes about a minute
@@ -15,7 +15,6 @@ services:
     plan: free
     region: frankfurt        # Gemini is not served in every country; keep the server in a supported region
     dockerfilePath: ./Dockerfile
-    dockerCommand: sh -c "alembic upgrade head && python -m app.seed.seed && uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips='*'"
     healthCheckPath: /api/health
     envVars:
       - key: ENVIRONMENT

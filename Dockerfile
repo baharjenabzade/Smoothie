@@ -8,7 +8,7 @@ COPY frontend/ ./
 RUN npm run build
 
 FROM python:3.12-slim
-ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PORT=8010
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PORT=8010 ENVIRONMENT=production COOKIE_SECURE=true
 WORKDIR /app/backend
 COPY backend/requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
@@ -18,5 +18,6 @@ COPY --from=web /app/frontend/dist /app/frontend/dist
 RUN useradd --create-home app && mkdir -p /data/uploads && chown -R app /data /app
 USER app
 EXPOSE 8010
+# every start: bring the database schema up to date and run the idempotent seed (questions, library, sample answers).
 # --proxy-headers: behind the host's load balancer, rate limits must see each visitor's real IP, not the proxy's
-CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT} --proxy-headers --forwarded-allow-ips='*'"]
+CMD ["sh", "-c", "alembic upgrade head && python -m app.seed.seed && uvicorn app.main:app --host 0.0.0.0 --port ${PORT} --proxy-headers --forwarded-allow-ips='*'"]
