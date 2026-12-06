@@ -1348,4 +1348,5 @@ export const fa: Record<keyof typeof en, string> = {
   "studio.news.confirmBody": "همه آن را در اعلان‌هایشان می‌بینند. پس از ارسال قابل پس گرفتن نیست.",
   "studio.news.sent": "برای {n} کاربر ارسال شد",
   "notif.copyCode": "کپی کد {code}",
+  "practice.browse.more": "نمایش بیشتر ({n} سؤال دیگر)",
 };

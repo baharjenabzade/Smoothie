@@ -1,0 +1,5378 @@
+[
+ {
+  "part": 1,
+  "text": "Do you like art?",
+  "cue_points": [],
+  "topics": [
+   "art"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Do you like modern art or traditional art?",
+  "cue_points": [],
+  "topics": [
+   "art"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Do you think it would be interesting for you to be an artist?",
+  "cue_points": [],
+  "topics": [
+   "art"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Have you ever visited an art gallery?",
+  "cue_points": [],
+  "topics": [
+   "art"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Did you usually go to the cinema when you were a kid?",
+  "cue_points": [],
+  "topics": [
+   "books_films"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Do you like to go to the cinema with your friends?",
+  "cue_points": [],
+  "topics": [
+   "books_films"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Do you like to watch movies alone or with your friends?",
+  "cue_points": [],
+  "topics": [
+   "books_films"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Do you prefer foreign films or films made in your country?",
+  "cue_points": [],
+  "topics": [
+   "books_films"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "How often do you go to a cinema to watch a movie?",
+  "cue_points": [],
+  "topics": [
+   "books_films"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "What kinds of movies do you like best?",
+  "cue_points": [],
+  "topics": [
+   "books_films"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "What was the first film that you watched?",
+  "cue_points": [],
+  "topics": [
+   "books_films"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Do you ever (often) get bored?",
+  "cue_points": [],
+  "topics": [
+   "boredom"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Do you feel more bored than when you were young?",
+  "cue_points": [],
+  "topics": [
+   "boredom"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Do you think school is boring?",
+  "cue_points": [],
+  "topics": [
+   "boredom"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "What do you do when you feel bored?",
+  "cue_points": [],
+  "topics": [
+   "boredom"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "What things are boring to you?",
+  "cue_points": [],
+  "topics": [
+   "boredom"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "When would you feel bored?",
+  "cue_points": [],
+  "topics": [
+   "boredom"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Are there any old buildings you want to see in the future?",
+  "cue_points": [],
+  "topics": [
+   "buildings",
+   "history"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Do you prefer living in an old building or a modern house?",
+  "cue_points": [],
+  "topics": [
+   "buildings",
+   "history"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "How do old buildings affect the appearance of a place?",
+  "cue_points": [],
+  "topics": [
+   "buildings",
+   "history"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Should old buildings be preserved?",
+  "cue_points": [],
+  "topics": [
+   "buildings",
+   "history"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "What aspect of culture do old buildings reflect?",
+  "cue_points": [],
+  "topics": [
+   "buildings",
+   "history"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Do people like to wear shoes that are comfortable or good-looking?",
+  "cue_points": [],
+  "topics": [
+   "clothes"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Do you like T-shirts with pictures and prints?",
+  "cue_points": [],
+  "topics": [
+   "clothes"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Do you like to wear shoes that are comfortable or good-looking?",
+  "cue_points": [],
+  "topics": [
+   "clothes"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Do you like wearing T-shirts?",
+  "cue_points": [],
+  "topics": [
+   "clothes"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Do you usually wear T-shirts?",
+  "cue_points": [],
+  "topics": [
+   "clothes"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Do you wear the same style of clothes on weekdays and weekends?",
+  "cue_points": [],
+  "topics": [
+   "clothes"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Have you ever bought shoes online?",
+  "cue_points": [],
+  "topics": [
+   "clothes"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "How much money do you usually spend on shoes?",
+  "cue_points": [],
+  "topics": [
+   "clothes"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "How often do you buy shoes?",
+  "cue_points": [],
+  "topics": [
+   "clothes"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "What are the differences between men and women's preference in colour?",
+  "cue_points": [],
+  "topics": [
+   "clothes"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "What colour clothes do you like to wear?",
+  "cue_points": [],
+  "topics": [
+   "clothes"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "What is your favourite type of shoes?",
+  "cue_points": [],
+  "topics": [
+   "clothes"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "What kind of clothes do you like to wear?",
+  "cue_points": [],
+  "topics": [
+   "clothes"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "What kind of clothes do you never wear?",
+  "cue_points": [],
+  "topics": [
+   "clothes"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Why do some people have too many shoes?",
+  "cue_points": [],
+  "topics": [
+   "clothes"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Do a lot of people in your country collect things?",
+  "cue_points": [],
+  "topics": [
+   "collecting"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Do you collect things?",
+  "cue_points": [],
+  "topics": [
+   "collecting"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Is collecting a popular pastime in your country?",
+  "cue_points": [],
+  "topics": [
+   "collecting"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "What are the benefits of collecting?",
+  "cue_points": [],
+  "topics": [
+   "collecting"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "What items are considered collectibles in your country?",
+  "cue_points": [],
+  "topics": [
+   "collecting"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Why do people like collecting?",
+  "cue_points": [],
+  "topics": [
+   "collecting"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "How do people in your country show politeness?",
+  "cue_points": [],
+  "topics": [
+   "communication"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "What rules of politeness have changed in your country since 10 or 20 years ago?",
+  "cue_points": [],
+  "topics": [
+   "communication"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Who taught you to be polite?",
+  "cue_points": [],
+  "topics": [
+   "communication"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Do you like the morning or the evening?",
+  "cue_points": [],
+  "topics": [
+   "daily_routine"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Do you like to get up early?",
+  "cue_points": [],
+  "topics": [
+   "daily_routine"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Do you spend your mornings doing the same things on both weekends and weekdays?",
+  "cue_points": [],
+  "topics": [
+   "daily_routine"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Is breakfast important?",
+  "cue_points": [],
+  "topics": [
+   "daily_routine"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "What do you usually do in the evening?",
+  "cue_points": [],
+  "topics": [
+   "daily_routine"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "What is your morning routine?",
+  "cue_points": [],
+  "topics": [
+   "daily_routine"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Can you name products or materials that are commonly recycled?",
+  "cue_points": [],
+  "topics": [
+   "environment"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Do you always try to recycle things like paper and plastic?",
+  "cue_points": [],
+  "topics": [
+   "environment"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Do you think recycling is important?",
+  "cue_points": [],
+  "topics": [
+   "environment"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "How do you feel when you see rubbish in the streets?",
+  "cue_points": [],
+  "topics": [
+   "environment"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Why have people's attitudes towards recycling changed over the last several years?",
+  "cue_points": [],
+  "topics": [
+   "environment"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Do you like looking at yourself in a mirror?",
+  "cue_points": [],
+  "topics": [
+   "everyday_objects"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Do you think a mirror is a good decoration?",
+  "cue_points": [],
+  "topics": [
+   "everyday_objects"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Do you use a mirror before buying clothing?",
+  "cue_points": [],
+  "topics": [
+   "everyday_objects"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Do you usually take a mirror with you?",
+  "cue_points": [],
+  "topics": [
+   "everyday_objects"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Have you ever bought a mirror?",
+  "cue_points": [],
+  "topics": [
+   "everyday_objects"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "How often do you use a mirror?",
+  "cue_points": [],
+  "topics": [
+   "everyday_objects"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "What functions does a mirror have?",
+  "cue_points": [],
+  "topics": [
+   "everyday_objects"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Would you use mirrors to decorate your room?",
+  "cue_points": [],
+  "topics": [
+   "everyday_objects"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Do you like to wear watches?",
+  "cue_points": [],
+  "topics": [
+   "gadgets"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Do you think a watch is important for you?",
+  "cue_points": [],
+  "topics": [
+   "gadgets"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Do you use headphones?",
+  "cue_points": [],
+  "topics": [
+   "gadgets"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Have you ever received a watch as a gift?",
+  "cue_points": [],
+  "topics": [
+   "gadgets"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "How often do you use a computer?",
+  "cue_points": [],
+  "topics": [
+   "gadgets"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "In what situations would you NOT use headphones?",
+  "cue_points": [],
+  "topics": [
+   "gadgets"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "In what situations would you use headphones?",
+  "cue_points": [],
+  "topics": [
+   "gadgets"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Is it difficult for you to use a computer?",
+  "cue_points": [],
+  "topics": [
+   "gadgets"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "What do you usually use your computer for?",
+  "cue_points": [],
+  "topics": [
+   "gadgets"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "What kinds of computers are popular in your country?",
+  "cue_points": [],
+  "topics": [
+   "gadgets"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "What type of headphones do you use?",
+  "cue_points": [],
+  "topics": [
+   "gadgets"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "When was the first time you used a computer?",
+  "cue_points": [],
+  "topics": [
+   "gadgets"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Who taught you how to use a computer?",
+  "cue_points": [],
+  "topics": [
+   "gadgets"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Why do people like expensive watches?",
+  "cue_points": [],
+  "topics": [
+   "gadgets"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Are you an ambitious person?",
+  "cue_points": [],
+  "topics": [
+   "goals"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Are you the kind of person who sticks to dreams?",
+  "cue_points": [],
+  "topics": [
+   "goals"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Do you think you are an ambitious person?",
+  "cue_points": [],
+  "topics": [
+   "goals"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "What is your dream job?",
+  "cue_points": [],
+  "topics": [
+   "goals"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "What was your dream when you were a child?",
+  "cue_points": [],
+  "topics": [
+   "goals"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Do you like to learn about history?",
+  "cue_points": [],
+  "topics": [
+   "history"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Do you think history is important?",
+  "cue_points": [],
+  "topics": [
+   "history"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Do you think the internet is a good place to learn about history?",
+  "cue_points": [],
+  "topics": [
+   "history"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Can you describe the place where you live?",
+  "cue_points": [],
+  "topics": [
+   "home"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Do you prefer living in a house or a flat?",
+  "cue_points": [],
+  "topics": [
+   "home"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "What can you see from the windows where you live?",
+  "cue_points": [],
+  "topics": [
+   "home"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "What do you dislike about your flat?",
+  "cue_points": [],
+  "topics": [
+   "home"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "What do you like about your flat?",
+  "cue_points": [],
+  "topics": [
+   "home"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "What kind of housing accommodation do you live in?",
+  "cue_points": [],
+  "topics": [
+   "home"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "What would you like to change in your flat?",
+  "cue_points": [],
+  "topics": [
+   "home"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Which room does your family spend most of the time in?",
+  "cue_points": [],
+  "topics": [
+   "home"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Do you ever spend time in the countryside?",
+  "cue_points": [],
+  "topics": [
+   "hometown"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Do you like your home town?",
+  "cue_points": [],
+  "topics": [
+   "hometown"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Do you think you will continue living there for a long time?",
+  "cue_points": [],
+  "topics": [
+   "hometown"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Have you ever lived in the countryside?",
+  "cue_points": [],
+  "topics": [
+   "hometown"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "How has your town changed over the last 20 years?",
+  "cue_points": [],
+  "topics": [
+   "hometown"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "How long have you been living there?",
+  "cue_points": [],
+  "topics": [
+   "hometown"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Is that a big city or a small place?",
+  "cue_points": [],
+  "topics": [
+   "hometown"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Please describe your hometown a little.",
+  "cue_points": [],
+  "topics": [
+   "hometown"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "What do people living in the countryside like to do?",
+  "cue_points": [],
+  "topics": [
+   "hometown"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "What do you like to do in the countryside?",
+  "cue_points": [],
+  "topics": [
+   "hometown"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "What is the difference between living in the countryside and the city?",
+  "cue_points": [],
+  "topics": [
+   "hometown"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "What is your town well-known for?",
+  "cue_points": [],
+  "topics": [
+   "hometown"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Would you like to live in the countryside in the future?",
+  "cue_points": [],
+  "topics": [
+   "hometown"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Are you good at telling jokes?",
+  "cue_points": [],
+  "topics": [
+   "humour"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Do you like to watch comedies?",
+  "cue_points": [],
+  "topics": [
+   "humour"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Do your friends like to tell jokes?",
+  "cue_points": [],
+  "topics": [
+   "humour"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Do you prefer sad or happy music?",
+  "cue_points": [],
+  "topics": [
+   "music"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Do you think singing can bring happiness to people?",
+  "cue_points": [],
+  "topics": [
+   "music"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Does happy music make you feel more excited?",
+  "cue_points": [],
+  "topics": [
+   "music"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Do you often forget people's names?",
+  "cue_points": [],
+  "topics": [
+   "names"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "How do you feel when people can't remember your name?",
+  "cue_points": [],
+  "topics": [
+   "names"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "How do you remember people's names?",
+  "cue_points": [],
+  "topics": [
+   "names"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Is it difficult for you to remember people's names?",
+  "cue_points": [],
+  "topics": [
+   "names"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Do people in your country often go to parks?",
+  "cue_points": [],
+  "topics": [
+   "nature",
+   "cities"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Do you like to go to parks?",
+  "cue_points": [],
+  "topics": [
+   "nature",
+   "cities"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "When was the last time you went to the park?",
+  "cue_points": [],
+  "topics": [
+   "nature",
+   "cities"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Did you use to keep your room tidy as a child?",
+  "cue_points": [],
+  "topics": [
+   "organisation"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Do you like to keep things tidy?",
+  "cue_points": [],
+  "topics": [
+   "organisation"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Do you think it is possible for people to be tidy all the time?",
+  "cue_points": [],
+  "topics": [
+   "organisation"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "How do you keep things tidy?",
+  "cue_points": [],
+  "topics": [
+   "organisation"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Would you say you are a tidy person?",
+  "cue_points": [],
+  "topics": [
+   "organisation"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Are there any changes to the websites you often visit?",
+  "cue_points": [],
+  "topics": [
+   "phones_apps"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "What is your favourite website?",
+  "cue_points": [],
+  "topics": [
+   "phones_apps"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "What kinds of websites are popular in your country?",
+  "cue_points": [],
+  "topics": [
+   "phones_apps"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "What kinds of websites do you often visit?",
+  "cue_points": [],
+  "topics": [
+   "phones_apps"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Did (Do) you have a favourite teacher?",
+  "cue_points": [],
+  "topics": [
+   "schools"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Do you think you could be a teacher?",
+  "cue_points": [],
+  "topics": [
+   "schools"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "How does this teacher help you?",
+  "cue_points": [],
+  "topics": [
+   "schools"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "How has your favourite teacher helped you?",
+  "cue_points": [],
+  "topics": [
+   "schools"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Would you like to be a teacher?",
+  "cue_points": [],
+  "topics": [
+   "schools"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Are you interested in films about outer space and stars?",
+  "cue_points": [],
+  "topics": [
+   "science"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Did you like science classes when you were young?",
+  "cue_points": [],
+  "topics": [
+   "science"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Do you like science fiction movies?",
+  "cue_points": [],
+  "topics": [
+   "science"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Do you like science?",
+  "cue_points": [],
+  "topics": [
+   "science"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Do you think it's necessary to see other planets?",
+  "cue_points": [],
+  "topics": [
+   "science"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Do you want to know more about outer space?",
+  "cue_points": [],
+  "topics": [
+   "science"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Do you want to travel in the outer space?",
+  "cue_points": [],
+  "topics": [
+   "science"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Have you ever taken a course about stars?",
+  "cue_points": [],
+  "topics": [
+   "science"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Is it important to study stars?",
+  "cue_points": [],
+  "topics": [
+   "science"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "What would you do if you had an opportunity?",
+  "cue_points": [],
+  "topics": [
+   "science"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Are there many street markets in your country?",
+  "cue_points": [],
+  "topics": [
+   "shopping"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Do many people go to street markets in your country?",
+  "cue_points": [],
+  "topics": [
+   "shopping"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Do you compare prices when you shop?",
+  "cue_points": [],
+  "topics": [
+   "shopping"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Do you like going to street markets?",
+  "cue_points": [],
+  "topics": [
+   "shopping"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Do you like shopping?",
+  "cue_points": [],
+  "topics": [
+   "shopping"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Do you prefer shopping in a shopping mall or at a street market?",
+  "cue_points": [],
+  "topics": [
+   "shopping"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "How often do you go shopping?",
+  "cue_points": [],
+  "topics": [
+   "shopping"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Is it difficult for you to make choices when you shop?",
+  "cue_points": [],
+  "topics": [
+   "shopping"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "What do people usually buy at street markets?",
+  "cue_points": [],
+  "topics": [
+   "shopping"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "What do street markets sell?",
+  "cue_points": [],
+  "topics": [
+   "shopping"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "What is the difference between street markets and supermarkets?",
+  "cue_points": [],
+  "topics": [
+   "shopping"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Do you think you spend too much time on social media?",
+  "cue_points": [],
+  "topics": [
+   "social_media"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "What do people often do on social media?",
+  "cue_points": [],
+  "topics": [
+   "social_media"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Do you like watching sports programs on TV?",
+  "cue_points": [],
+  "topics": [
+   "sport"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Who do you like to watch live sports games with?",
+  "cue_points": [],
+  "topics": [
+   "sport"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Do you prefer to be a driver or a passenger?",
+  "cue_points": [],
+  "topics": [
+   "transport"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Do you think car colours are important?",
+  "cue_points": [],
+  "topics": [
+   "transport"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "What colour car would you choose to buy?",
+  "cue_points": [],
+  "topics": [
+   "transport"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "What do you usually do when there's a traffic jam?",
+  "cue_points": [],
+  "topics": [
+   "transport"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "What type of car do you like?",
+  "cue_points": [],
+  "topics": [
+   "transport"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Do you like traveling?",
+  "cue_points": [],
+  "topics": [
+   "travel"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Do you like travelling long distances?",
+  "cue_points": [],
+  "topics": [
+   "travel"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Do you often travel by plane?",
+  "cue_points": [],
+  "topics": [
+   "travel"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Would you like to travel long distances more often in the future?",
+  "cue_points": [],
+  "topics": [
+   "travel"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Do you like your job?",
+  "cue_points": [],
+  "topics": [
+   "work",
+   "studies"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Do you work or are you a student?",
+  "cue_points": [],
+  "topics": [
+   "work",
+   "studies"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Is there anything you dislike about your job?",
+  "cue_points": [],
+  "topics": [
+   "work",
+   "studies"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "What do you dislike about your studies?",
+  "cue_points": [],
+  "topics": [
+   "work",
+   "studies"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "What do you like about your studies?",
+  "cue_points": [],
+  "topics": [
+   "work",
+   "studies"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "What work do you do? What subjects are you studying?",
+  "cue_points": [],
+  "topics": [
+   "work",
+   "studies"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Why did you choose that job?",
+  "cue_points": [],
+  "topics": [
+   "work",
+   "studies"
+  ]
+ },
+ {
+  "part": 1,
+  "text": "Why did you choose to study that subject?",
+  "cue_points": [],
+  "topics": [
+   "work",
+   "studies"
+  ]
+ },
+ {
+  "part": 2,
+  "text": "Describe an ad with a famous person in it",
+  "cue_points": [
+   "who the person is",
+   "what the ad is about",
+   "where you can see it",
+   "how you feel about it"
+  ],
+  "topics": [
+   "advertising"
+  ]
+ },
+ {
+  "part": 2,
+  "text": "Describe a challenging technological problem you faced",
+  "cue_points": [
+   "what the problem was",
+   "when and where you faced it",
+   "how challenging it was",
+   "how you solved it"
+  ],
+  "topics": [
+   "ai"
+  ]
+ },
+ {
+  "part": 2,
+  "text": "Describe a person who is good at making things by hand",
+  "cue_points": [
+   "who this person is",
+   "how you know this person",
+   "what talent this person posseses",
+   "why you admire this person"
+  ],
+  "topics": [
+   "ai",
+   "learning_skills"
+  ]
+ },
+ {
+  "part": 2,
+  "text": "Describe a story or book with animals in it",
+  "cue_points": [
+   "what it is about",
+   "what animals are in it",
+   "why you read it",
+   "what you think of it"
+  ],
+  "topics": [
+   "animals"
+  ]
+ },
+ {
+  "part": 2,
+  "text": "Describe a book you read that made you happy",
+  "cue_points": [
+   "what the book is and what it is about",
+   "why you read it",
+   "why you find it exciting"
+  ],
+  "topics": [
+   "books_films"
+  ]
+ },
+ {
+  "part": 2,
+  "text": "Describe your least favourite movie",
+  "cue_points": [
+   "what it was",
+   "why you decided to watch it",
+   "why it made you disappointed"
+  ],
+  "topics": [
+   "books_films"
+  ]
+ },
+ {
+  "part": 2,
+  "text": "Describe a boring place",
+  "cue_points": [
+   "what place it is",
+   "who you went there with",
+   "what you did there",
+   "why you think it's boring"
+  ],
+  "topics": [
+   "boredom"
+  ]
+ },
+ {
+  "part": 2,
+  "text": "Describe a public building you enjoy visiting (e.g. a library, a shopping mall, a sports hall, etc.)",
+  "cue_points": [
+   "where it is",
+   "how you knew it",
+   "what it looks like",
+   "why you enjoy visiting it"
+  ],
+  "topics": [
+   "buildings"
+  ]
+ },
+ {
+  "part": 2,
+  "text": "Describe a tall building in your town that you like or dislike",
+  "cue_points": [
+   "where this building is",
+   "what it looks like",
+   "what it is used for",
+   "explain why you like or dislike it"
+  ],
+  "topics": [
+   "buildings"
+  ]
+ },
+ {
+  "part": 2,
+  "text": "Describe a person who works in a successful company",
+  "cue_points": [
+   "who this person is",
+   "what this person does in this company",
+   "what this business does",
+   "why you think it's successful"
+  ],
+  "topics": [
+   "business"
+  ]
+ },
+ {
+  "part": 2,
+  "text": "Describe a successful business person you know",
+  "cue_points": [
+   "who this person is",
+   "how you know them",
+   "what business this person does",
+   "why this person is successful"
+  ],
+  "topics": [
+   "business",
+   "success"
+  ]
+ },
+ {
+  "part": 2,
+  "text": "Describe a party for a special event that impressed you a lot",
+  "cue_points": [
+   "when and where it was held",
+   "what the party was held for",
+   "how many people attended it",
+   "why it impressed you a lot"
+  ],
+  "topics": [
+   "celebrations"
+  ]
+ },
+ {
+  "part": 2,
+  "text": "Describe a city you've been to and want to visit again",
+  "cue_points": [
+   "what city it was",
+   "when you went there",
+   "what you did there",
+   "why you liked it"
+  ],
+  "topics": [
+   "cities"
+  ]
+ },
+ {
+  "part": 2,
+  "text": "Describe a time you went to a crowded place",
+  "cue_points": [
+   "what place it was",
+   "when you went there",
+   "who you went with",
+   "what people do there",
+   "why you liked or disliked it"
+  ],
+  "topics": [
+   "cities"
+  ]
+ },
+ {
+  "part": 2,
+  "text": "Describe a time when someone talked about something you were not interested in but you kept listening",
+  "cue_points": [
+   "who this person is",
+   "what this person talked about",
+   "why you kept listening",
+   "how you felt about the experience"
+  ],
+  "topics": [
+   "communication"
+  ]
+ },
+ {
+  "part": 2,
+  "text": "Describe a time when you sent a message or an email to someone but received no reply for a long time",
+  "cue_points": [
+   "who you sent it to",
+   "what it was about",
+   "whether you finally received the reply",
+   "how you felt about the experience"
+  ],
+  "topics": [
+   "communication",
+   "phones_apps"
+  ]
+ },
+ {
+  "part": 2,
+  "text": "Describe a time you watched a famous person being interviewed",
+  "cue_points": [
+   "who the famous person was",
+   "what the interview was about",
+   "when and where you watched the interview",
+   "how you felt about the interview"
+  ],
+  "topics": [
+   "communication",
+   "work"
+  ]
+ },
+ {
+  "part": 2,
+  "text": "Describe an occasion when you got up extremely early",
+  "cue_points": [
+   "when this happened",
+   "what you needed to do on that day",
+   "who you were with",
+   "how you felt about getting up early on that day"
+  ],
+  "topics": [
+   "daily_routine"
+  ]
+ },
+ {
+  "part": 2,
+  "text": "Describe a time when you changed your opinion",
+  "cue_points": [
+   "what the original opinion was",
+   "why you changed it",
+   "when it was",
+   "how you felt about it"
+  ],
+  "topics": [
+   "decisions"
+  ]
+ },
+ {
+  "part": 2,
+  "text": "Describe an important decision you made",
+  "cue_points": [
+   "what the decision was",
+   "how you made your decision",
+   "what the results of the decision were",
+   "why it was important"
+  ],
+  "topics": [
+   "decisions"
+  ]
+ },
+ {
+  "part": 2,
+  "text": "Describe an occasion when you lost something",
+  "cue_points": [
+   "what it was and why it was important",
+   "when and where you lost it",
+   "how you felt after losing it"
+  ],
+  "topics": [
+   "everyday_objects"
+  ]
+ },
+ {
+  "part": 2,
+  "text": "Describe a person famous in your local area",
+  "cue_points": [
+   "who this person is",
+   "what this person does",
+   "why this person is popular",
+   "how you feel about this person"
+  ],
+  "topics": [
+   "fame"
+  ]
+ },
+ {
+  "part": 2,
+  "text": "Describe a friend from your childhood",
+  "cue_points": [
+   "who this person is",
+   "how you met each other",
+   "what you did together",
+   "explain why you liked him or her"
+  ],
+  "topics": [
+   "family_friends",
+   "social_media"
+  ]
+ },
+ {
+  "part": 2,
+  "text": "Describe a person you met only once and you want to know more about",
+  "cue_points": [
+   "who this person is",
+   "how you met this person",
+   "when you met this person",
+   "why you want to know more about this person"
+  ],
+  "topics": [
+   "family_friends"
+  ]
+ },
+ {
+  "part": 2,
+  "text": "Describe a special cake you received",
+  "cue_points": [
+   "what kind of cake it was",
+   "when you had it",
+   "who you were with",
+   "why it was special"
+  ],
+  "topics": [
+   "food"
+  ]
+ },
+ {
+  "part": 2,
+  "text": "Describe a type of food that people eat at special events",
+  "cue_points": [
+   "what the food is",
+   "why people eat it at special events",
+   "how people prepare this food",
+   "why you like this food so much"
+  ],
+  "topics": [
+   "food"
+  ]
+ },
+ {
+  "part": 2,
+  "text": "Describe an enjoyable evening you had with your friends",
+  "cue_points": [
+   "who organised this dinner, where you had it",
+   "what you talked about during the meal",
+   "what you ate and drank",
+   "why you had this meal with your friends"
+  ],
+  "topics": [
+   "food"
+  ]
+ },
+ {
+  "part": 2,
+  "text": "Describe an older person you admire",
+  "cue_points": [
+   "who this person is",
+   "how you know this person",
+   "what you like to do together",
+   "how you feel about this person"
+  ],
+  "topics": [
+   "generations"
+  ]
+ },
+ {
+  "part": 2,
+  "text": "Describe a gift you'd like to buy for your friend",
+  "cue_points": [
+   "what gift you want to buy",
+   "who you'd like to give it to",
+   "why you'd to buy a gift",
+   "why you've chosen that gift"
+  ],
+  "topics": [
+   "gifts"
+  ]
+ },
+ {
+  "part": 2,
+  "text": "Describe a long-term goal you would like to achieve",
+  "cue_points": [
+   "what it is",
+   "how long you have had it",
+   "how you will achieve it",
+   "why you set this goal"
+  ],
+  "topics": [
+   "goals"
+  ]
+ },
+ {
+  "part": 2,
+  "text": "Describe a happy person you know",
+  "cue_points": [
+   "who this person is",
+   "what this person is like",
+   "how this person shows happiness",
+   "why you think this person is happy"
+  ],
+  "topics": [
+   "happiness"
+  ]
+ },
+ {
+  "part": 2,
+  "text": "Describe a person you know who has healthy habits and a healthy daily routine",
+  "cue_points": [
+   "who this person is",
+   "how you got to know each other",
+   "what this person does to keep this lifestyle",
+   "how you feel about this person"
+  ],
+  "topics": [
+   "health"
+  ]
+ },
+ {
+  "part": 2,
+  "text": "Describe a person you know who would like to work in the medical field",
+  "cue_points": [
+   "how you know them",
+   "what they would like to do",
+   "when they started to think about that",
+   "why they would like to choose this career"
+  ],
+  "topics": [
+   "health"
+  ]
+ },
+ {
+  "part": 2,
+  "text": "Describe a situation when you helped someone",
+  "cue_points": [
+   "what the situation was",
+   "who the person was",
+   "how you helped them",
+   "how you felt after helping them"
+  ],
+  "topics": [
+   "helping"
+  ]
+ },
+ {
+  "part": 2,
+  "text": "Describe a course that impressed you",
+  "cue_points": [
+   "what the course was about",
+   "where you took the course",
+   "what you did during the course",
+   "why it impressed you"
+  ],
+  "topics": [
+   "history"
+  ]
+ },
+ {
+  "part": 2,
+  "text": "Describe a person who learns history and loves history",
+  "cue_points": [
+   "who this person is",
+   "how this person learns history",
+   "why this person loves history",
+   "how you feel about this person"
+  ],
+  "topics": [
+   "history"
+  ]
+ },
+ {
+  "part": 2,
+  "text": "Describe a home that you like but don't want to live in",
+  "cue_points": [
+   "where it was",
+   "what it looked like",
+   "why you visited it",
+   "why you don't want to live there"
+  ],
+  "topics": [
+   "home"
+  ]
+ },
+ {
+  "part": 2,
+  "text": "Describe a person who did something to help you solve a problem",
+  "cue_points": [
+   "what the problem was",
+   "when and where you faced it",
+   "how this person solved it",
+   "how you felt about the experience"
+  ],
+  "topics": [
+   "intelligence"
+  ]
+ },
+ {
+  "part": 2,
+  "text": "Describe a person who is good at learning and speaking new languages",
+  "cue_points": [
+   "how you know this person",
+   "how this person learns new languages",
+   "how many languages this person can speak",
+   "how you feel about this person"
+  ],
+  "topics": [
+   "languages"
+  ]
+ },
+ {
+  "part": 2,
+  "text": "Describe a thing you did to learn a language",
+  "cue_points": [
+   "what language you learned",
+   "what you did",
+   "how it helped you",
+   "how you felt about it"
+  ],
+  "topics": [
+   "languages"
+  ]
+ },
+ {
+  "part": 2,
+  "text": "Describe a person who taught you a skill when you were a child",
+  "cue_points": [
+   "who the person was",
+   "what skills they taught you",
+   "how they taught you",
+   "why you think it is important"
+  ],
+  "topics": [
+   "learning_skills"
+  ]
+ },
+ {
+  "part": 2,
+  "text": "Describe something that you saved money to buy",
+  "cue_points": [
+   "what it was",
+   "how long it took you to save enough money to buy it",
+   "why you wanted to buy this thing",
+   "how you felt when you bought it"
+  ],
+  "topics": [
+   "money_saving"
+  ]
+ },
+ {
+  "part": 2,
+  "text": "Describe a natural place in your city that you enjoy visiting",
+  "cue_points": [
+   "where it is",
+   "how often you go there",
+   "who you go there with",
+   "why you enjoy visiting it"
+  ],
+  "topics": [
+   "nature"
+  ]
+ },
+ {
+  "part": 2,
+  "text": "Describe a person you know who loves to grow plants (vegetables, fruits, flowers)",
+  "cue_points": [
+   "who this person is",
+   "what this person grows",
+   "where this person grows them",
+   "why this person loves to grow plants"
+  ],
+  "topics": [
+   "nature"
+  ]
+ },
+ {
+  "part": 2,
+  "text": "Describe an important river or lake in your country",
+  "cue_points": [
+   "what river it is",
+   "what you know about it",
+   "why it is important"
+  ],
+  "topics": [
+   "nature"
+  ]
+ },
+ {
+  "part": 2,
+  "text": "Describe local news that people were interested in",
+  "cue_points": [
+   "what the news was",
+   "where you saw or heeard it",
+   "who was involved",
+   "why people were interested in it"
+  ],
+  "topics": [
+   "news"
+  ]
+ },
+ {
+  "part": 2,
+  "text": "Describe a person you know who is very organized",
+  "cue_points": [
+   "who this person is",
+   "what this person does to stay organized",
+   "in what situations you notice this",
+   "why you think being organized is important to them"
+  ],
+  "topics": [
+   "organisation"
+  ]
+ },
+ {
+  "part": 2,
+  "text": "Describe a plan you had to change",
+  "cue_points": [
+   "what the plan was",
+   "why you had to change it",
+   "what the new plan was",
+   "how you felt about the change"
+  ],
+  "topics": [
+   "organisation"
+  ]
+ },
+ {
+  "part": 2,
+  "text": "Describe a time when you organized a happy event successfully",
+  "cue_points": [
+   "what the event was",
+   "when and where it was",
+   "say whether it was easy or difficult",
+   "how you prepared"
+  ],
+  "topics": [
+   "organisation"
+  ]
+ },
+ {
+  "part": 2,
+  "text": "Describe a person you know who really likes taking photos",
+  "cue_points": [
+   "who the person is",
+   "when and how you got to know this person",
+   "where this person takes photos",
+   "how you feel about this person"
+  ],
+  "topics": [
+   "photos"
+  ]
+ },
+ {
+  "part": 2,
+  "text": "Describe an activity you usually do that wastes your time",
+  "cue_points": [
+   "what it is",
+   "when you do it",
+   "why you do it",
+   "why you think it wastes your time"
+  ],
+  "topics": [
+   "productivity"
+  ]
+ },
+ {
+  "part": 2,
+  "text": "Describe something you do that helps you save your time",
+  "cue_points": [
+   "what it is",
+   "when you do it",
+   "how you feel when you do this",
+   "how it helps you"
+  ],
+  "topics": [
+   "productivity"
+  ]
+ },
+ {
+  "part": 2,
+  "text": "Describe a law on environmental protection",
+  "cue_points": [
+   "what the law is",
+   "how you first learned about it",
+   "who benefits from this law",
+   "how you feel about it"
+  ],
+  "topics": [
+   "rules",
+   "environment"
+  ]
+ },
+ {
+  "part": 2,
+  "text": "Describe a new law you would like to introduce in your country",
+  "cue_points": [
+   "what law it is, what changes it brings",
+   "whether it will be popular",
+   "how you came up with the new law",
+   "how you feel about it"
+  ],
+  "topics": [
+   "rules"
+  ]
+ },
+ {
+  "part": 2,
+  "text": "Describe a person who taught you a skill",
+  "cue_points": [
+   "who this person is",
+   "what this person taught you",
+   "how they taught you",
+   "why you think it was important"
+  ],
+  "topics": [
+   "schools",
+   "learning_skills"
+  ]
+ },
+ {
+  "part": 2,
+  "text": "Describe an occasion when you received good service from a company or shop",
+  "cue_points": [
+   "what company or business it was and what this company does",
+   "what the service was and who helped you",
+   "where you received this good service",
+   "why you think it was good service"
+  ],
+  "topics": [
+   "shopping"
+  ]
+ },
+ {
+  "part": 2,
+  "text": "Describe an interesting video",
+  "cue_points": [
+   "what it is about",
+   "when and where you watched it",
+   "why you watched it",
+   "how you feel about it"
+  ],
+  "topics": [
+   "social_media"
+  ]
+ },
+ {
+  "part": 2,
+  "text": "Describe a sports person you admire",
+  "cue_points": [
+   "who this person is",
+   "what this person has achieved",
+   "how you know about this person",
+   "explain why you like this person"
+  ],
+  "topics": [
+   "sport"
+  ]
+ },
+ {
+  "part": 2,
+  "text": "Describe a time when you watched a live sports event and liked it",
+  "cue_points": [
+   "what the sports event was",
+   "where and when the sports event took place",
+   "why you watched it live",
+   "why you liked it live"
+  ],
+  "topics": [
+   "sport"
+  ]
+ },
+ {
+  "part": 2,
+  "text": "Describe a person who met difficulties but succeeded",
+  "cue_points": [
+   "who this friend is",
+   "what the achievement was",
+   "what he or she did",
+   "why you were proud of your friend's achievement"
+  ],
+  "topics": [
+   "success"
+  ]
+ },
+ {
+  "part": 2,
+  "text": "Describe a short journey that you often take but dislike",
+  "cue_points": [
+   "where you go",
+   "how often you do this",
+   "when you do this",
+   "why you dislike it"
+  ],
+  "topics": [
+   "transport"
+  ]
+ },
+ {
+  "part": 2,
+  "text": "Describe an occasion when you got stuck in a traffic jam",
+  "cue_points": [
+   "where you went",
+   "how often you do this",
+   "when you did this",
+   "why you dislike it"
+  ],
+  "topics": [
+   "transport",
+   "cities"
+  ]
+ },
+ {
+  "part": 2,
+  "text": "Describe a place you'd like to visit in your free time",
+  "cue_points": [
+   "where it is",
+   "what you will do there",
+   "how long you will stay there",
+   "why you'd like to visit it"
+  ],
+  "topics": [
+   "travel",
+   "weekends"
+  ]
+ },
+ {
+  "part": 2,
+  "text": "Describe a place you've travelled to that you'd recommend to others",
+  "cue_points": [
+   "what place it was",
+   "why you went there",
+   "what you did there",
+   "how you felt about it"
+  ],
+  "topics": [
+   "travel"
+  ]
+ },
+ {
+  "part": 2,
+  "text": "Describe a special day out that didn't cost a lot",
+  "cue_points": [
+   "what you did",
+   "when it was",
+   "who you were with",
+   "why it was special"
+  ],
+  "topics": [
+   "weekends"
+  ]
+ },
+ {
+  "part": 2,
+  "text": "Describe a time when you worked in a group",
+  "cue_points": [
+   "what the team was like",
+   "why you joined it",
+   "what you did",
+   "how you felt about it"
+  ],
+  "topics": [
+   "work"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Many advertisers like to use sports stars' endorsements. What are the reasons?",
+  "cue_points": [],
+  "topics": [
+   "advertising"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What do you think of celebrity endorsement?",
+  "cue_points": [],
+  "topics": [
+   "advertising"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What do you think of online advertising?",
+  "cue_points": [],
+  "topics": [
+   "advertising"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What factors should be taken into account while making advertisements?",
+  "cue_points": [],
+  "topics": [
+   "advertising"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Which one is more effective, newspaper advertising or online advertising?",
+  "cue_points": [],
+  "topics": [
+   "advertising"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Are art classes important in schools?",
+  "cue_points": [],
+  "topics": [
+   "ai",
+   "learning_skills"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Have you ever had any experience with things related to AI?",
+  "cue_points": [],
+  "topics": [
+   "ai",
+   "learning_skills"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Have you ever used AI-based technology?",
+  "cue_points": [],
+  "topics": [
+   "ai",
+   "learning_skills"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Should all children learn to draw?",
+  "cue_points": [],
+  "topics": [
+   "ai",
+   "learning_skills"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Do you agree that pets should not be kept in cities?",
+  "cue_points": [],
+  "topics": [
+   "animals"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Do you like to take care of animals?",
+  "cue_points": [],
+  "topics": [
+   "animals"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Do you think children love animals more than old people do?",
+  "cue_points": [],
+  "topics": [
+   "animals"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "How are pets now different from those in the past?",
+  "cue_points": [],
+  "topics": [
+   "animals"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Is it safe for animals to live in cities?",
+  "cue_points": [],
+  "topics": [
+   "animals"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Should schools teach children about animals?",
+  "cue_points": [],
+  "topics": [
+   "animals"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What are the advantages of keeping a pet?",
+  "cue_points": [],
+  "topics": [
+   "animals"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What problems will keeping pets bring?",
+  "cue_points": [],
+  "topics": [
+   "animals"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Why do people like to keep pets?",
+  "cue_points": [],
+  "topics": [
+   "animals"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Why do stories and movies for children always feature animals?",
+  "cue_points": [],
+  "topics": [
+   "animals"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Do people read more nowadays?",
+  "cue_points": [],
+  "topics": [
+   "books_films"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Do you prefer book or movies?",
+  "cue_points": [],
+  "topics": [
+   "books_films"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Do you think old people spend more time reading than young people?",
+  "cue_points": [],
+  "topics": [
+   "books_films"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Do you think parents should help their children develop the reading habit from an early age?",
+  "cue_points": [],
+  "topics": [
+   "books_films"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Do you think reading books can make people happier?",
+  "cue_points": [],
+  "topics": [
+   "books_films"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "How can reading help children?",
+  "cue_points": [],
+  "topics": [
+   "books_films"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Is it important to read a book before watching a movie version of it?",
+  "cue_points": [],
+  "topics": [
+   "books_films"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Is reading books more popular with boys or with girls?",
+  "cue_points": [],
+  "topics": [
+   "books_films"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Some people say that it's easier for children who start reading at a young age to succeed. Do you agree?",
+  "cue_points": [],
+  "topics": [
+   "books_films"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What are the differences between watching movies at home and in a cinema?",
+  "cue_points": [],
+  "topics": [
+   "books_films"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What are the types of books that young people like to read?",
+  "cue_points": [],
+  "topics": [
+   "books_films"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What books do children like to read?",
+  "cue_points": [],
+  "topics": [
+   "books_films"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What kinds of movies are popular in your country?",
+  "cue_points": [],
+  "topics": [
+   "books_films"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What's the difference between films and books?",
+  "cue_points": [],
+  "topics": [
+   "books_films"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Why do people of different ages like different types of movies?",
+  "cue_points": [],
+  "topics": [
+   "books_films"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Do you agree that it is impossible to feel bored in our today's world?",
+  "cue_points": [],
+  "topics": [
+   "boredom"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Do you think having a daily routine is boring?",
+  "cue_points": [],
+  "topics": [
+   "boredom"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Do you think young people get bored more quickly than old people?",
+  "cue_points": [],
+  "topics": [
+   "boredom"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "In what situations do people usually feel bored?",
+  "cue_points": [],
+  "topics": [
+   "boredom"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Some people say that it's good to feel bored sometimes. What do you think?",
+  "cue_points": [],
+  "topics": [
+   "boredom"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What can people do to fight boredom?",
+  "cue_points": [],
+  "topics": [
+   "boredom"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Why do some people get bored faster than others?",
+  "cue_points": [],
+  "topics": [
+   "boredom"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Is it hard to protect historical buildings?",
+  "cue_points": [],
+  "topics": [
+   "buildings"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Should old buildings be preserved?",
+  "cue_points": [],
+  "topics": [
+   "buildings"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What do you think buildings will be like in the future?",
+  "cue_points": [],
+  "topics": [
+   "buildings"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What's the difference between living in an apartment and in a house?",
+  "cue_points": [],
+  "topics": [
+   "buildings"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Which do most people prefer, living in a bungalow or in a tall building?",
+  "cue_points": [],
+  "topics": [
+   "buildings"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Who should be responsible for preserving historic buildings?",
+  "cue_points": [],
+  "topics": [
+   "buildings"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Who should pay for the preservation of historic buildings?",
+  "cue_points": [],
+  "topics": [
+   "buildings"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Why are taller and taller building being constructed nowadays?",
+  "cue_points": [],
+  "topics": [
+   "buildings"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Why do many people move to the countryside?",
+  "cue_points": [],
+  "topics": [
+   "buildings"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Do people in your country like to work in big companies or small companies?",
+  "cue_points": [],
+  "topics": [
+   "business",
+   "success"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Do you agree that nowadays it is easier to set up a business than in the past?",
+  "cue_points": [],
+  "topics": [
+   "business",
+   "success"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Is having happy workers important for the success of a company?",
+  "cue_points": [],
+  "topics": [
+   "business"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Is it better to have your own business than work for a boss?",
+  "cue_points": [],
+  "topics": [
+   "business",
+   "success"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What are the benefits and disadvantages of working at an international company?",
+  "cue_points": [],
+  "topics": [
+   "business"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What are the good things about working for a big company?",
+  "cue_points": [],
+  "topics": [
+   "business"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What challenges and difficulties do people face when they try to have a successful small business?",
+  "cue_points": [],
+  "topics": [
+   "business",
+   "success"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What do you need to start a business?",
+  "cue_points": [],
+  "topics": [
+   "business",
+   "success"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What makes some companies more successful than others?",
+  "cue_points": [],
+  "topics": [
+   "business",
+   "success"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Why do some people open their own business?",
+  "cue_points": [],
+  "topics": [
+   "business",
+   "success"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Do people in your country like to hold parties?",
+  "cue_points": [],
+  "topics": [
+   "celebrations"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "How do people celebrate their personal events?",
+  "cue_points": [],
+  "topics": [
+   "celebrations"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What do adults do at parties?",
+  "cue_points": [],
+  "topics": [
+   "celebrations"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What do children do at a birthday party?",
+  "cue_points": [],
+  "topics": [
+   "celebrations"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What kind of parties have you had so far?",
+  "cue_points": [],
+  "topics": [
+   "celebrations"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Why do people organise family parties in your country?",
+  "cue_points": [],
+  "topics": [
+   "celebrations"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Why do some people dislike parties?",
+  "cue_points": [],
+  "topics": [
+   "celebrations"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Do people change their behaviour when they get to a crowded place?",
+  "cue_points": [],
+  "topics": [
+   "cities"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Do you agree that in the future cities will become so crowded that they will have no green spots?",
+  "cue_points": [],
+  "topics": [
+   "cities"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Do you prefer to live in the city or in the countryside?",
+  "cue_points": [],
+  "topics": [
+   "cities",
+   "home"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Do you think modern cities are suitable for young people or old people?",
+  "cue_points": [],
+  "topics": [
+   "cities"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Do you think people in the countryside are friendlier than in cities?",
+  "cue_points": [],
+  "topics": [
+   "cities"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Is it good for children to make noise?",
+  "cue_points": [],
+  "topics": [
+   "cities"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Is it good for elderly people to live in large cities?",
+  "cue_points": [],
+  "topics": [
+   "cities"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Is it possible that all of the population move to cities?",
+  "cue_points": [],
+  "topics": [
+   "cities"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Should children not be allowed to make noise under any circumstances?",
+  "cue_points": [],
+  "topics": [
+   "cities"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What are the negative aspects of crowded places?",
+  "cue_points": [],
+  "topics": [
+   "cities"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What changes usually take place in cities and towns?",
+  "cue_points": [],
+  "topics": [
+   "cities"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What is the difference between living in the countryside and the city?",
+  "cue_points": [],
+  "topics": [
+   "cities",
+   "home"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What places are often crowded in your country?",
+  "cue_points": [],
+  "topics": [
+   "cities"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What should the government do to improve citizens' safety?",
+  "cue_points": [],
+  "topics": [
+   "cities"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What type of noise do you come across in your daily life?",
+  "cue_points": [],
+  "topics": [
+   "cities"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Where is there louder noise, in cities or in the countryside?",
+  "cue_points": [],
+  "topics": [
+   "cities"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Will people live in the countryside in the future?",
+  "cue_points": [],
+  "topics": [
+   "cities"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Do you think traditional letters are a good way to send messages?",
+  "cue_points": [],
+  "topics": [
+   "communication",
+   "phones_apps"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "How do you know if others aren't interested in your conversation?",
+  "cue_points": [],
+  "topics": [
+   "communication"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Nowadays, do people prefer to write letters or emails?",
+  "cue_points": [],
+  "topics": [
+   "communication",
+   "phones_apps"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "On what particular occasion do you prefer to write letters?",
+  "cue_points": [],
+  "topics": [
+   "communication",
+   "phones_apps"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What should people wear to a job interview?",
+  "cue_points": [],
+  "topics": [
+   "communication",
+   "work"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What topics do young people talk about?",
+  "cue_points": [],
+  "topics": [
+   "communication"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Why do people write letters?",
+  "cue_points": [],
+  "topics": [
+   "communication",
+   "phones_apps"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Why do we need to attend interviews when applying for jobs?",
+  "cue_points": [],
+  "topics": [
+   "communication",
+   "work"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Are there any situations when it's not good to arrive early?",
+  "cue_points": [],
+  "topics": [
+   "daily_routine"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Is it easy to get up early?",
+  "cue_points": [],
+  "topics": [
+   "daily_routine"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Is it good to arrive early in any situation?",
+  "cue_points": [],
+  "topics": [
+   "daily_routine"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Why do people get up early?",
+  "cue_points": [],
+  "topics": [
+   "daily_routine"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Why do some people stay up late at night?",
+  "cue_points": [],
+  "topics": [
+   "daily_routine"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Are children's opinions influenced by their parents?",
+  "cue_points": [],
+  "topics": [
+   "decisions"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Do you think advertisements can influence our decisions when shopping?",
+  "cue_points": [],
+  "topics": [
+   "decisions"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Do you think children sometimes have to make important decisions?",
+  "cue_points": [],
+  "topics": [
+   "decisions"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Do you think children will always have ideas and opinions similar to those of their parents?",
+  "cue_points": [],
+  "topics": [
+   "decisions"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Do you think the influence of advertising is good?",
+  "cue_points": [],
+  "topics": [
+   "decisions",
+   "advertising"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "How can teachers help children develop their ideas and opinions?",
+  "cue_points": [],
+  "topics": [
+   "decisions"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "How do people make important decisions?",
+  "cue_points": [],
+  "topics": [
+   "decisions"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What are the advantages of advertising?",
+  "cue_points": [],
+  "topics": [
+   "decisions",
+   "advertising"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What do young people have strong opinions about?",
+  "cue_points": [],
+  "topics": [
+   "decisions"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What important decisions do young people need to make after the completion of high school?",
+  "cue_points": [],
+  "topics": [
+   "decisions"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "When do people change opinions?",
+  "cue_points": [],
+  "topics": [
+   "decisions"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Who are smart children likely to be influenced by?",
+  "cue_points": [],
+  "topics": [
+   "decisions"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Who can children turn to for help when making a decision?",
+  "cue_points": [],
+  "topics": [
+   "decisions"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Who do children listen to more, their parents or their teachers?",
+  "cue_points": [],
+  "topics": [
+   "decisions"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "How can parents teach children to be organized?",
+  "cue_points": [],
+  "topics": [
+   "everyday_objects"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "How can we avoid or reduce the possibility of losing things?",
+  "cue_points": [],
+  "topics": [
+   "everyday_objects"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Is it easy to lose something?",
+  "cue_points": [],
+  "topics": [
+   "everyday_objects"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What kinds of people lose things easily?",
+  "cue_points": [],
+  "topics": [
+   "everyday_objects"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What things do people often lose?",
+  "cue_points": [],
+  "topics": [
+   "everyday_objects"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Are knowledgeable people popular at work?",
+  "cue_points": [],
+  "topics": [
+   "fame"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Do you think good teachers are always popular among students?",
+  "cue_points": [],
+  "topics": [
+   "fame"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Is it easier to become popular nowadays?",
+  "cue_points": [],
+  "topics": [
+   "fame"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Is it important for a teacher to be popular?",
+  "cue_points": [],
+  "topics": [
+   "fame"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What are the qualities of being a good teacher?",
+  "cue_points": [],
+  "topics": [
+   "fame"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What kinds of people are popular at work?",
+  "cue_points": [],
+  "topics": [
+   "fame"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Why are some students popular in school?",
+  "cue_points": [],
+  "topics": [
+   "fame"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Why do people want to be popular?",
+  "cue_points": [],
+  "topics": [
+   "fame"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Why do some people become famous but not successful?",
+  "cue_points": [],
+  "topics": [
+   "fame"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Do we benefit from having friends with different personalities?",
+  "cue_points": [],
+  "topics": [
+   "family_friends"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Do you still keep in touch with your friends from childhood?",
+  "cue_points": [],
+  "topics": [
+   "family_friends",
+   "social_media"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Has technology changed people's friendships? How?",
+  "cue_points": [],
+  "topics": [
+   "family_friends",
+   "social_media"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "How and where do people in your country make friends these days?",
+  "cue_points": [],
+  "topics": [
+   "family_friends"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "In what situations would people be willing to get to know new people?",
+  "cue_points": [],
+  "topics": [
+   "family_friends"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Is it easy to find real friends on a social networking website?",
+  "cue_points": [],
+  "topics": [
+   "family_friends"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Is it important to have the same interests and hobbies when making friends?",
+  "cue_points": [],
+  "topics": [
+   "family_friends"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Is it necessary for kids to have some close friends?",
+  "cue_points": [],
+  "topics": [
+   "family_friends",
+   "social_media"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What do you think of communicating via social media?",
+  "cue_points": [],
+  "topics": [
+   "family_friends",
+   "social_media"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What do you think of making friends online?",
+  "cue_points": [],
+  "topics": [
+   "family_friends"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What's the difference between having younger friends and older friends?",
+  "cue_points": [],
+  "topics": [
+   "family_friends",
+   "social_media"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Will online social media replace face-to-face communication?",
+  "cue_points": [],
+  "topics": [
+   "family_friends",
+   "social_media"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Would you only make friends with people who are similar to you?",
+  "cue_points": [],
+  "topics": [
+   "family_friends"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Are there any differences between the food people eat today and the food people ate in the past?",
+  "cue_points": [],
+  "topics": [
+   "food"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Do you think friendship is important?",
+  "cue_points": [],
+  "topics": [
+   "food"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Do you think it's good to communicate when eating with your family?",
+  "cue_points": [],
+  "topics": [
+   "food"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Do young people prefer spending time with family or with friends?",
+  "cue_points": [],
+  "topics": [
+   "food"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "How do people spend their leisure time in your country?",
+  "cue_points": [],
+  "topics": [
+   "food",
+   "weekends"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Is food now better than in the past?",
+  "cue_points": [],
+  "topics": [
+   "food"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "More and more people are unwilling to cook. Why is this happening?",
+  "cue_points": [],
+  "topics": [
+   "food"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What do you think of people using their mobile phones during a meal?",
+  "cue_points": [],
+  "topics": [
+   "food"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What food do you (people in your country) eat on special occasions?",
+  "cue_points": [],
+  "topics": [
+   "food"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What food do you eat on special occasions?",
+  "cue_points": [],
+  "topics": [
+   "food"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What is the difference between special food in your country and other countries?",
+  "cue_points": [],
+  "topics": [
+   "food"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What is the difference between staying with friends or family?",
+  "cue_points": [],
+  "topics": [
+   "food"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What leisure activities do old and young people prefer?",
+  "cue_points": [],
+  "topics": [
+   "food",
+   "weekends"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Why do many people like to spend a lot of money on food on special days?",
+  "cue_points": [],
+  "topics": [
+   "food"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Why do people need friends?",
+  "cue_points": [],
+  "topics": [
+   "food"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Do you think old people and young people can share interests?",
+  "cue_points": [],
+  "topics": [
+   "generations"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Do you think old people enjoy their life more these days compared with the past?",
+  "cue_points": [],
+  "topics": [
+   "generations"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What kinds of activities do old people like to do these days?",
+  "cue_points": [],
+  "topics": [
+   "generations"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What kinds of things can young people learn from old people?",
+  "cue_points": [],
+  "topics": [
+   "generations"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Are there any unlucky things that people should not buy as gifts in your country?",
+  "cue_points": [],
+  "topics": [
+   "gifts"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Do you like giving gifts?",
+  "cue_points": [],
+  "topics": [
+   "gifts"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Is the price of a gift important?",
+  "cue_points": [],
+  "topics": [
+   "gifts"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What do people usually consider when buying gifts?",
+  "cue_points": [],
+  "topics": [
+   "gifts"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What factors do parents consider when choosing a gift for children?",
+  "cue_points": [],
+  "topics": [
+   "gifts"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What gifts are popular in your country?",
+  "cue_points": [],
+  "topics": [
+   "gifts"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "When do people normally send gifts to others?",
+  "cue_points": [],
+  "topics": [
+   "gifts"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Which do people give on traditional festivals, money or other kinds of gifts?",
+  "cue_points": [],
+  "topics": [
+   "gifts"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Why do people give gifts?",
+  "cue_points": [],
+  "topics": [
+   "gifts"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Why is it sometimes difficult to buy or choose a gift for someone?",
+  "cue_points": [],
+  "topics": [
+   "gifts"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Will people feel happy when receiving an expensive gift?",
+  "cue_points": [],
+  "topics": [
+   "gifts"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "When do young children start setting goals for themselves?",
+  "cue_points": [],
+  "topics": [
+   "goals"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Why do people set goals?",
+  "cue_points": [],
+  "topics": [
+   "goals"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Why is it important for teenagers to set goals?",
+  "cue_points": [],
+  "topics": [
+   "goals"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Why should parents encourage children to have ambitions?",
+  "cue_points": [],
+  "topics": [
+   "goals"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Are people in your country happier now than they were 30 years ago?",
+  "cue_points": [],
+  "topics": [
+   "happiness"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Do you think failures help people feel happiness?",
+  "cue_points": [],
+  "topics": [
+   "happiness"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Do you think happiness has any effect on people?",
+  "cue_points": [],
+  "topics": [
+   "happiness"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Do you think money can make people happy?",
+  "cue_points": [],
+  "topics": [
+   "happiness"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Do you think people will be happy if they don't have goals to achieve?",
+  "cue_points": [],
+  "topics": [
+   "happiness"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "How do people express happiness in your culture?",
+  "cue_points": [],
+  "topics": [
+   "happiness"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "How would you define happiness?",
+  "cue_points": [],
+  "topics": [
+   "happiness"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Is it good to be unhappy?",
+  "cue_points": [],
+  "topics": [
+   "happiness"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Is it important to have goals in life in order to feel happy?",
+  "cue_points": [],
+  "topics": [
+   "happiness"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What do you do when you feel unhappy?",
+  "cue_points": [],
+  "topics": [
+   "happiness"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What kinds of things make people in your country happy?",
+  "cue_points": [],
+  "topics": [
+   "happiness"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Why are some people more positive than others?",
+  "cue_points": [],
+  "topics": [
+   "happiness"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Why do some people hide their happy feelings?",
+  "cue_points": [],
+  "topics": [
+   "happiness"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Why do some people say happiness never lasts long?",
+  "cue_points": [],
+  "topics": [
+   "happiness"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Why does buying new things make people happy?",
+  "cue_points": [],
+  "topics": [
+   "happiness"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Do schools have the responsibility to provide health education?",
+  "cue_points": [],
+  "topics": [
+   "health"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Do you think being a doctor is easy or difficult?",
+  "cue_points": [],
+  "topics": [
+   "health"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Do you think governments should put a large amount of money into medical research?",
+  "cue_points": [],
+  "topics": [
+   "health"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Do you think it is necessary to learn first aid skills?",
+  "cue_points": [],
+  "topics": [
+   "health"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Do you think it's a good way for governments to use the power of idols to help people build health awareness?",
+  "cue_points": [],
+  "topics": [
+   "health"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Do you think learning biology is interesting for children?",
+  "cue_points": [],
+  "topics": [
+   "health"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "How can media improve or influence people's knowledge about health?",
+  "cue_points": [],
+  "topics": [
+   "health"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Is it hard for modern people to live a healthy lifestyle?",
+  "cue_points": [],
+  "topics": [
+   "health"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What are the differences between the work of a doctor and that of a nurse?",
+  "cue_points": [],
+  "topics": [
+   "health"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What can parents do to help improve their children's health awareness?",
+  "cue_points": [],
+  "topics": [
+   "health"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What things make people stressed in everyday life?",
+  "cue_points": [],
+  "topics": [
+   "health"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Where can people find information about keeping healthy?",
+  "cue_points": [],
+  "topics": [
+   "health"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Why do some children want to become doctors?",
+  "cue_points": [],
+  "topics": [
+   "health"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Do you think parents should give advice to their children?",
+  "cue_points": [],
+  "topics": [
+   "helping"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "In your view, should children be taught to help others?",
+  "cue_points": [],
+  "topics": [
+   "helping"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Should children help their parents with household chores?",
+  "cue_points": [],
+  "topics": [
+   "helping"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Should parents reward their children when they help others?",
+  "cue_points": [],
+  "topics": [
+   "helping"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What can children help parents with?",
+  "cue_points": [],
+  "topics": [
+   "helping"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Who should teach children to help others, parents or teachers?",
+  "cue_points": [],
+  "topics": [
+   "helping"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Do you agree that learning history may help people understand the present?",
+  "cue_points": [],
+  "topics": [
+   "history"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "How can people learn about history?",
+  "cue_points": [],
+  "topics": [
+   "history"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "How can technology make learning history more interesting?",
+  "cue_points": [],
+  "topics": [
+   "history"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Is it true that modern society has much to learn from the past?",
+  "cue_points": [],
+  "topics": [
+   "history"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What are the differences between learning history from books and from videos?",
+  "cue_points": [],
+  "topics": [
+   "history"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Why do you think some people have better memory than others?",
+  "cue_points": [],
+  "topics": [
+   "history"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "In your country, when people visit other people in their homes, do they usually bring a gift?",
+  "cue_points": [],
+  "topics": [
+   "home"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What kind of houses or apartments do people prefer to buy?",
+  "cue_points": [],
+  "topics": [
+   "home"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Are people born clever or need to learn to be clever?",
+  "cue_points": [],
+  "topics": [
+   "intelligence"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Do you think smart people are happier than others?",
+  "cue_points": [],
+  "topics": [
+   "intelligence"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Do you think smart people are happy?",
+  "cue_points": [],
+  "topics": [
+   "intelligence"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Do you think smart people are not good at certain things?",
+  "cue_points": [],
+  "topics": [
+   "intelligence"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Do you think society needs people with different types of intelligence?",
+  "cue_points": [],
+  "topics": [
+   "intelligence"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Do you think the intelligence of a person is important?",
+  "cue_points": [],
+  "topics": [
+   "intelligence"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Does modern society need talents of all kinds?",
+  "cue_points": [],
+  "topics": [
+   "intelligence"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "How do children become smart at school?",
+  "cue_points": [],
+  "topics": [
+   "intelligence"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What ways do people use to judge someone's intelligence?",
+  "cue_points": [],
+  "topics": [
+   "intelligence"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Why are some children more intelligent than others?",
+  "cue_points": [],
+  "topics": [
+   "intelligence"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Are there many people who can speak foreign languages in your country?",
+  "cue_points": [],
+  "topics": [
+   "languages"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Do people learn any languages other than English?",
+  "cue_points": [],
+  "topics": [
+   "languages"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Do you think learning a foreing language is important?",
+  "cue_points": [],
+  "topics": [
+   "languages"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Do you think that children adapt to new things more easily than adults?",
+  "cue_points": [],
+  "topics": [
+   "languages"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Does speaking other languages help at work?",
+  "cue_points": [],
+  "topics": [
+   "languages"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Is it more important to learn foreign languages now than before?",
+  "cue_points": [],
+  "topics": [
+   "languages"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Some people think that technology has made it unnecessary to learn languages. What do you think?",
+  "cue_points": [],
+  "topics": [
+   "languages"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What are the advantages and disadvantages of learning a language?",
+  "cue_points": [],
+  "topics": [
+   "languages"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What are the difficulties of learning a new language?",
+  "cue_points": [],
+  "topics": [
+   "languages"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What can people do to learn a foreign language?",
+  "cue_points": [],
+  "topics": [
+   "languages"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What difficulties do people face when learning a language?",
+  "cue_points": [],
+  "topics": [
+   "languages"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What's the best way to learn a language?",
+  "cue_points": [],
+  "topics": [
+   "languages"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Which is better, to study a language alone or to study it in a group?",
+  "cue_points": [],
+  "topics": [
+   "languages"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Why do people learn foreign languages?",
+  "cue_points": [],
+  "topics": [
+   "languages"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Is it better to study in a group or individually?",
+  "cue_points": [],
+  "topics": [
+   "learning_skills"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What's the difference between children learning and adults learning what they have to learn?",
+  "cue_points": [],
+  "topics": [
+   "learning_skills"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Do people in your country like to save money?",
+  "cue_points": [],
+  "topics": [
+   "money_saving"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Do you think it is important to save money?",
+  "cue_points": [],
+  "topics": [
+   "money_saving"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Is it good and necessary to teach children to save money?",
+  "cue_points": [],
+  "topics": [
+   "money_saving"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Should children learn how to use money at school or from their parents?",
+  "cue_points": [],
+  "topics": [
+   "money_saving"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What can parents do to teach children save money?",
+  "cue_points": [],
+  "topics": [
+   "money_saving"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What is the best way to save money?",
+  "cue_points": [],
+  "topics": [
+   "money_saving"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Why is it hard for some people to save money?",
+  "cue_points": [],
+  "topics": [
+   "money_saving"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Are rivers and lakes good for transport?",
+  "cue_points": [],
+  "topics": [
+   "nature"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Are rivers and lakes important to a country?",
+  "cue_points": [],
+  "topics": [
+   "nature"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Do people in your country like to grow plants?",
+  "cue_points": [],
+  "topics": [
+   "nature"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Do people like to grow vegetables in your country?",
+  "cue_points": [],
+  "topics": [
+   "nature"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Do people relax when they see nature?",
+  "cue_points": [],
+  "topics": [
+   "nature"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Do you think having a river or lake has an impact on tourism in the city?",
+  "cue_points": [],
+  "topics": [
+   "nature"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Do you think rivers and lakes attract tourists?",
+  "cue_points": [],
+  "topics": [
+   "nature"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Do you think that going to the park is the only way to get closer to nature?",
+  "cue_points": [],
+  "topics": [
+   "nature"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "How can rivers and lakes benefit local people?",
+  "cue_points": [],
+  "topics": [
+   "nature"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "How do people feel when they eat vegetables that they grew on their own?",
+  "cue_points": [],
+  "topics": [
+   "nature"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Is visiting scenic spots the best choice for us while travelling?",
+  "cue_points": [],
+  "topics": [
+   "nature"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Should all scenic spots charge an entry fee?",
+  "cue_points": [],
+  "topics": [
+   "nature"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What are the advantages of growing plants at home?",
+  "cue_points": [],
+  "topics": [
+   "nature"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What are the advantages of growing vegetables at home?",
+  "cue_points": [],
+  "topics": [
+   "nature"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What are the differences between a natural place and a city?",
+  "cue_points": [],
+  "topics": [
+   "nature"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What can people gain from going to natural places?",
+  "cue_points": [],
+  "topics": [
+   "nature"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What kind of people like to visit natural places?",
+  "cue_points": [],
+  "topics": [
+   "nature"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What water sports are popular in your country?",
+  "cue_points": [],
+  "topics": [
+   "nature"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Why are rivers and lakes important to local people?",
+  "cue_points": [],
+  "topics": [
+   "nature"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Why do people like water sports?",
+  "cue_points": [],
+  "topics": [
+   "nature"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Do you think it's important to have a national identity?",
+  "cue_points": [],
+  "topics": [
+   "news"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Do you think visual media (film, photography) is important in how news is presented?",
+  "cue_points": [],
+  "topics": [
+   "news"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "How can people develop their national identity?",
+  "cue_points": [],
+  "topics": [
+   "news"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "How often do people in your country buy newspapers?",
+  "cue_points": [],
+  "topics": [
+   "news"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What do you think of news on social media?",
+  "cue_points": [],
+  "topics": [
+   "news"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Why do local people like to read local news?",
+  "cue_points": [],
+  "topics": [
+   "news"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Why do people like local news more than international news?",
+  "cue_points": [],
+  "topics": [
+   "news"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Do old people often change plans?",
+  "cue_points": [],
+  "topics": [
+   "organisation"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Do young people like to change plans?",
+  "cue_points": [],
+  "topics": [
+   "organisation"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "How can parents help children to be organized?",
+  "cue_points": [],
+  "topics": [
+   "organisation"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "How does technology help people make plans?",
+  "cue_points": [],
+  "topics": [
+   "organisation"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "How would you tell your friends if you had to change your plans?",
+  "cue_points": [],
+  "topics": [
+   "organisation"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What are the common reasons when people need to change plans?",
+  "cue_points": [],
+  "topics": [
+   "organisation"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What factors should people consider organising events?",
+  "cue_points": [],
+  "topics": [
+   "organisation"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Why do parents still make plans for their children nowadays?",
+  "cue_points": [],
+  "topics": [
+   "organisation"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Do people in your country like to take photos?",
+  "cue_points": [],
+  "topics": [
+   "photos"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Do people take more pictures now compared to the past?",
+  "cue_points": [],
+  "topics": [
+   "photos"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Is it easier to take pictures now than in the past?",
+  "cue_points": [],
+  "topics": [
+   "photos"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Is taking photos the best way to remember something?",
+  "cue_points": [],
+  "topics": [
+   "photos"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "On what occasions do most people take photos?",
+  "cue_points": [],
+  "topics": [
+   "photos"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What are the advantages and disadvantages of travelling with a camera?",
+  "cue_points": [],
+  "topics": [
+   "photos"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Where do people like to take photos?",
+  "cue_points": [],
+  "topics": [
+   "photos"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Who would like to take photos more often, young people or older people?",
+  "cue_points": [],
+  "topics": [
+   "photos"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Why do people like to record important things with photos?",
+  "cue_points": [],
+  "topics": [
+   "photos"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Why do some people like to keep photos?",
+  "cue_points": [],
+  "topics": [
+   "photos"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Are people born with time management skills or can they develop them?",
+  "cue_points": [],
+  "topics": [
+   "productivity"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Do you agree that having a routine gives people more time to think?",
+  "cue_points": [],
+  "topics": [
+   "productivity",
+   "daily_routine"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Do you agree that social media increases pressures of modern life?",
+  "cue_points": [],
+  "topics": [
+   "productivity",
+   "daily_routine"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Do you agree that today success mainly depends on being able to manage time effectively?",
+  "cue_points": [],
+  "topics": [
+   "productivity"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Do you think a small amount of stress can be beneficial for a person?",
+  "cue_points": [],
+  "topics": [
+   "productivity",
+   "daily_routine"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Do you think nowadays people have a better work-life balance than in the past?",
+  "cue_points": [],
+  "topics": [
+   "productivity",
+   "daily_routine"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "How do people balance life and work?",
+  "cue_points": [],
+  "topics": [
+   "productivity",
+   "daily_routine"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "How do people manage their time?",
+  "cue_points": [],
+  "topics": [
+   "productivity"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "How does technology help with time management?",
+  "cue_points": [],
+  "topics": [
+   "productivity"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "How important is it to have a daily routine?",
+  "cue_points": [],
+  "topics": [
+   "productivity",
+   "daily_routine"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Is it important to manage your time efficiently?",
+  "cue_points": [],
+  "topics": [
+   "productivity"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What can people do to spend their time efficiently?",
+  "cue_points": [],
+  "topics": [
+   "productivity"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What do people do to save time?",
+  "cue_points": [],
+  "topics": [
+   "productivity"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What kinds of things make people feel pressured?",
+  "cue_points": [],
+  "topics": [
+   "productivity",
+   "daily_routine"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Why do some people refuse to abide by rules?",
+  "cue_points": [],
+  "topics": [
+   "productivity",
+   "daily_routine"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Are children unhappy with the school rules?",
+  "cue_points": [],
+  "topics": [
+   "rules",
+   "environment"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Do people in your country usually obey the law?",
+  "cue_points": [],
+  "topics": [
+   "rules"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Do you think children can learn about the law outside of school?",
+  "cue_points": [],
+  "topics": [
+   "rules"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Do you think school rules are important?",
+  "cue_points": [],
+  "topics": [
+   "rules",
+   "environment"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "How can parents teach children to obey rules?",
+  "cue_points": [],
+  "topics": [
+   "rules"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What are some rules that exist in schools or workplaces in your country?",
+  "cue_points": [],
+  "topics": [
+   "rules",
+   "environment"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What are the benefits of obeying rules?",
+  "cue_points": [],
+  "topics": [
+   "rules"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What are the rules people should obey at work?",
+  "cue_points": [],
+  "topics": [
+   "rules",
+   "environment"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What can teachers do to make students obey rules?",
+  "cue_points": [],
+  "topics": [
+   "rules",
+   "environment"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What kind of behaviour is considered good behaviour?",
+  "cue_points": [],
+  "topics": [
+   "rules"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What should parents do to educate children about laws?",
+  "cue_points": [],
+  "topics": [
+   "rules",
+   "environment"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "When people break rules, how are they punished in your country?",
+  "cue_points": [],
+  "topics": [
+   "rules",
+   "environment"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Do you think playing computer games can help people develop skills?",
+  "cue_points": [],
+  "topics": [
+   "schools",
+   "learning_skills"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "How can we know what to do when we want to learn something new?",
+  "cue_points": [],
+  "topics": [
+   "schools",
+   "learning_skills"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Is it hard for old people to learn new skills?",
+  "cue_points": [],
+  "topics": [
+   "schools",
+   "learning_skills"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Is it important for people to learn new skills all life long?",
+  "cue_points": [],
+  "topics": [
+   "schools",
+   "learning_skills"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What age will make it difficult for people to master new skills?",
+  "cue_points": [],
+  "topics": [
+   "schools",
+   "learning_skills"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What practical skills can young people teach old people?",
+  "cue_points": [],
+  "topics": [
+   "schools",
+   "learning_skills",
+   "generations"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What skills can younger people learn from older people?",
+  "cue_points": [],
+  "topics": [
+   "schools",
+   "learning_skills"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Where can we learn practical skills?",
+  "cue_points": [],
+  "topics": [
+   "schools",
+   "learning_skills"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Are small shops important?",
+  "cue_points": [],
+  "topics": [
+   "shopping"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Can consumption drive economic growth?",
+  "cue_points": [],
+  "topics": [
+   "shopping"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What are the advantages and disadvantages of shopping at a big shopping centre?",
+  "cue_points": [],
+  "topics": [
+   "shopping"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What are the benefits and drawbacks of consumerism for a country's economy?",
+  "cue_points": [],
+  "topics": [
+   "shopping"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What are the differences between shopping online and in-store?",
+  "cue_points": [],
+  "topics": [
+   "shopping"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What do you think are the pros and cons of shopping online?",
+  "cue_points": [],
+  "topics": [
+   "shopping"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What makes large shopping malls so popular?",
+  "cue_points": [],
+  "topics": [
+   "shopping"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Do teachers play videos in class in your country?",
+  "cue_points": [],
+  "topics": [
+   "social_media"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Why are young people so obsessed with watching short videos?",
+  "cue_points": [],
+  "topics": [
+   "social_media"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Is it easy to identify children's talents?",
+  "cue_points": [],
+  "topics": [
+   "sport"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Is talent important in sports?",
+  "cue_points": [],
+  "topics": [
+   "sport"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Should students have physical education and do sports at school?",
+  "cue_points": [],
+  "topics": [
+   "sport"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What are the advantages of watching sports events online?",
+  "cue_points": [],
+  "topics": [
+   "sport"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What characteristics do you think an athlete should have?",
+  "cue_points": [],
+  "topics": [
+   "sport"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What is the difference between watching sports events at home and at the stadium?",
+  "cue_points": [],
+  "topics": [
+   "sport"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What kind of sports are popular in your country?",
+  "cue_points": [],
+  "topics": [
+   "sport"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Why are there so few top athletes?",
+  "cue_points": [],
+  "topics": [
+   "sport"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Why does somebody dislike to watch the Olympic Games?",
+  "cue_points": [],
+  "topics": [
+   "sport"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "How would you define success?",
+  "cue_points": [],
+  "topics": [
+   "success"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "In general, how do people judge or, assess the success of others?",
+  "cue_points": [],
+  "topics": [
+   "success"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What does it take to become successful?",
+  "cue_points": [],
+  "topics": [
+   "success"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What factors lead to success?",
+  "cue_points": [],
+  "topics": [
+   "success"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Why is it that some people achieve success faster?",
+  "cue_points": [],
+  "topics": [
+   "success"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Do you think highways will help reduce traffic jams?",
+  "cue_points": [],
+  "topics": [
+   "transport",
+   "cities"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "In what ways can we fix traffic problems?",
+  "cue_points": [],
+  "topics": [
+   "transport",
+   "cities"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What are good ways to manage traffic?",
+  "cue_points": [],
+  "topics": [
+   "transport",
+   "cities"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What benefits does public transport bring to the world?",
+  "cue_points": [],
+  "topics": [
+   "transport",
+   "cities"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What needs to be improved in public transport?",
+  "cue_points": [],
+  "topics": [
+   "transport",
+   "cities"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Will there be fewer cars if public transport is free?",
+  "cue_points": [],
+  "topics": [
+   "transport",
+   "cities"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Will there be fewer people using cars because of improved public transportation?",
+  "cue_points": [],
+  "topics": [
+   "transport",
+   "cities"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Would you rather be in a car or bus in a traffic jam?",
+  "cue_points": [],
+  "topics": [
+   "transport",
+   "cities"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Do people in your country like travelling abroad?",
+  "cue_points": [],
+  "topics": [
+   "travel"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Do you think it's important to do some preparation before you travel to new places?",
+  "cue_points": [],
+  "topics": [
+   "travel"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Some people don't like to travel abroad. Why?",
+  "cue_points": [],
+  "topics": [
+   "travel",
+   "weekends"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What are the benefits of travelling abroad?",
+  "cue_points": [],
+  "topics": [
+   "travel"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What do you need to do before you travel?",
+  "cue_points": [],
+  "topics": [
+   "travel"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What preparations should people make before going on holiday?",
+  "cue_points": [],
+  "topics": [
+   "travel"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What problems arise when lots of people travel to work at the same time?",
+  "cue_points": [],
+  "topics": [
+   "travel"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Where do people usually travel on holidays?",
+  "cue_points": [],
+  "topics": [
+   "travel"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Who likes to travel more, older people or younger people?",
+  "cue_points": [],
+  "topics": [
+   "travel"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Why do people choose to travel or live abroad?",
+  "cue_points": [],
+  "topics": [
+   "travel",
+   "weekends"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Why do people like travelling?",
+  "cue_points": [],
+  "topics": [
+   "travel"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Why do some people prefer to travel in their own country rather than going abroad?",
+  "cue_points": [],
+  "topics": [
+   "travel",
+   "weekends"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Do you think only old people have time for leisure?",
+  "cue_points": [],
+  "topics": [
+   "weekends"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "How does technology affect the way people spend leisure time?",
+  "cue_points": [],
+  "topics": [
+   "weekends"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Is leisure time important for everyone?",
+  "cue_points": [],
+  "topics": [
+   "weekends"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Do you prefer to work in a team or own your own?",
+  "cue_points": [],
+  "topics": [
+   "work"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What kinds of jobs require people to work in a team?",
+  "cue_points": [],
+  "topics": [
+   "work"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "What qualities do you think a good team member should have?",
+  "cue_points": [],
+  "topics": [
+   "work"
+  ]
+ },
+ {
+  "part": 3,
+  "text": "Why do some people prefer to work on their own?",
+  "cue_points": [],
+  "topics": [
+   "work"
+  ]
+ }
+]

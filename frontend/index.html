@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" dir="ltr">
+<html lang="fa" dir="rtl">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -16,7 +16,8 @@
           var p = JSON.parse(localStorage.getItem("smoothie:prefs") || "{}");
           var dark = p.theme ? p.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
           document.documentElement.dataset.theme = dark ? "dark" : "light";
-          if (p.lang === "fa") { document.documentElement.lang = "fa"; document.documentElement.dir = "rtl"; }
+          // Persian is the default; only a saved choice of English switches it
+          if (p.lang === "en") { document.documentElement.lang = "en"; document.documentElement.dir = "ltr"; }
           // First visit of this tab on the homepage: hold the page under the intro curtain from the first frame.
           if (location.pathname === "/" && !sessionStorage.getItem("smoothie:intro-seen")) document.documentElement.classList.add("intro-on");
         } catch (e) {}

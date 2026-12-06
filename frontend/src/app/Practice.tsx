@@ -92,6 +92,19 @@ export default function Practice() {
 
   const filters = useMemo(() => ({ part, topic: topic || undefined, group: group ?? undefined }), [part, topic, group]);
   const browse = useQuery((s) => api.questions({ ...filters, q: dSearch || undefined, limit: 200 }, s), [filters, dSearch]);
+  // later pages of the list, appended by "Show more"; cleared whenever the filters change
+  const [more, setMore] = useState<{ id: number; text: string }[]>([]);
+  const [moreBusy, setMoreBusy] = useState(false);
+  useEffect(() => { setMore([]); }, [filters, dSearch]);
+  const shown = browse.data ? [...browse.data.items, ...more] : [];
+  async function showMore() {
+    setMoreBusy(true);
+    try {
+      const r = await api.questions({ ...filters, q: dSearch || undefined, limit: 200, offset: shown.length });
+      setMore((m) => [...m, ...r.items]);
+    } catch { /* the button stays, so the learner can try again */ }
+    finally { setMoreBusy(false); }
+  }
 
   const setParam = useCallback((patch: Record<string, string | null>) => {
     setParams((p) => {
@@ -405,12 +418,17 @@ export default function Practice() {
               <p className="subtle">{t("practice.browse.empty")}</p>
             ) : (
               <div className="browse-list">
-                {browse.data?.items.map((b) => (
+                {shown.map((b) => (
                   <button key={b.id} type="button" className="browse-item" aria-current={question?.id === b.id}
                     onClick={() => setParam({ q: String(b.id) })}>
                     <span className="en">{b.text}</span>
                   </button>
                 ))}
+                {browse.data && shown.length < browse.data.total && (
+                  <button type="button" className="btn btn-secondary btn-sm" disabled={moreBusy} onClick={showMore}>
+                    {t("practice.browse.more", { n: browse.data.total - shown.length })}
+                  </button>
+                )}
               </div>
             )}
           </section>
