@@ -1,6 +1,7 @@
 from functools import lru_cache
 from pathlib import Path
 
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -42,11 +43,17 @@ class Settings(BaseSettings):
     dictionary_api_url: str = "https://api.dictionaryapi.dev/api/v2/entries/en/"
     dictionary_cache_days: int = 30
 
-    # Plans. Prices are placeholders: set your real prices here. No payment provider is connected yet.
-    price_currency: str = "USD"
-    price_monthly: float = 8.0
-    price_yearly: float = 64.0
-    payments_provider: str = "none"  # none | stripe | zarinpal (not implemented yet)
+    # Plans. Prices are in Toman (IRT) for the Iranian gateway.
+    price_currency: str = "IRT"
+    price_monthly: float = 99000
+    price_yearly: float = 790000
+    payments_provider: str = "none"  # none | zarinpal  (stripe later)
+    # Zarinpal: merchant id from your Zarinpal panel. Sandbox takes no real money; set false when you go live.
+    zarinpal_merchant_id: str = ""
+    zarinpal_sandbox: bool = True
+    # Public address of the site, used for the gateway's return link, e.g. https://smoothie.ir (no trailing slash).
+    # Empty: taken from the incoming request.
+    public_base_url: str = ""
 
     # Free-plan daily quotas (Premium has no daily quota, only the rate limit above)
     free_text_evaluations_per_day: int = 5
@@ -54,11 +61,22 @@ class Settings(BaseSettings):
     free_story_adaptations_per_day: int = 2
     free_vocab_generations_per_day: int = 2
     free_dictionary_ai_per_day: int = 10
+    free_mock_tests_per_week: int = 1
 
     # Uploaded voice notes (club sessions)
     upload_dir: Path = BACKEND_DIR / "uploads"
     max_voice_note_bytes: int = 3 * 1024 * 1024
     max_voice_answer_bytes: int = 12 * 1024 * 1024
+    max_mock_test_bytes: int = 15 * 1024 * 1024  # all answers of one test together (12 kHz WAV)
+
+    @field_validator("database_url")
+    @classmethod
+    def psycopg_driver(cls, v: str) -> str:
+        # hosts (Render, Railway, Heroku) hand out postgres:// URLs; SQLAlchemy needs the psycopg 3 driver named
+        for prefix in ("postgres://", "postgresql://"):
+            if v.startswith(prefix):
+                return "postgresql+psycopg://" + v[len(prefix):]
+        return v
 
     @property
     def is_production(self) -> bool:

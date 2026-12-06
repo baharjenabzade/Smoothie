@@ -42,7 +42,7 @@ export default function SessionDetail() {
       </header>
 
       {s.answers.map((a, i) => (
-        <section key={a.id} className="answer-block" aria-labelledby={`q-${a.id}`}>
+        <section key={a.id} id={`answer-${a.id}`} className="answer-block" aria-labelledby={`q-${a.id}`}>
           <span className="subtle">{t("history.question", { n: i + 1 })}</span>
           <h2 id={`q-${a.id}`} className="qcard-text en">{a.question.text}</h2>
           {a.question.cue_points.length > 0 && <ul className="en subtle" style={{ listStyle: "none" }}>{a.question.cue_points.map((c) => <li key={c}>– {c}</li>)}</ul>}

@@ -193,8 +193,7 @@ dialog.dialog[open] { animation: dialog-in 200ms var(--ease); }
 
 /* ---------- logo ---------- */
 .logo { display: inline-flex; align-items: center; gap: 9px; text-decoration: none; color: var(--ink); flex: none; }
-.logo-word { display: inline-block; background: currentColor; -webkit-mask-size: contain; mask-size: contain;
-  -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-position: center; mask-position: center; }
+.logo-word { display: block; flex: none; margin-top: 2px; }
 
 
 /* ---------- brand loader ---------- */

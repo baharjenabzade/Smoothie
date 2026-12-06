@@ -134,6 +134,7 @@ class AnswerIn(BaseModel):
     group_id: int | None = None
     story_id: int | None = None
     feedback_language: Lang = "en"
+    retry_of: int | None = None  # answering the same question again, improving on this answer
 
     @field_validator("text")
     @classmethod
@@ -157,6 +158,8 @@ class AnswerOut(ORM):
     pronunciation: float | None = None
     feedback: dict
     highlights: list = []
+    retry_of_id: int | None = None
+    metrics: dict | None = None
     provider: str
     model: str
     prompt_version: str

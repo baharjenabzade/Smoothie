@@ -1,8 +1,8 @@
 import {
-  BookA, BookOpen, Flag, PenTool, History, Layers, LayoutDashboard, LineChart, LogOut, MessagesSquare, MoreHorizontal, Sparkles, UserRound, UsersRound,
+  BookA, BookOpen, ClipboardCheck, Flag, Home, Star, PenTool, History, Layers, LayoutDashboard, LineChart, LogOut, MessagesSquare, MoreHorizontal, Sparkles, UserRound, UsersRound,
 } from "lucide-react";
-import { useEffect, useState } from "react";
-import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { LookupProvider } from "../components/Dictionary";
 import { LangToggle, Logo, Modal, ThemeToggle } from "../components/ui";
 import { useAuth } from "../lib/auth";
@@ -12,6 +12,7 @@ import "../styles/app.css";
 const NAV: { to: string; key: Key; icon: typeof Layers; end?: boolean; mobile?: boolean }[] = [
   { to: "/app", key: "nav.dashboard", icon: LayoutDashboard, end: true, mobile: true },
   { to: "/app/practice", key: "nav.practice", icon: MessagesSquare, mobile: true },
+  { to: "/app/mock", key: "nav.mock", icon: ClipboardCheck },
   { to: "/app/library", key: "nav.library", icon: Layers },
   { to: "/app/stories", key: "nav.stories", icon: BookOpen },
   { to: "/app/vocabulary", key: "nav.vocabulary", icon: BookA, mobile: true },
@@ -23,6 +24,21 @@ const NAV: { to: string; key: Key; icon: typeof Layers; end?: boolean; mobile?: 
 ];
 
 export default function AppLayout() {
+  // soft fades at the menu's top/bottom edge only while there is more to scroll in that direction
+  const navRef = useRef<HTMLElement>(null);
+  const updateFades = useCallback(() => {
+    const el = navRef.current;
+    if (!el) return;
+    el.dataset.fadeTop = el.scrollTop > 2 ? "1" : "";
+    el.dataset.fadeBottom = el.scrollTop + el.clientHeight < el.scrollHeight - 2 ? "1" : "";
+  }, []);
+  useEffect(() => {
+    updateFades();
+    const ro = new ResizeObserver(updateFades);
+    if (navRef.current) ro.observe(navRef.current);
+    return () => ro.disconnect();
+  }, [updateFades]);
+
   const { t } = useI18n();
   const { user, logout, sessionExpired } = useAuth();
   const nav = useNavigate();
@@ -54,7 +70,7 @@ export default function AppLayout() {
 
       <aside className="sidebar">
         <div className="sidebar-logo"><Logo to="/app" size={28} /></div>
-        <nav aria-label={t("nav.main")} className="sidenav">
+        <nav aria-label={t("nav.main")} className="sidenav" ref={navRef} onScroll={updateFades}>
           {NAV.map(({ to, key, icon: Icon, end }) => (
             <NavLink key={to} to={to} end={end} className="sidenav-link">
               <Icon aria-hidden="true" /><span>{t(key)}</span>
@@ -70,6 +86,10 @@ export default function AppLayout() {
           ) : (
             <NavLink to="/app/plans" className="plan-link"><Sparkles aria-hidden="true" />{t("plan.goPremium")}</NavLink>
           )}
+          <div className="sidebar-links">
+            <NavLink to="/app/account#review" className="sidebar-mini"><Star aria-hidden="true" />{t("nav.rate")}</NavLink>
+            <Link to="/" className="sidebar-mini"><Home aria-hidden="true" />{t("nav.homepage")}</Link>
+          </div>
           <div className="row" style={{ gap: 2 }}>
             <ThemeToggle />
             <LangToggle />

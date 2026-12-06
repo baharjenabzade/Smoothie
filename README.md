@@ -65,6 +65,25 @@ cd ..\backend; .\.venv\Scripts\python -m uvicorn app.main:app --port 8010
 
 FastAPI serves the built frontend from `frontend/dist` on the same origin. For production set `ENVIRONMENT=production`, a strong `JWT_SECRET`, `COOKIE_SECURE=true`, and serve over HTTPS.
 
+## Deploy (Render)
+
+The repo ships a `Dockerfile` (builds the frontend, then serves everything from FastAPI) and a `render.yaml` Blueprint.
+
+1. Push the repo to GitHub.
+2. On render.com: **New → Blueprint**, pick the repo. It creates the `smoothie` web service (Starter plan, Frankfurt), a Postgres database and a 1 GB disk for voice notes. Paste your `GEMINI_API_KEY` when asked; `JWT_SECRET` is generated for you.
+3. Migrations run before every deploy (`alembic upgrade head`). After the first deploy, open the service's **Shell** once and run:
+   ```
+   python -m app.seed.seed
+   python -m app.admin make-admin you@example.com   # after you register on the live site
+   ```
+4. Add your domain under **Settings → Custom Domains**; HTTPS is automatic.
+
+### Payments (Zarinpal)
+
+Premium is sold in Toman through Zarinpal. Set `PAYMENTS_PROVIDER=zarinpal`, your `ZARINPAL_MERCHANT_ID` and `PUBLIC_BASE_URL`. Keep `ZARINPAL_SANDBOX=true` until Zarinpal approves the merchant account, then set it to `false`. A payment only grants Premium after the server verifies it with Zarinpal for the exact amount; the callback is `/api/billing/zarinpal/callback`.
+
+Production refuses to start without a strong `JWT_SECRET` (32+ characters) and `COOKIE_SECURE=true`. Run a single instance: rate limits and live chat are kept in memory.
+
 ## Tests
 
 ```powershell

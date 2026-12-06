@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 from app.core.config import get_settings
 from app.core.deps import client_ip, get_current_user
 from app.core.ratelimit import limiter
-from app.core.security import create_access_token, hash_password, verify_password
+from app.core.security import DUMMY_HASH, create_access_token, hash_password, verify_password
 from app.db import get_db
 from app.models import User
 from app.schemas import LoginIn, RegisterIn, UserOut
@@ -14,10 +14,10 @@ from app.services.plans import ensure_referral_code
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 
-def _set_session_cookie(response: Response, user_id: int) -> None:
+def _set_session_cookie(response: Response, user: User) -> None:
     s = get_settings()
     response.set_cookie(
-        s.cookie_name, create_access_token(user_id), max_age=s.access_token_minutes * 60,
+        s.cookie_name, create_access_token(user.id, user.session_version), max_age=s.access_token_minutes * 60,
         httponly=True, secure=s.cookie_secure, samesite="lax", path="/",
     )
 
@@ -44,17 +44,19 @@ def register(data: RegisterIn, response: Response, db: Session = Depends(get_db)
     ensure_referral_code(db, user)
     db.commit()
     db.refresh(user)
-    _set_session_cookie(response, user.id)
+    _set_session_cookie(response, user)
     return user
 
 
 @router.post("/login", response_model=UserOut, dependencies=[Depends(_rate_limit)])
 def login(data: LoginIn, response: Response, db: Session = Depends(get_db)):
     user = db.scalar(select(User).where(User.email == data.email.lower()))
+    if not user:
+        verify_password(data.password, DUMMY_HASH)  # same work as a wrong password, so timing reveals nothing
     if not user or not verify_password(data.password, user.password_hash):
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, detail={
             "code": "invalid_credentials", "message": "Email or password is incorrect."})
-    _set_session_cookie(response, user.id)
+    _set_session_cookie(response, user)
     return user
 
 

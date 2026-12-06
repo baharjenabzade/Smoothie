@@ -33,13 +33,17 @@ def update_account(data: AccountUpdate, user: User = Depends(get_current_user), 
 
 
 @router.post("/password", status_code=status.HTTP_204_NO_CONTENT)
-def change_password(data: PasswordChange, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def change_password(data: PasswordChange, response: Response, user: User = Depends(get_current_user),
+                    db: Session = Depends(get_db)):
     if not verify_password(data.current_password, user.password_hash):
         raise HTTPException(status.HTTP_400_BAD_REQUEST, detail={
             "code": "wrong_password", "message": "Current password is incorrect.",
             "fields": {"current_password": "wrong_password"}})
     user.password_hash = hash_password(data.new_password)
+    user.session_version += 1  # signs out every other device; this one gets a fresh cookie below
     db.commit()
+    from app.api.routes.auth import _set_session_cookie
+    _set_session_cookie(response, user)
 
 
 @router.post("/delete", status_code=status.HTTP_204_NO_CONTENT)
@@ -49,6 +53,12 @@ def delete_account(data: DeleteAccountIn, response: Response, user: User = Depen
     if not verify_password(data.password, user.password_hash):
         raise HTTPException(status.HTTP_400_BAD_REQUEST, detail={
             "code": "wrong_password", "message": "Password is incorrect.", "fields": {"password": "wrong_password"}})
+    # the learner's own session messages go too (not just kept without a name), voice files included
+    from sqlalchemy import delete
+    from app.models import RoomMessage
+    from app.services.community import delete_voice_files
+    delete_voice_files(db, user_id=user.id)
+    db.execute(delete(RoomMessage).where(RoomMessage.user_id == user.id))
     db.delete(user)
     db.commit()
     response.delete_cookie(get_settings().cookie_name, path="/")

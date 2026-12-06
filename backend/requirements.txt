@@ -1,15 +1,16 @@
-fastapi>=0.115
-uvicorn[standard]>=0.30
-sqlalchemy>=2.0
-alembic>=1.13
-pydantic[email]>=2.7
-pydantic-settings>=2.3
-pyjwt>=2.8
-pwdlib[argon2]>=0.2
-google-genai>=1.0
-httpx>=0.27
-python-multipart>=0.0.9
+# Pinned to the versions the app is tested with, so a deploy never picks up a breaking release.
+fastapi==0.165.0
+uvicorn[standard]==0.55.0
+sqlalchemy==2.1.9
+alembic==1.20.1
+pydantic[email]==2.14.4
+pydantic-settings==2.16.3
+pyjwt==2.15.1
+pwdlib[argon2]==0.4.2
+google-genai==3.6.1
+httpx==0.29.0
+python-multipart==0.0.34
 # PostgreSQL driver (only needed when DATABASE_URL points at Postgres)
-psycopg[binary]>=3.2
+psycopg[binary]==3.3.9
 # dev / test
-pytest>=8
+pytest==9.2.0

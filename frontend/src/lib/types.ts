@@ -70,6 +70,28 @@ export interface Feedback {
   model_answer: string;
   follow_up_questions: string[];
   limitations: string;
+  compare?: AnswerCompare;
+  auto_cards?: number;
+}
+
+export type CompareKey = "overall" | "fluency_coherence" | "lexical_resource" | "grammar" | "pronunciation";
+export interface AnswerCompare {
+  previous_id: number;
+  before: Partial<Record<CompareKey, number>>;
+  after: Partial<Record<CompareKey, number>>;
+  corrections: { original: string; corrected: string; status: "fixed" | "repeated" | "rephrased" }[];
+  fixed: number;
+  repeated: number;
+}
+export interface SpeakingMetrics {
+  words: number; fillers: number; duration_seconds?: number; wpm?: number; pauses?: number; long_pauses?: number;
+}
+
+export type HighlightKind = "collocation" | "grammar" | "linking" | "idiom";
+export interface Highlight { start: number; end: number; kind: HighlightKind }
+export interface HighlightedAnswer {
+  answer_id: number; session_id: number; question_text: string; part: number; model_answer: string;
+  target_band: number; highlights: Highlight[]; created_at: string;
 }
 
 export interface AnswerOut {
@@ -84,6 +106,9 @@ export interface AnswerOut {
   grammar: number;
   pronunciation: number | null;
   feedback: Feedback;
+  highlights: Highlight[];
+  retry_of_id?: number | null;
+  metrics?: SpeakingMetrics | null;
   provider: string;
   model: string;
   prompt_version: string;
@@ -127,7 +152,10 @@ export interface Dashboard {
   recent_sessions: SessionSummary[];
   recommendations: Recommendation[];
   exam_date: string | null;
+  today?: TodayPlan;
 }
+export interface TodayItem { kind: "mock" | "practice" | "drill" | "vocab" | "shadow"; minutes: number; done: boolean; part?: Part; category?: string; answer_id?: number }
+export interface TodayPlan { days_left: number | null; phase: "exam_day" | "final" | "build" | "steady"; items: TodayItem[]; minutes: number; done: number }
 
 export interface GrammarPattern {
   category: string;
@@ -143,6 +171,10 @@ export interface Insights {
   parts: Record<string, { band: number; count: number }>;
   top_topics: { title: string; count: number }[];
   recommendations: Recommendation[];
+  speaking?: SpeakingPoint[];
+}
+export interface SpeakingPoint {
+  answer_id: number; created_at: string; wpm: number | null; fillers_per_min: number | null; long_pauses: number | null;
 }
 
 export interface Group {
@@ -189,13 +221,20 @@ export interface VocabItem {
   synonyms: string[];
   common_mistakes: string;
   source: "answer" | "suggestion" | "topic" | "manual";
+  level: CefrLevel | "";
+  mastery: number;
   created_at: string;
 }
+
+export type CefrLevel = "A1" | "A2" | "B1" | "B2" | "C1" | "C2";
+export const CEFR_LEVELS: CefrLevel[] = ["A1", "A2", "B1", "B2", "C1", "C2"];
+
+export interface Deck { id: number; name: string; item_ids: number[]; created_at: string; last_studied: string | null }
 
 export interface VocabPage { items: VocabItem[]; total: number; topics: string[] }
 
 export interface GenerateResult {
-  items: (Omit<VocabItem, "id" | "topic" | "source" | "created_at"> & { saved_id: number | null; duplicate: boolean })[];
+  items: (Omit<VocabItem, "id" | "topic" | "source" | "created_at" | "mastery"> & { saved_id: number | null; duplicate: boolean })[];
 }
 
 // ===== v2 =====
@@ -208,7 +247,7 @@ export interface DictEnrichment {
 export interface DictResult {
   word: string; found: boolean;
   dictionary: { phonetics: DictPhonetic[]; meanings: DictMeaning[]; source_url: string; license: string } | null;
-  enrichment: DictEnrichment | null; enrichment_status: "ok" | "unavailable" | "quota_reached";
+  enrichment: DictEnrichment | null; enrichment_status: "ok" | "unavailable" | "quota_reached" | "pending";
   curated: CuratedWord | null;
 }
 
@@ -226,10 +265,10 @@ export interface ContentDetail extends ContentSummary {
 export type QuotaKind = "text_evaluation" | "voice_evaluation" | "story_adapt" | "vocab_generate" | "dictionary_ai";
 export interface Billing {
   plan: "free" | "premium"; premium_until: string | null; limits: Record<QuotaKind, number> | null;
-  usage: Record<QuotaKind, number>; prices: { currency: string; monthly: number; yearly: number }; payments_connected: boolean;
+  usage: Record<QuotaKind, number>; prices: { currency: string; monthly: number; yearly: number }; payments_connected: boolean; mock_tests_per_week?: number | null;
 }
 export interface PublicPlans { currency: string; monthly: number; yearly: number; free_limits: Record<QuotaKind, number>; payments_connected: boolean }
-export interface Checkout { interval: string; currency: string; price: number; discount_percent: number; total: number; payments_connected: boolean; status: string }
+export interface Checkout { interval: string; currency: string; price: number; discount_percent: number; total: number; payments_connected: boolean; provider?: string | null; status: string }
 
 export interface Mission { key: string; period: "daily" | "weekly" | "once"; points: number; target: number; progress: number; claimed: boolean; ends_at: string | null }
 export interface MissionsOverview {
@@ -280,3 +319,36 @@ export interface ImportResult {
 }
 export interface StudioOverview { questions: number; questions_inactive: number; question_sources: { source: string; count: number }[]; words: number; content: number; docs: number; chunks: number }
 export interface RagHit { chunk_id: number; doc_id: number; title: string; source: string; kind: string; text: string; score: number }
+
+export interface PublicReview { id: number; name: string; rating: number; text: string; context: string; answers: number; created_at: string; updated_at: string; hidden?: boolean; user_id?: number }
+export interface ReviewsOut { items: PublicReview[]; count: number; average: number | null }
+
+export interface Suggestion { word: string; meaning: string; pos: string; level: CefrLevel | ""; level_estimated: boolean; source: "saved" | "curated" | "cached" | "dictionary" }
+
+export interface MockQuestion { question_id: number; part: Part; text: string; cue_points: string[] }
+export interface MockSummary {
+  id: number; status: "in_progress" | "done"; overall_band: number | null;
+  bands: Record<"fluency_coherence" | "lexical_resource" | "grammar" | "pronunciation", number> | null;
+  created_at: string; finished_at: string | null;
+}
+export interface MockFeedback {
+  is_relevant: boolean;
+  criteria: Record<"fluency_coherence" | "lexical_resource" | "grammar" | "pronunciation", { band: number; comment: string }>;
+  part_comments: Record<"1" | "2" | "3", string>;
+  examiner_summary: string;
+  strengths: string[]; priorities: string[];
+  corrections: Correction[]; vocabulary_upgrades: VocabUpgrade[];
+  pronunciation_issues: { word: string; issue: string; tip: string }[];
+  transcripts: string[]; limitations: string;
+  auto_cards?: number;
+}
+export interface MockDetail extends MockSummary {
+  questions: MockQuestion[];
+  feedback: MockFeedback | null;
+  metrics: { answers: SpeakingMetrics[]; total: SpeakingMetrics } | null;
+  max_seconds: Record<"1" | "2" | "3", number>;
+  model: string;
+}
+export interface MockAllowance { premium: boolean; limit: number | null; remaining: number | null; next_at: string | null }
+
+export interface DrillItem { id: number; category: string; original: string; correction: string; explanation: string }

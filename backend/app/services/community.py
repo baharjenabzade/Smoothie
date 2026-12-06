@@ -6,7 +6,7 @@ from fastapi import WebSocket
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
-from app.models import Answer, Block, PartnerRequest, PracticeSession, User
+from app.models import Answer, Block, PartnerRequest, PracticeSession, RoomMessage, SpeakingRoom, User
 from app.services.bands import round_half
 
 
@@ -77,3 +77,18 @@ class RoomHub:
 
 
 hub = RoomHub()
+
+
+def delete_voice_files(db: Session, *, user_id: int | None = None, club_id: int | None = None) -> None:
+    """Removes voice-note files from disk before their messages are deleted: one learner's (account deletion)
+    or every note in a club's sessions (club deletion). The database rows go with the cascade; files would not."""
+    from app.core.config import get_settings
+    stmt = select(RoomMessage).where(RoomMessage.kind == "voice")
+    if user_id is not None:
+        stmt = stmt.where(RoomMessage.user_id == user_id)
+    if club_id is not None:
+        stmt = stmt.join(SpeakingRoom, SpeakingRoom.id == RoomMessage.room_id).where(SpeakingRoom.club_id == club_id)
+    folder = get_settings().upload_dir / "voice"
+    for m in db.scalars(stmt):
+        if m.audio_file:
+            (folder / m.audio_file).unlink(missing_ok=True)

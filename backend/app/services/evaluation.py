@@ -1,3 +1,5 @@
+import re
+
 from sqlalchemy.orm import Session
 
 from app.ai import prompts
@@ -73,11 +75,46 @@ def build_feedback(out: EvaluationOutput, feedback_language: str) -> tuple[dict,
     return feedback, bands
 
 
+def _norm(s: str) -> str:
+    return " ".join(re.sub(r"[^\w\s']", " ", (s or "").lower()).split())
+
+
+def compare_answers(prev: Answer, new_text: str, bands: dict[str, float]) -> dict:
+    """How a second attempt went against the first: band changes per criterion, and for each correction
+    the first attempt received, whether the learner applied it ("fixed"), said the same thing again
+    ("repeated") or said it another way ("rephrased")."""
+    text = f" {_norm(new_text)} "
+    keys = ["overall", "fluency_coherence", "lexical_resource", "grammar"]
+    if bands.get("pronunciation") is not None and prev.pronunciation is not None:
+        keys.append("pronunciation")
+    before = {k: getattr(prev, "overall_band" if k == "overall" else k) for k in keys}
+    items = []
+    for c in (prev.feedback or {}).get("corrections", [])[:12]:
+        orig, corr = _norm(c.get("original", "")), _norm(c.get("corrected", ""))
+        if not orig or orig == corr:
+            continue
+        status = ("fixed" if corr and f" {corr} " in text else
+                  "repeated" if f" {orig} " in text else "rephrased")
+        items.append({"original": c.get("original", ""), "corrected": c.get("corrected", ""), "status": status})
+    return {
+        "previous_id": prev.id,
+        "before": before,
+        "after": {k: bands[k] for k in keys},
+        "corrections": items,
+        "fixed": sum(1 for i in items if i["status"] == "fixed"),
+        "repeated": sum(1 for i in items if i["status"] == "repeated"),
+    }
+
+
 def save_answer(db: Session, *, user: User, question: Question, session: PracticeSession | None,
                 group_id: int | None, story_id: int | None, text: str, out: EvaluationOutput,
                 feedback_language: str, provider: LLMProvider, prompt_version: str,
-                references: list[dict] | None = None) -> Answer:
+                references: list[dict] | None = None, retry_of: Answer | None = None,
+                metrics: dict | None = None) -> Answer:
     feedback, bands = build_feedback(out, feedback_language)
+    voice_out = isinstance(out, VoiceEvaluationOutput)
+    if retry_of is not None:
+        feedback["compare"] = compare_answers(retry_of, out.transcript if voice_out else text, bands)
     if references:  # transparency: which library documents informed this feedback
         feedback["references"] = [{"title": r["title"], "source": r.get("source", "")} for r in references]
     voice = isinstance(out, VoiceEvaluationOutput)
@@ -96,13 +133,19 @@ def save_answer(db: Session, *, user: User, question: Question, session: Practic
         lexical_resource=bands["lexical_resource"], grammar=bands["grammar"],
         pronunciation=bands.get("pronunciation"), feedback=feedback,
         provider=provider.name, model=provider.model, prompt_version=prompt_version,
-        target_band=user.target_band,
+        target_band=user.target_band, retry_of_id=retry_of.id if retry_of is not None else None,
+        metrics=metrics,
     )
     db.add(answer)
     db.flush()
     for gi in out.grammar_issues[:15]:
         db.add(GrammarIssue(user_id=user.id, answer_id=answer.id, category=gi.category,
                             original=gi.original, correction=gi.correction, explanation=gi.explanation))
+    if out.is_relevant:
+        from app.services.autocards import add_from_feedback
+        topic = question.topics[0].name_en if question.topics else ""
+        # a new dict (not an in-place edit) so the JSON column registers the change
+        answer.feedback = {**feedback, "auto_cards": add_from_feedback(db, user, feedback, topic)}
     db.commit()
     db.refresh(answer)
     return answer

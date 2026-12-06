@@ -5,20 +5,17 @@ import {
 } from "react";
 import { Link } from "react-router-dom";
 import markUrl from "../assets/logo-mark-tight.webp";
-import wordmarkUrl from "../assets/wordmark.png";
 import { useI18n } from "../lib/i18n";
 import { PageLoader } from "./Loader";
+import { Wordmark } from "./Wordmark";
 import { usePrefs } from "../lib/prefs";
 
-/* ---------- logo: the original mark + original wordmark (as a mask so it follows the theme) ---------- */
+/* ---------- logo: the original cup mark + the "talking o" wordmark (SVG, ink follows the theme) ---------- */
 export function Logo({ to = "/", size = 30, wordmark = true }: { to?: string; size?: number; wordmark?: boolean }) {
   return (
     <Link to={to} className="logo" aria-label="Smoothie">
       <img src={markUrl} alt="" width={Math.round(size * 0.505)} height={size} style={{ height: size, width: "auto" }} />
-      {wordmark && (
-        <span className="logo-word" aria-hidden="true"
-          style={{ height: size * 0.62, width: size * 0.62 * 5.925, WebkitMaskImage: `url(${wordmarkUrl})`, maskImage: `url(${wordmarkUrl})` }} />
-      )}
+      {wordmark && <Wordmark className="logo-word" height={Math.round(size * 0.74)} />}
     </Link>
   );
 }

@@ -11,6 +11,7 @@ from app.schemas import AnswerIn, AnswerOut, HighlightedAnswer, HighlightsIn, Se
 from app.services import insights as insight_svc
 from app.core.config import get_settings
 from app.services.evaluation import find_references, run_evaluation, run_voice_evaluation, save_answer
+from app.services.metrics import speaking_metrics
 from app.services.plans import check_quota
 
 router = APIRouter(tags=["practice"])
@@ -25,6 +26,19 @@ def _owned_session(db: Session, user: User, session_id: int) -> PracticeSession:
     if not s or s.user_id != user.id:
         raise _not_found("Session")
     return s
+
+
+def _retry_target(db: Session, user: User, retry_of: int | None, question: Question) -> Answer | None:
+    """The earlier answer a retry improves on. It must be the learner's own and to the same question."""
+    if not retry_of:
+        return None
+    prev = db.get(Answer, retry_of)
+    if not prev or prev.session.user_id != user.id:
+        raise _not_found("Answer")
+    if prev.question_id != question.id:
+        raise HTTPException(422, detail={"code": "retry_mismatch",
+                                         "message": "You can only answer the same question again."})
+    return prev
 
 
 def _prepare(db: Session, user: User, question_id: int, session_id: int | None, group_id: int | None,
@@ -53,6 +67,9 @@ async def submit_answer(
     provider: LLMProvider = Depends(get_provider),
 ):
     question, session = _prepare(db, user, data.question_id, data.session_id, data.group_id, data.story_id)
+    prev = _retry_target(db, user, data.retry_of, question)
+    if prev is not None:
+        session = prev.session  # a retry stays next to the answer it improves on
     check_quota(db, user, "text_evaluation")
     target = user.target_band
     refs = find_references(db, question)
@@ -63,7 +80,7 @@ async def submit_answer(
     return save_answer(db, user=user, question=question, session=session, group_id=data.group_id,
                        story_id=data.story_id, text=data.text, out=out,
                        feedback_language=data.feedback_language, provider=provider,
-                       prompt_version=prompts.EVALUATION_PROMPT_VERSION, references=refs)
+                       prompt_version=prompts.EVALUATION_PROMPT_VERSION, references=refs, retry_of=prev)
 
 
 AUDIO_TYPES = {"audio/wav", "audio/x-wav", "audio/wave", "audio/webm", "audio/ogg", "audio/mpeg", "audio/mp4",
@@ -77,6 +94,10 @@ async def submit_voice_answer(
     session_id: int | None = Form(None),
     group_id: int | None = Form(None),
     story_id: int | None = Form(None),
+    retry_of: int | None = Form(None),
+    duration_seconds: float | None = Form(None),
+    pauses: int | None = Form(None),
+    long_pauses: int | None = Form(None),
     audio: UploadFile = File(...),
     user: User = Depends(ai_rate_limit),
     db: Session = Depends(get_db),
@@ -93,6 +114,9 @@ async def submit_voice_answer(
         raise HTTPException(422, detail={"code": "audio_too_short", "message": "The recording is too short."})
     lang = feedback_language if feedback_language in ("en", "fa") else "en"
     question, session = _prepare(db, user, question_id, session_id, group_id, story_id)
+    prev = _retry_target(db, user, retry_of, question)
+    if prev is not None:
+        session = prev.session
     check_quota(db, user, "voice_evaluation")
     target = user.target_band
     refs = find_references(db, question)
@@ -102,7 +126,8 @@ async def submit_voice_answer(
                                      feedback_language=lang, references=refs)
     return save_answer(db, user=user, question=question, session=session, group_id=group_id, story_id=story_id,
                        text="", out=out, feedback_language=lang, provider=provider,
-                       prompt_version=prompts.EVALUATION_PROMPT_VERSION + "-voice", references=refs)
+                       prompt_version=prompts.EVALUATION_PROMPT_VERSION + "-voice", references=refs, retry_of=prev,
+                       metrics=speaking_metrics(out.transcript, duration_seconds, pauses, long_pauses))
 
 
 @router.get("/answers/{answer_id}", response_model=AnswerOut)
@@ -193,3 +218,26 @@ def get_dashboard(user: User = Depends(get_current_user), db: Session = Depends(
 @router.get("/insights")
 def get_insights(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     return insight_svc.insights(db, user)
+
+
+@router.get("/insights/drill")
+def get_drill(category: str | None = Query(None, max_length=40), user: User = Depends(get_current_user),
+              db: Session = Depends(get_db)):
+    """Practice items built from the learner's own corrected mistakes."""
+    return {"category": category, "items": insight_svc.drill_items(db, user, category)}
+
+
+@router.post("/insights/drill/done", status_code=status.HTTP_204_NO_CONTENT)
+def drill_done(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Marks today's drill as done (for the daily plan)."""
+    from app.models import UsageEvent
+    db.add(UsageEvent(user_id=user.id, kind="drill_done"))
+    db.commit()
+
+
+@router.post("/insights/shadow/done", status_code=status.HTTP_204_NO_CONTENT)
+def shadow_done(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Marks today's shadowing as done (for the daily plan)."""
+    from app.models import UsageEvent
+    db.add(UsageEvent(user_id=user.id, kind="shadow_done"))
+    db.commit()
