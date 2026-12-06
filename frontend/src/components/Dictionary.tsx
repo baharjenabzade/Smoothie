@@ -1,10 +1,10 @@
 import { Bookmark, BookmarkCheck, Search, Volume2 } from "lucide-react";
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { api, ApiError } from "../lib/api";
 import { useI18n, type Key } from "../lib/i18n";
 import { speak, ttsSupported } from "../lib/speech";
-import type { DictResult } from "../lib/types";
+import type { DictResult, Suggestion, VocabItem } from "../lib/types";
 import { Loader } from "./Loader";
 import { ErrorState, Modal, useToast } from "./ui";
 
@@ -33,7 +33,7 @@ export function DictionaryCard({ data, onLookup }: { data: DictResult; onLookup?
     const first = d?.meanings[0];
     try {
       await api.addVocab({
-        term: data.word, type: e?.entry_type ?? "word",
+        term: data.word, type: e?.entry_type ?? "word", level: (cw?.level || e?.level || "") as VocabItem["level"],
         meaning: cw?.meaning || e?.meaning || first?.definitions[0]?.definition || "",
         example: cw?.examples[0] || e?.speaking_example || first?.definitions.find((x) => x.example)?.example || "",
         synonyms: (cw?.synonyms.length ? cw.synonyms : first?.synonyms ?? []).slice(0, 6), usage_note: cw?.notes || e?.usage_register || "", source: "manual",
@@ -88,6 +88,7 @@ export function DictionaryCard({ data, onLookup }: { data: DictResult; onLookup?
             </>
           )}
           {data.enrichment_status === "unavailable" && <span className="subtle">{t("dict.aiOff")}</span>}
+          {data.enrichment_status === "pending" && <span className="subtle dict-ai-pending"><span className="spinner" aria-hidden="true" />{t("dict.aiPending")}</span>}
           {data.enrichment_status === "quota_reached" && <span className="subtle">{t("dict.aiQuota")} <Link to="/app/plans">{t("quota.upgrade")}</Link></span>}
         </div>
       )}
@@ -147,27 +148,41 @@ export function DictionaryCard({ data, onLookup }: { data: DictResult; onLookup?
   );
 }
 
-/** Search box + result, used on the Vocabulary page and inside the lookup pop-up. */
+const suggestCache = new Map<string, Suggestion[]>();
+
+/** Search box + result, used on the Vocabulary page and inside the lookup pop-up.
+ *  Typing shows matching words instantly (saved words, curated and cached entries, then the dictionary), each with
+ *  its meaning and level. Picking one shows that preview at once while the full entry loads; AI extras arrive last. */
 export function DictionarySearch({ initial, autoFocus, compact }: { initial?: string; autoFocus?: boolean; compact?: boolean }) {
   const { t } = useI18n();
   const [q, setQ] = useState(initial ?? "");
   const [word, setWord] = useState(initial ?? "");
   const [data, setData] = useState<DictResult | null>(null);
+  const [preview, setPreview] = useState<Suggestion | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [recent, setRecent] = useState(recentLookups);
+  const [sugg, setSugg] = useState<Suggestion[]>([]);
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(-1);
   const reqId = useRef(0);
+  const listId = useId();
 
-  const run = useCallback(async (w: string) => {
+  const run = useCallback(async (w: string, hint?: Suggestion) => {
     const term = w.trim();
     if (!term) return;
-    setQ(term); setWord(term);
+    setQ(term); setWord(term); setOpen(false); setActive(-1);
+    setPreview(hint ?? suggestCache.get(term.toLowerCase())?.find((x) => x.word === term.toLowerCase()) ?? null);
     const id = ++reqId.current;
-    setLoading(true); setError(null);
+    setLoading(true); setError(null); setData(null);
     try {
-      const r = await api.lookup(term);
+      const r = await api.lookup(term, false);              // dictionary data only: fast, often cached
       if (id !== reqId.current) return;
-      setData(r); pushRecent(r.word); setRecent(recentLookups());
+      setData(r); setLoading(false); pushRecent(r.word); setRecent(recentLookups());
+      if (r.enrichment_status === "pending") {              // AI extras follow without blocking the entry
+        const e = await api.enrichWord(r.word).catch(() => null);
+        if (id === reqId.current && e) setData((d) => d && { ...d, enrichment: e.enrichment, enrichment_status: e.enrichment_status });
+      }
     } catch (e) {
       if (id === reqId.current) { setData(null); setError(e); }
     } finally { if (id === reqId.current) setLoading(false); }
@@ -175,21 +190,82 @@ export function DictionarySearch({ initial, autoFocus, compact }: { initial?: st
 
   useEffect(() => { if (initial) run(initial); }, [initial, run]);
 
+  // live suggestions, in three layers so something useful shows on every keystroke:
+  // 1) instantly: anything already fetched for a shorter prefix, filtered in the browser
+  // 2) ~10 ms: local matches from the server (saved words, curated and cached entries)
+  // 3) dictionary matches merged in when they arrive (cached per prefix, stale requests aborted)
+  useEffect(() => {
+    const term = q.trim().toLowerCase();
+    if (!term || term === word.toLowerCase()) { if (!term) setSugg([]); return; }
+    const cached = suggestCache.get(term);
+    if (cached) { setSugg(cached); setOpen(true); return; }
+    for (let n = term.length - 1; n >= 1; n--) {
+      const prev = suggestCache.get(term.slice(0, n));
+      if (prev) { const f = prev.filter((x) => x.word.startsWith(term)); if (f.length) { setSugg(f); setOpen(true); } break; }
+    }
+    const ctrl = new AbortController();
+    const merge = (a: Suggestion[], b: Suggestion[]) => {
+      const seen = new Set(a.map((x) => x.word));
+      return [...a, ...b.filter((x) => !seen.has(x.word))].slice(0, 8);
+    };
+    let local: Suggestion[] = [];
+    const tm = window.setTimeout(() => {
+      api.suggest(term, ctrl.signal, false).then((r) => { local = r.items; if (r.items.length) { setSugg(r.items); setOpen(true); } }).catch(() => {});
+      api.suggest(term, ctrl.signal).then((r) => {
+        const all = merge(local, r.items);
+        suggestCache.set(term, all); setSugg(all); setOpen(true); setActive(-1);
+      }).catch(() => {});
+    }, 90);
+    return () => { window.clearTimeout(tm); ctrl.abort(); };
+  }, [q, word]);
+
+  function onKey(e: React.KeyboardEvent) {
+    if (!open || !sugg.length) return;
+    if (e.key === "ArrowDown") { e.preventDefault(); setActive((a) => (a + 1) % sugg.length); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); setActive((a) => (a <= 0 ? sugg.length - 1 : a - 1)); }
+    else if (e.key === "Escape") setOpen(false);
+    else if (e.key === "Enter" && active >= 0) { e.preventDefault(); run(sugg[active].word, sugg[active]); }
+  }
+
+  const showList = open && sugg.length > 0 && q.trim().length > 0;
   return (
     <div className="dict-search">
       <form className="dict-form" role="search" onSubmit={(e: FormEvent) => { e.preventDefault(); run(q); }}>
         <Search aria-hidden="true" />
-        <input className="input en" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("dict.placeholder")}
-          aria-label={t("dict.placeholder")} autoFocus={autoFocus} maxLength={60} lang="en" dir="ltr" />
-        <button type="submit" className="btn btn-primary" disabled={loading || !q.trim()}>{t("dict.search")}</button>
+        <input className="input en" value={q} onChange={(e) => { setQ(e.target.value); setWord(""); }} onKeyDown={onKey}
+          onFocus={() => sugg.length && setOpen(true)} onBlur={() => window.setTimeout(() => setOpen(false), 150)}
+          placeholder={t("dict.placeholder")} aria-label={t("dict.placeholder")} autoFocus={autoFocus} maxLength={60} lang="en" dir="ltr"
+          role="combobox" aria-expanded={showList} aria-controls={listId} aria-autocomplete="list"
+          aria-activedescendant={showList && active >= 0 ? `${listId}-${active}` : undefined} autoComplete="off" spellCheck={false} />
+        <button type="submit" className="btn btn-primary" disabled={!q.trim()}>{t("dict.search")}</button>
+        {showList && (
+          <ul className="dict-suggest" id={listId} role="listbox" aria-label={t("dict.suggestions")}>
+            {sugg.map((s, i) => (
+              <li key={s.word} id={`${listId}-${i}`} role="option" aria-selected={i === active} className={i === active ? "is-active" : ""}
+                onMouseDown={(e) => { e.preventDefault(); run(s.word, s); }} onMouseEnter={() => setActive(i)} style={{ ["--i" as string]: i }}>
+                <b className="en">{s.word}</b>
+                {s.level && <span className="level-tag" data-level={s.level} title={s.level_estimated ? t("dict.levelEstimate") : undefined}><b>{s.level}</b></span>}
+                {s.source === "saved" && <span className="chip">{t("dict.inYourWords")}</span>}
+                <span className="dict-suggest-mean en">{s.pos && <i>{s.pos} · </i>}{s.meaning || "—"}</span>
+              </li>
+            ))}
+          </ul>
+        )}
       </form>
-      {!compact && recent.length > 0 && !data && !loading && (
+      {!compact && recent.length > 0 && !data && !loading && !preview && (
         <div className="dict-rel" style={{ marginTop: 12 }}><span>{t("dict.recent")}</span>
           {recent.map((w) => <button key={w} type="button" className="chip en" onClick={() => run(w)}>{w}</button>)}
         </div>
       )}
       <div aria-live="polite">
-        {loading && <div style={{ padding: "32px 0", display: "grid", placeItems: "center" }}><Loader size={44} label={t("dict.searching")} /></div>}
+        {loading && (preview ? (
+          <article className="dict dict-preview" aria-busy="true">
+            <header className="dict-head"><div className="dict-word"><h3 className="en">{preview.word}</h3>
+              {preview.level && <span className="level-tag" data-level={preview.level}><b>{preview.level}</b></span>}</div></header>
+            {preview.meaning && <p className="en">{preview.pos && <i className="subtle">{preview.pos} · </i>}{preview.meaning}</p>}
+            <div className="dict-shimmer" aria-hidden="true"><i /><i /><i /></div>
+          </article>
+        ) : <div style={{ padding: "32px 0", display: "grid", placeItems: "center" }}><Loader size={44} label={t("dict.searching")} /></div>)}
         {!loading && error !== null && (
           <div style={{ marginTop: 16 }}><ErrorState error={error} onRetry={(error as ApiError)?.code === "word_not_found" ? undefined : () => run(word)} /></div>
         )}
@@ -211,7 +287,7 @@ export function LookupProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const onDbl = (e: MouseEvent) => {
       const target = e.target as HTMLElement;
-      if (!target.closest?.(".lookup-scope") || target.closest("input, textarea, button")) return;
+      if (!target.closest?.(".lookup-scope") || target.closest("input, textarea, button, [data-no-lookup]")) return;
       const sel = window.getSelection()?.toString().trim() ?? "";
       const w = sel.replace(/[^A-Za-z'-]/g, "");
       if (w.length < 2 || w.length > 40) return;

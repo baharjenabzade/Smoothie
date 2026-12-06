@@ -1,11 +1,11 @@
 import { AlertCircle } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import { Illo } from "../components/Illustrations";
 import { Field, LangToggle, Logo, PasswordInput, ThemeToggle } from "../components/ui";
 import { api, ApiError } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { useDocumentTitle } from "../lib/hooks";
+import { AuthArt } from "../components/AuthArt";
 import { useI18n, type Key } from "../lib/i18n";
 import "../styles/auth.css";
 
@@ -77,7 +77,7 @@ export default function AuthPage({ mode }: { mode: "login" | "register" }) {
         <div className="row"><LangToggle compact /><ThemeToggle /></div>
       </header>
       <main className="auth-main">
-        <div className="auth-art" aria-hidden="true"><Illo name={isReg ? "community" : "speaking"} size={320} /></div>
+        <div className="auth-art" aria-hidden="true"><AuthArt key={isReg ? "r" : "l"} variant={isReg ? "register" : "login"} /></div>
         <form className="auth-card" onSubmit={submit} noValidate>
           <div className="auth-head">
             <h1>{isReg ? t("auth.register.title") : t("auth.login.title")}</h1>

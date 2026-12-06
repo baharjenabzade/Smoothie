@@ -8,10 +8,15 @@ from app.db import get_db
 from app.models import User
 
 
+def session_user(db: Session, token: str | None) -> User | None:
+    """The signed-in user for a session cookie, or None if the token is bad, expired or was revoked."""
+    decoded = decode_access_token(token) if token else None
+    user = db.get(User, decoded[0]) if decoded else None
+    return user if user and user.session_version == decoded[1] else None
+
+
 def get_current_user(request: Request, db: Session = Depends(get_db)) -> User:
-    token = request.cookies.get(get_settings().cookie_name)
-    user_id = decode_access_token(token) if token else None
-    user = db.get(User, user_id) if user_id else None
+    user = session_user(db, request.cookies.get(get_settings().cookie_name))
     if not user:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,

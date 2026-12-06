@@ -1,3 +1,4 @@
+import { StoryArt, storyScene } from "./StoryArt";
 import {
   Briefcase, Clock, GraduationCap, HeartPulse, Leaf, MapPin, Music, Shapes, Smartphone, Users, Wallet, type LucideIcon,
 } from "lucide-react";
@@ -155,7 +156,20 @@ const TINTS = ["var(--accent-soft)", "var(--peach-soft)", "var(--coral-soft)", "
 const INKS = ["var(--violet)", "var(--coral)", "var(--peach)", "var(--violet-deep)"];
 
 /** A unique, repeatable composition for any seed (a story slug, a club, a topic): sun + blended S-waves. */
-export function Cover({ seed, height = 96, className = "", children }: { seed: string; height?: number; className?: string; children?: ReactNode }) {
+export function Cover({ seed, height = 96, className = "", children, story }: {
+  seed: string; height?: number; className?: string; children?: ReactNode;
+  /** library items: pass the title to get a hand-drawn scene that matches the story (falls back to waves) */
+  story?: string;
+}) {
+  const scene = story !== undefined ? storyScene(seed, story) : null;
+  if (scene) {
+    return (
+      <div className={`cover is-scene ${className}`} style={{ height }}>
+        <StoryArt scene={scene} />
+        {children && <div className="cover-overlay">{children}</div>}
+      </div>
+    );
+  }
   const r = rng(hash(seed));
   const W = 300, H = 120;
   const tint = TINTS[Math.floor(r() * TINTS.length)];

@@ -120,3 +120,26 @@ class VoiceEvaluationOutput(EvaluationOutput):
     transcript: str
     pronunciation: CriterionFeedback
     pronunciation_issues: list[PronunciationIssue]
+
+
+class PartComment(BaseModel):
+    part: int
+    comment: str
+
+
+class MockTestOutput(BaseModel):
+    """One holistic grade for a whole speaking test (all recorded answers together)."""
+    is_relevant: bool
+    transcripts: list[str]
+    fluency_coherence: CriterionFeedback
+    lexical_resource: CriterionFeedback
+    grammar: CriterionFeedback
+    pronunciation: CriterionFeedback
+    part_comments: list[PartComment]
+    examiner_summary: str
+    strengths: list[str]
+    priorities: list[str]
+    corrections: list[Correction]
+    vocabulary_upgrades: list[VocabularyUpgrade]
+    pronunciation_issues: list[PronunciationIssue]
+    limitations: str

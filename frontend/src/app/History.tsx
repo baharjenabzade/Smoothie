@@ -1,4 +1,4 @@
-import { Trash2 } from "lucide-react";
+import { Highlighter, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Illo } from "../components/Illustrations";
@@ -48,7 +48,8 @@ export default function History() {
 
   return (
     <>
-      <PageHeader title={t("history.title")} sub={t("history.sub")} />
+      <PageHeader title={t("history.title")} sub={t("history.sub")}
+        actions={<Link className="btn btn-secondary" to="/app/highlights"><Highlighter aria-hidden="true" />{t("hl.pageTitle")}</Link>} />
       <div className="seg" role="group" aria-label={t("part.all")} style={{ marginBottom: 20 }}>
         <button type="button" aria-pressed={part === null} onClick={() => setParams({}, { replace: true })}>{t("part.all")}</button>
         {[1, 2, 3].map((p) => (

@@ -22,7 +22,9 @@ class LLMProvider(Protocol):
     model: str
 
     async def generate(self, *, system: str, prompt: str, schema: type[T], temperature: float = 0.3,
-                       audio: tuple[bytes, str] | None = None) -> T: ...
+                       audio: tuple[bytes, str] | None = None,
+                       audio_parts: list[tuple[str, bytes, str]] | None = None,
+                       timeout_seconds: int | None = None) -> T: ...
 
 
 class GeminiProvider:
@@ -39,9 +41,17 @@ class GeminiProvider:
         )
 
     async def generate(self, *, system: str, prompt: str, schema: type[T], temperature: float = 0.3,
-                       audio: tuple[bytes, str] | None = None) -> T:
+                       audio: tuple[bytes, str] | None = None,
+                       audio_parts: list[tuple[str, bytes, str]] | None = None,
+                       timeout_seconds: int | None = None) -> T:
         types = self._types
-        contents = [types.Part.from_bytes(data=audio[0], mime_type=audio[1]), prompt] if audio else prompt
+        if audio_parts:  # several labelled recordings in order (a whole mock test)
+            contents: list | str = []
+            for label, data, mime in audio_parts:
+                contents += [label, types.Part.from_bytes(data=data, mime_type=mime)]
+            contents.append(prompt)
+        else:
+            contents = [types.Part.from_bytes(data=audio[0], mime_type=audio[1]), prompt] if audio else prompt
         try:
             resp = await self._client.aio.models.generate_content(
                 model=self.model,
@@ -51,6 +61,7 @@ class GeminiProvider:
                     response_mime_type="application/json",
                     response_schema=schema,
                     temperature=temperature,
+                    http_options=types.HttpOptions(timeout=timeout_seconds * 1000) if timeout_seconds else None,
                 ),
             )
         except Exception as exc:  # network, auth, quota, timeout

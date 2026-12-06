@@ -7,6 +7,7 @@ import { HeroTitle } from "../components/HeroTitle";
 import { FeaturesBento } from "../components/FeaturesBento";
 import { FeatureTour } from "../components/FeatureTour";
 import { FinalCta } from "../components/FinalCta";
+import { LandingReviews } from "../components/Reviews";
 import { LiquidMetalButton } from "../components/LiquidMetalButton";
 import { ExpandingCards } from "../components/ExpandingCards";
 import { SceneDiscussion, SceneFamiliar, SceneLongTurn } from "../components/PartScenes";
@@ -74,6 +75,29 @@ function SiteNav() {
   );
 }
 
+/* tiny live scenes under each step: pick -> answer -> fix (decorative; play once when the steps come into view) */
+function StepVignette({ n }: { n: number }) {
+  const { fmt } = useI18n();
+  if (n === 1) return (
+    <div className="sv sv-pick en" aria-hidden="true">
+      <span className="sv-card c3" /><span className="sv-card c2" />
+      <span className="sv-card c1"><b>P1</b><i>Cafés</i><span>What makes a café a good place to relax?</span></span>
+    </div>
+  );
+  if (n === 2) return (
+    <div className="sv sv-type en" aria-hidden="true">
+      <p>{"Honestly, I'd say it's the atmosphere more than the coffee.".split(" ").map((w, i) => <span key={i} style={{ ["--i" as string]: i }}>{w} </span>)}<i className="sv-caret" /></p>
+      <span className="sv-saved"><i />Draft saved</span>
+    </div>
+  );
+  return (
+    <div className="sv sv-fix en" aria-hidden="true">
+      <span className="sv-band">{fmt.band(6.5)}</span>
+      <span className="sv-line"><del>I go there yesterday</del><ins>I went there yesterday</ins></span>
+    </div>
+  );
+}
+
 function FeedbackSample() {
   const { t, fmt } = useI18n();
   const [ref, seen] = useInView<HTMLDivElement>(0.4);
@@ -88,8 +112,8 @@ function FeedbackSample() {
         </div>
       </div>
       <ul className="sample-crit">
-        {rows.map(([k, v]) => (
-          <li key={k}>
+        {rows.map(([k, v], i) => (
+          <li key={k} style={{ ["--i" as string]: i }}>
             <span>{t(k)}</span>
             <span className="sample-bar" aria-hidden="true"><span style={{ width: `${(v / 9) * 100}%` }} /></span>
             <b className="num">{fmt.band(v)}</b>
@@ -154,6 +178,7 @@ export function Landing() {
                 <span className="step-n" aria-hidden="true">{fmt.num(n)}</span>
                 <h3>{t(`landing.how.${n}.title` as Key)}</h3>
                 <p className="muted">{t(`landing.how.${n}.body` as Key)}</p>
+                <StepVignette n={n} />
               </li>
             ))}
           </ol>
@@ -227,6 +252,8 @@ export function Landing() {
             </article>
           </div>
         </section>
+
+        <LandingReviews />
 
         <section id="faq" className="section wrap faq-sec" data-station>
           <h2 className="section-title">{t("landing.faq.title")}</h2>

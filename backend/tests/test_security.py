@@ -1,0 +1,37 @@
+"""Security and privacy guarantees: revoked sessions, voice notes really deleted, no email enumeration by status."""
+from app.core.config import get_settings
+from tests.conftest import register
+
+
+def test_password_change_signs_out_other_devices(client):
+    register(client, email="a@example.com", password="password123")
+    old_cookie = client.cookies.get(get_settings().cookie_name)
+    r = client.post("/api/account/password", json={"current_password": "password123", "new_password": "newpassword456"})
+    assert r.status_code == 204
+    assert client.get("/api/auth/me").status_code == 200          # this device got a fresh cookie
+    # another device still holding the old cookie
+    client.cookies.clear()
+    assert client.get("/api/auth/me", headers={"cookie": f"{get_settings().cookie_name}={old_cookie}"}).status_code == 401
+
+
+def test_account_deletion_removes_voice_notes_from_disk(client, tmp_path, monkeypatch):
+    monkeypatch.setattr(get_settings(), "upload_dir", tmp_path)
+    register(client, email="a@example.com")
+    club = client.get("/api/clubs").json()[0]
+    client.post(f"/api/clubs/{club['id']}/join")
+    room = client.post("/api/rooms", json={"title": "Practice room", "club_id": club["id"]}).json()
+    r = client.post(f"/api/rooms/{room['id']}/voice", data={"duration": "3"},
+                    files={"audio": ("n.webm", b"\x1a\x45\xdf\xa3" + b"0" * 4000, "audio/webm")})
+    assert r.status_code == 201
+    files = list((tmp_path / "voice").iterdir())
+    assert len(files) == 1
+    assert client.post("/api/account/delete", json={"password": "password123"}).status_code == 204
+    assert list((tmp_path / "voice").iterdir()) == []
+
+
+def test_unknown_email_and_wrong_password_look_the_same(client):
+    register(client, email="a@example.com")
+    client.post("/api/auth/logout")
+    a = client.post("/api/auth/login", json={"email": "nobody@example.com", "password": "password123"})
+    b = client.post("/api/auth/login", json={"email": "a@example.com", "password": "wrongpass999"})
+    assert a.status_code == b.status_code == 401 and a.json() == b.json()

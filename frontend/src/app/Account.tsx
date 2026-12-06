@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Field, Modal, PageHeader, PasswordInput, useToast } from "../components/ui";
+import { MyReview } from "../components/Reviews";
 import { api, ApiError } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { useDocumentTitle, useQuery } from "../lib/hooks";
@@ -147,6 +148,8 @@ export default function Account() {
             <div><button type="submit" className="btn btn-secondary" disabled={savingPw}>{savingPw && <span className="spinner" aria-hidden="true" />}{t("account.changePassword")}</button></div>
           </form>
         </section>
+
+        <MyReview />
 
         <section className="acct-sec" aria-labelledby="pv-h">
           <h2 id="pv-h">{t("account.privacy")}</h2>

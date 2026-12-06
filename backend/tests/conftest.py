@@ -7,7 +7,7 @@ from sqlalchemy.pool import StaticPool
 from app.ai.provider import AIError, get_provider
 from app.ai.schemas import (
     CriterionFeedback, Correction, DictionaryEnrichment, EvaluationOutput, GeneratedVocabItem, GrammarIssueOut, TermLevel, TermLevelsOutput,
-    PronunciationIssue, StoryAdaptationOutput, VocabularyGenerationOutput, VocabularyUpgrade, VoiceEvaluationOutput,
+    MockTestOutput, PartComment, PronunciationIssue, StoryAdaptationOutput, VocabularyGenerationOutput, VocabularyUpgrade, VoiceEvaluationOutput,
 )
 from app.services.dictionary import get_fetcher
 from app.core.ratelimit import limiter
@@ -25,10 +25,21 @@ class FakeProvider:
         self.bands = (6.5, 6.0, 5.5)
         self.calls: list[dict] = []
 
-    async def generate(self, *, system, prompt, schema, temperature=0.3, audio=None):
-        self.calls.append({"schema": schema.__name__, "prompt": prompt, "audio": audio})
+    async def generate(self, *, system, prompt, schema, temperature=0.3, audio=None, audio_parts=None,
+                       timeout_seconds=None):
+        self.calls.append({"schema": schema.__name__, "prompt": prompt, "audio": audio, "audio_parts": audio_parts})
         if self.fail:
             raise self.fail
+        if schema is MockTestOutput:
+            n = len(audio_parts or [])
+            return MockTestOutput(
+                is_relevant=True, transcripts=["Um I live in Shiraz, you know, near the old bazaar"] * n,
+                fluency_coherence=CriterionFeedback(band=6.5, comment="f"), lexical_resource=CriterionFeedback(band=6.0, comment="l"),
+                grammar=CriterionFeedback(band=6.0, comment="g"), pronunciation=CriterionFeedback(band=7.0, comment="p"),
+                part_comments=[PartComment(part=1, comment="p1"), PartComment(part=2, comment="p2"), PartComment(part=3, comment="p3")],
+                examiner_summary="Summary.", strengths=["s"], priorities=["p"],
+                corrections=[Correction(original="I go", corrected="I went", explanation="tense", natural_alternative="")],
+                vocabulary_upgrades=[], pronunciation_issues=[], limitations="")
         if schema is DictionaryEnrichment:
             return DictionaryEnrichment(level="B2", entry_type="word", is_collocation=False, meaning="m",
                                         collocations=["make a decision"], speaking_example="e", usage_register="neutral")

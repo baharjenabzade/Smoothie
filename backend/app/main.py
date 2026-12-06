@@ -11,15 +11,17 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.ai.provider import AIError
-from app.api.routes import account, auth, community, content, dictionary, groups, listen, practice, reviews, rewards, stories, studio, vocabulary
+from app.api.routes import account, auth, community, content, dictionary, groups, listen, mock, practice, reviews, rewards, stories, studio, vocabulary
 from app.core.config import get_settings
 from app.services import dictionary as dictionary_service
 
 log = logging.getLogger("smoothie")
 settings = get_settings()
 
-if settings.is_production and settings.jwt_secret.startswith(("dev-only", "change-me")):
+if settings.is_production and (settings.jwt_secret.startswith(("dev-only", "change-me")) or len(settings.jwt_secret) < 32):
     raise RuntimeError("Set a strong JWT_SECRET before running in production.")
+if settings.is_production and not settings.cookie_secure:
+    raise RuntimeError("Set COOKIE_SECURE=true in production: the login cookie must only travel over HTTPS.")
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
@@ -37,9 +39,32 @@ app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins, allow_cr
                    allow_methods=["*"], allow_headers=["*"])
 
 
+def _csp() -> str:
+    """Content-Security-Policy for the built app. Scripts only from this site, plus the one inline theme script in
+    index.html, allowed by its hash (computed here so it stays right when the script changes)."""
+    import base64
+    import hashlib
+    import re
+    hashes = ""
+    index = Path(__file__).resolve().parents[2] / "frontend" / "dist" / "index.html"
+    if index.exists():
+        for body in re.findall(r"<script>(.*?)</script>", index.read_text(encoding="utf-8"), re.S):
+            hashes += " 'sha256-" + base64.b64encode(hashlib.sha256(body.encode()).digest()).decode() + "'"
+    return ("default-src 'self'; script-src 'self'" + hashes + "; style-src 'self' 'unsafe-inline'; "
+            "img-src 'self' data: blob:; media-src 'self' blob: https:; font-src 'self' data:; "
+            "connect-src 'self' wss: ws:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'")
+
+
+CSP = _csp()
+
+
 @app.middleware("http")
 async def headers(request: Request, call_next):
     response = await call_next(request)
+    if settings.is_production:
+        response.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+        if not request.url.path.startswith("/api"):
+            response.headers.setdefault("Content-Security-Policy", CSP)
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
     response.headers.setdefault("X-Frame-Options", "DENY")
@@ -72,7 +97,7 @@ async def validation_error(_: Request, exc: RequestValidationError):
 
 api = APIRouter(prefix="/api")
 for r in (auth.router, account.router, content.router, practice.router, groups.router, stories.router, vocabulary.router,
-          dictionary.router, listen.router, rewards.router, community.router, studio.router, reviews.router):
+          dictionary.router, listen.router, rewards.router, community.router, studio.router, reviews.router, mock.router):
     api.include_router(r)
 
 

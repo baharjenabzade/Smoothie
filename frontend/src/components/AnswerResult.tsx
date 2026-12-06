@@ -1,13 +1,15 @@
-import { AlertTriangle, Bookmark, BookmarkCheck, Check, CircleAlert, Info, Mic, Volume2 } from "lucide-react";
+import { AlertTriangle, ArrowRight, AudioLines, Bookmark, BookmarkCheck, Check, CircleAlert, Info, Mic, Volume2 } from "lucide-react";
 import { speak, ttsSupported } from "../lib/speech";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { api, ApiError } from "../lib/api";
-import { useI18n, type Key } from "../lib/i18n";
-import type { AnswerOut, Criterion } from "../lib/types";
-import { Meter, useToast } from "./ui";
-
-const CRITS: Criterion[] = ["fluency_coherence", "lexical_resource", "grammar"];
+import { useI18n } from "../lib/i18n";
+import type { AnswerOut } from "../lib/types";
+import { useToast } from "./ui";
+import { CriteriaBoard } from "./CriteriaBoard";
+import { AutoCardsNote, CompareCard, SpeakingStats } from "./AnswerProgress";
+import { ModelHighlighter } from "./Highlighter";
+import { ShadowWithProgress } from "./Shadowing";
 
 export function AnswerResult({ answer, actions, showAnswer = false, headingLevel = 2 }: {
   answer: AnswerOut; actions?: React.ReactNode; showAnswer?: boolean; headingLevel?: 2 | 3;
@@ -16,9 +18,9 @@ export function AnswerResult({ answer, actions, showAnswer = false, headingLevel
   const toast = useToast();
   const f = answer.feedback;
   const voice = answer.input_mode === "voice";
-  const pron = f.criteria.pronunciation;
   const H = (headingLevel === 2 ? "h2" : "h3") as "h2";
   const [saved, setSaved] = useState<Record<number, "saving" | "saved">>({});
+  const [shadowing, setShadowing] = useState(false);
 
   async function saveUpgrade(i: number) {
     const u = f.vocabulary_upgrades[i];
@@ -39,34 +41,13 @@ export function AnswerResult({ answer, actions, showAnswer = false, headingLevel
   return (
     <div className="result lookup-scope">
       <section className="result-head" aria-label={t("result.title")}>
-        <div className="result-band">
-          {voice && <span className="voice-badge"><Mic aria-hidden="true" />{t("result.voiceBadge")}</span>}
-          <span className="subtle">{t("band.aiEstimate")}</span>
-          <span className="band">{fmt.band(answer.overall_band)}</span>
-          <span className="subtle">{t("band.target")} {fmt.band(answer.target_band)}</span>
-        </div>
-        <ul className="crit-list">
-          {CRITS.map((c) => (
-            <li key={c} className="crit">
-              <div className="crit-top"><span>{t(`crit.${c}` as Key)}</span><b>{fmt.band(f.criteria[c].band)}</b></div>
-              <Meter value={f.criteria[c].band} label={`${t(`crit.${c}` as Key)} ${fmt.band(f.criteria[c].band)}`} />
-              {f.criteria[c].comment && <p>{f.criteria[c].comment}</p>}
-            </li>
-          ))}
-          {pron.assessed ? (
-            <li className="crit">
-              <div className="crit-top"><span>{t("crit.pronunciation")}</span><b>{fmt.band(pron.band)}</b></div>
-              <Meter value={pron.band} label={`${t("crit.pronunciation")} ${fmt.band(pron.band)}`} />
-              {pron.comment && <p>{pron.comment}</p>}
-            </li>
-          ) : (
-            <li className="crit is-off">
-              <div className="crit-top"><span>{t("crit.pronunciation")}</span><span className="subtle">{t("crit.notAssessed")}</span></div>
-            </li>
-          )}
-        </ul>
+        {voice && <span className="voice-badge"><Mic aria-hidden="true" />{t("result.voiceBadge")}</span>}
+        <CriteriaBoard answer={answer} />
         <p className="result-note"><Info size={13} style={{ display: "inline", verticalAlign: "-2px" }} aria-hidden="true" /> {t("result.estimateNote")} {voice ? t("result.pronNoteVoice") : t("result.pronNote")}</p>
       </section>
+
+      {f.compare && <CompareCard c={f.compare} />}
+      {voice && answer.metrics && <SpeakingStats m={answer.metrics} />}
 
       {!f.is_relevant && (
         <div className="alert alert-warning"><AlertTriangle aria-hidden="true" /><span>{t("result.offTopic")}</span></div>
@@ -127,6 +108,8 @@ export function AnswerResult({ answer, actions, showAnswer = false, headingLevel
         )}
       </section>
 
+      <AutoCardsNote n={f.auto_cards} />
+
       {f.vocabulary_upgrades.length > 0 && (
         <section>
           <H className="h-sec">{t("result.upgrades")}</H>
@@ -150,8 +133,15 @@ export function AnswerResult({ answer, actions, showAnswer = false, headingLevel
       {f.model_answer && (
         <section className="model">
           <H className="h-sec" style={{ margin: 0 }}>{t("result.model", { band: fmt.band(answer.target_band) })}</H>
-          <p className="en">{f.model_answer}</p>
           <p className="subtle">{t("result.modelNote")}</p>
+          <ModelHighlighter answerId={answer.id} text={f.model_answer} initial={answer.highlights ?? []} />
+          <div className="model-foot">
+            <button type="button" className="btn btn-secondary btn-sm" aria-expanded={shadowing} onClick={() => setShadowing((v) => !v)}>
+              <AudioLines />{shadowing ? t("shadow.close") : t("shadow.open")}
+            </button>
+            <Link className="model-all" to="/app/highlights">{t("hl.viewAll")}<ArrowRight className="flip" aria-hidden="true" /></Link>
+          </div>
+          {shadowing && <ShadowWithProgress text={f.model_answer} />}
         </section>
       )}
 

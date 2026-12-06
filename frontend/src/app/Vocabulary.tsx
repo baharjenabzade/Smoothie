@@ -1,15 +1,17 @@
 import { Plus, Sparkles, Trash2 } from "lucide-react";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { DictionarySearch } from "../components/Dictionary";
+import { FlashcardsPanel } from "../components/Flashcards";
+import { LevelMeter } from "../components/LevelMeter";
 import { Illo } from "../components/Illustrations";
 import { ConfirmDialog, EmptyState, ErrorState, Field, Modal, PageHeader, Skeleton, useToast } from "../components/ui";
 import { api, ApiError } from "../lib/api";
 import { useDebounced, useDocumentTitle } from "../lib/hooks";
 import { useI18n, type Key } from "../lib/i18n";
-import type { GenerateResult, VocabItem, VocabType } from "../lib/types";
+import { CEFR_LEVELS, type GenerateResult, type VocabItem, type VocabType } from "../lib/types";
 
 const TYPES: VocabType[] = ["word", "collocation", "idiom", "phrasal_verb", "expression"];
-const SOURCES = ["answer", "suggestion", "topic", "manual"] as const;
+const SOURCES = ["answer", "suggestion", "correction", "upgrade", "topic", "manual"] as const;
 const PAGE = 50;
 
 function AddForm({ onSaved, onCancel }: { onSaved: (v: VocabItem) => void; onCancel: () => void }) {
@@ -128,7 +130,10 @@ export default function Vocabulary() {
   const [topic, setTopic] = useState("");
   const [type, setType] = useState("");
   const [source, setSource] = useState("");
-  const dq = useDebounced(q, 250);
+  const [level, setLevel] = useState("");
+  const [deckKey, setDeckKey] = useState(0);
+  const levelsTried = useRef(false);
+  const dq = useDebounced(q, 150);
   const [items, setItems] = useState<VocabItem[]>([]);
   const [total, setTotal] = useState(0);
   const [topics, setTopics] = useState<string[]>([]);
@@ -138,12 +143,12 @@ export default function Vocabulary() {
   const [modal, setModal] = useState<"add" | "gen" | null>(null);
   const [deleting, setDeleting] = useState<VocabItem | null>(null);
 
-  const filtered = !!(dq || topic || type || source);
+  const filtered = !!(dq || topic || type || source || level);
 
   async function load(offset: number, signal?: AbortSignal) {
     setLoading(true); setError(null);
     try {
-      const page = await api.vocabulary({ q: dq, topic, type, source, limit: PAGE, offset }, signal);
+      const page = await api.vocabulary({ q: dq, topic, type, source, level, limit: PAGE, offset }, signal);
       setItems((prev) => (offset ? [...prev, ...page.items] : page.items));
       setTotal(page.total); setTopics(page.topics);
     } catch (e) { if ((e as Error).name !== "AbortError") setError(e); }
@@ -154,7 +159,24 @@ export default function Vocabulary() {
     const c = new AbortController();
     load(0, c.signal);
     return () => c.abort();
-  }, [dq, topic, type, source, tick]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [dq, topic, type, source, level, tick]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Older or hand-added terms have no CEFR level yet: estimate them once per visit (dictionary cache first, then AI).
+  useEffect(() => {
+    if (levelsTried.current || !items.some((v) => !v.level)) return;
+    levelsTried.current = true;
+    api.fillVocabLevels().then(({ items: got }) => {
+      if (!got.length) return;
+      const map = new Map(got.map((x) => [x.id, x.level]));
+      setItems((xs) => xs.map((v) => (map.has(v.id) ? { ...v, level: map.get(v.id)! } : v)));
+      setDeckKey((k) => k + 1);
+    }).catch(() => { /* levels stay unknown; nothing else depends on them */ });
+  }, [items]);
+
+  const applyMastery = (m: { id: number; mastery: number }[]) => {
+    const map = new Map(m.map((x) => [x.id, x.mastery]));
+    setItems((xs) => xs.map((v) => (map.has(v.id) ? { ...v, mastery: map.get(v.id)! } : v)));
+  };
 
   async function confirmDelete() {
     if (!deleting) return;
@@ -162,6 +184,7 @@ export default function Vocabulary() {
       await api.deleteVocab(deleting.id);
       setItems((xs) => xs.filter((x) => x.id !== deleting.id));
       setTotal((n) => n - 1);
+      setDeckKey((k) => k + 1);
       toast(t("vocab.deleted"));
     } catch { toast(t("error.generic")); }
     setDeleting(null);
@@ -182,6 +205,8 @@ export default function Vocabulary() {
         <DictionarySearch />
       </section>
 
+      <FlashcardsPanel refreshKey={deckKey + tick} onMastery={applyMastery} />
+
       <h2 className="h-sec">{t("vocab.title")}</h2>
       <div className="vocab-tools">
         <input type="search" className="input search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("vocab.search")} aria-label={t("vocab.search")} />
@@ -197,6 +222,10 @@ export default function Vocabulary() {
           <option value="">{t("vocab.filter.source")}: {t("vocab.filter.all")}</option>
           {SOURCES.map((x) => <option key={x} value={x}>{t(`vocab.source.${x}` as Key)}</option>)}
         </select>
+        <select className="select" value={level} onChange={(e) => setLevel(e.target.value)} aria-label={t("vocab.filter.level")}>
+          <option value="">{t("vocab.filter.level")}: {t("vocab.filter.all")}</option>
+          {CEFR_LEVELS.map((x) => <option key={x} value={x}>{x} · {t(`cefr.${x}` as Key)}</option>)}
+        </select>
       </div>
 
       {error !== null ? <ErrorState error={error} onRetry={() => setTick((x) => x + 1)} /> : loading && !items.length ? (
@@ -210,18 +239,23 @@ export default function Vocabulary() {
         <>
           <p className="subtle" style={{ marginBottom: 8 }} aria-live="polite">{t("vocab.count", { n: total })}</p>
           <ul className="vocab-list" style={{ listStyle: "none" }}>
-            {items.map((v) => (
-              <li key={v.id} className="vocab-item">
+            {items.map((v, k) => (
+              <li key={v.id} className="vocab-item" data-band={v.level ? v.level[0] : undefined} style={{ ["--i" as string]: Math.min(k, 12) }}>
                 <div className="vocab-term">
+                  <LevelMeter level={v.level} />
                   <b className="en">{v.term}</b>
                   <div className="row" style={{ gap: 6 }}>
                     <span className="chip">{t(`vocab.type.${v.type}` as Key)}</span>
                     {v.topic && <span className="chip">{v.topic}</span>}
                   </div>
-                  <span className="subtle" style={{ fontSize: 12 }}>{t(`vocab.source.${v.source}` as Key)} · {fmt.dateShort(v.created_at)}</span>
+                  <span className="vocab-mastery" title={t("vocab.mastery", { n: fmt.num(v.mastery) })}>
+                    <span className="vm-dots" aria-hidden="true">{[0, 1, 2, 3, 4].map((d) => <i key={d} className={d < v.mastery ? "on" : ""} />)}</span>
+                    <span className="sr-only">{t("vocab.mastery", { n: fmt.num(v.mastery) })}</span>
+                    <span className="subtle">{t(`vocab.source.${v.source}` as Key)} · {fmt.dateShort(v.created_at)}</span>
+                  </span>
                 </div>
                 <div className="vocab-detail">
-                  {v.meaning && <p dir="auto">{v.meaning}</p>}
+                  {v.meaning && <p className="vocab-meaning" dir="auto">{v.meaning}</p>}
                   {v.example && <p className="ex en">“{v.example}”</p>}
                   {(v.usage_note || v.synonyms.length > 0 || v.common_mistakes) && (
                     <dl>
@@ -246,7 +280,7 @@ export default function Vocabulary() {
       )}
 
       <Modal open={modal === "add"} onClose={() => setModal(null)}>
-        {modal === "add" && <AddForm onCancel={() => setModal(null)} onSaved={(v) => { setItems((xs) => [v, ...xs]); setTotal((n) => n + 1); setModal(null); toast(t("vocab.form.added")); }} />}
+        {modal === "add" && <AddForm onCancel={() => setModal(null)} onSaved={(v) => { setItems((xs) => [v, ...xs]); setTotal((n) => n + 1); setDeckKey((k) => k + 1); setModal(null); toast(t("vocab.form.added")); }} />}
       </Modal>
       <Modal open={modal === "gen"} onClose={() => setModal(null)} wide>
         {modal === "gen" && <GenerateForm onCancel={() => setModal(null)} onDone={() => setTick((x) => x + 1)} />}

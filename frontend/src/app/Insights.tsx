@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Illo } from "../components/Illustrations";
 import { recView } from "../components/recs";
+import { SpeakingTrend } from "../components/AnswerProgress";
 import { EmptyState, ErrorState, Meter, PageHeader, PageSkeleton } from "../components/ui";
 import { api } from "../lib/api";
 import { useDocumentTitle, useQuery } from "../lib/hooks";
@@ -70,6 +71,7 @@ export default function Insights() {
                   <h3 tabIndex={-1}>{t(`gram.${p.category}` as Key).replace(/^./, (c) => c.toUpperCase())}</h3>
                   <span className="subtle">{t("insights.times", { n: p.count })}</span>
                   <div className="pattern-count" aria-hidden="true">{Array.from({ length: Math.min(p.count, 20) }, (_, i) => <i key={i} />)}</div>
+                  <Link className="btn btn-secondary btn-sm pattern-drill" to={`/app/drill?category=${p.category}`}>{t("drill.practise")}</Link>
                 </div>
                 <div className="corrections">
                   {p.examples.map((ex, i) => (
@@ -85,6 +87,14 @@ export default function Insights() {
           </div>
         )}
       </section>
+
+      {(d.speaking?.length ?? 0) > 0 && (
+        <section className="section-gap" aria-labelledby="trend-h">
+          <h2 className="h-sec" id="trend-h">{t("trend.title")}</h2>
+          <p className="muted" style={{ marginBottom: 12 }}>{t("trend.sub")}</p>
+          <SpeakingTrend points={d.speaking!} />
+        </section>
+      )}
 
       <div className="grid-2 section-gap">
         <section className="panel" aria-labelledby="crit-h">

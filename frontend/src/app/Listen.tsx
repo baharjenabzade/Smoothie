@@ -73,7 +73,7 @@ function ListenCard({ c }: { c: ContentSummary; fmtNum: (n: number) => string })
   const Icon = KIND_ICON[c.kind];
   return (
     <article className={`lcard lcard-${c.kind}`}>
-      <Cover seed={c.slug} height={92} className="lcard-cover">
+      <Cover seed={c.slug} story={c.title} height={120} className="lcard-cover">
         <span className="lcard-pill"><Icon aria-hidden="true" />{t(`listen.kind1.${c.kind}` as Key)}</span>
         <LevelTag level={c.level} />
       </Cover>
@@ -174,7 +174,7 @@ export default function ListenItem() {
   return (
     <>
       <Link to="/app/stories" className="btn btn-quiet btn-sm" style={{ marginBottom: 16, marginInlineStart: -12 }}><ArrowLeft className="flip" />{t("listen.back")}</Link>
-      <Cover seed={c.slug} height={150} className="reader-cover" />
+      <Cover seed={c.slug} story={c.title} height={150} className="reader-cover" />
       <header className="reader-head">
         <div className="row" style={{ gap: 8 }}>
           <span className="lcard-kind">{t(`listen.kind1.${c.kind}` as Key)}</span>

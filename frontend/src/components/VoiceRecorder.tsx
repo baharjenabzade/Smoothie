@@ -1,8 +1,8 @@
 import { Mic, RotateCcw, Square } from "lucide-react";
 import { useI18n } from "../lib/i18n";
-import { useRecorder } from "../lib/recorder";
+import { useRecorder, type PauseStats } from "../lib/recorder";
 
-function Bars({ level, active }: { level: number; active: boolean }) {
+export function Bars({ level, active }: { level: number; active: boolean }) {
   // a small live meter in the brand blend; heights follow the real input level
   const n = 18;
   return (
@@ -24,7 +24,7 @@ export function fmtClock(s: number, num: (n: number) => string) {
 
 /** Record → preview → submit. Produces WAV for evaluation (or the raw recording for voice notes). */
 export function VoiceRecorder({ maxSeconds, busy, submitLabel, onSubmit, wav = true, compact = false, onCancel }: {
-  maxSeconds: number; busy?: boolean; submitLabel: string; onSubmit: (blob: Blob, seconds: number) => void;
+  maxSeconds: number; busy?: boolean; submitLabel: string; onSubmit: (blob: Blob, seconds: number, pauses: PauseStats) => void;
   wav?: boolean; compact?: boolean; onCancel?: () => void;
 }) {
   const { t, fmt } = useI18n();
@@ -66,7 +66,7 @@ export function VoiceRecorder({ maxSeconds, busy, submitLabel, onSubmit, wav = t
         <div className="rec-preview">
           <audio controls src={r.url} preload="metadata" />
           <div className="row">
-            <button type="button" className="btn btn-primary" disabled={busy || !r.blob} onClick={() => r.blob && onSubmit(r.blob, r.elapsed)}>
+            <button type="button" className="btn btn-primary" disabled={busy || !r.blob} onClick={() => r.blob && onSubmit(r.blob, r.elapsed, { ...r.pauses.current })}>
               {busy && <span className="spinner" aria-hidden="true" />}{submitLabel}
             </button>
             <button type="button" className="btn btn-quiet" onClick={r.reset} disabled={busy}>{t("rec.again")}</button>

@@ -12,16 +12,15 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
-from app.core.deps import get_current_user
+from app.core.deps import get_current_user, session_user
 from app.core.ratelimit import limiter
-from app.core.security import decode_access_token
 from app.db import get_db
 from app.models import (
     Answer, Block, Club, ClubMember, ClubPost, PartnerRequest, PracticeSession, Question, Report, RoomMember,
     RoomMessage, SpeakingRoom, User,
 )
 from app.schemas import QuestionOut
-from app.services.community import blocked_ids, estimate, hub, partner_ids, public_user
+from app.services.community import blocked_ids, delete_voice_files, estimate, hub, partner_ids, public_user
 
 router = APIRouter(tags=["community"])
 
@@ -121,6 +120,7 @@ def delete_club(club_id: int, user: User = Depends(get_current_user), db: Sessio
     m = _member(db, club_id, user.id) if c else None
     if not c or not m or m.role != "owner" or c.is_official:
         raise _403()
+    delete_voice_files(db, club_id=c.id)
     db.delete(c)
     db.commit()
 
@@ -389,8 +389,12 @@ def voice_file(message_id: int, user: User = Depends(get_current_user), db: Sess
 
 @router.websocket("/ws/rooms/{room_id}")
 async def room_socket(ws: WebSocket, room_id: int, db: Session = Depends(get_db)):
-    token = ws.cookies.get(get_settings().cookie_name)
-    user_id = decode_access_token(token) if token else None
+    origin = ws.headers.get("origin")
+    if origin and origin.split("://", 1)[-1] != ws.headers.get("host") and origin not in get_settings().cors_origins:
+        await ws.close(code=4403)  # another site's page can't listen in with the learner's cookie
+        return
+    user = session_user(db, ws.cookies.get(get_settings().cookie_name))
+    user_id = user.id if user else None
     ok = bool(user_id and db.get(SpeakingRoom, room_id) and _room_member(db, room_id, user_id))
     db.close()  # don't hold a DB connection for the life of the socket
     if not ok:
