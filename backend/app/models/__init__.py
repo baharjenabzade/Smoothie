@@ -558,3 +558,21 @@ class KnowledgeChunk(Base):
     text: Mapped[str] = mapped_column(Text)
 
     doc: Mapped[KnowledgeDoc] = relationship(back_populates="chunks")
+
+
+class Notification(Base):
+    """One item in a learner's notification list. `kind` + `data` are rendered in the learner's language by the app;
+    `title`/`body` hold admin-written text (news). `link` is an in-app path or an https URL."""
+    __tablename__ = "notifications"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    # the learner who caused it: their notifications go when they delete their account or get blocked
+    actor_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=True, index=True)
+    kind: Mapped[str] = mapped_column(String(30))
+    data: Mapped[dict] = mapped_column(JSON, default=dict)
+    title: Mapped[str] = mapped_column(String(200), default="")
+    body: Mapped[str] = mapped_column(Text, default="")
+    link: Mapped[str] = mapped_column(String(300), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
+    read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

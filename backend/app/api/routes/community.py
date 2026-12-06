@@ -20,7 +20,8 @@ from app.models import (
     RoomMessage, SpeakingRoom, User,
 )
 from app.schemas import QuestionOut
-from app.services.community import blocked_ids, delete_voice_files, estimate, hub, partner_ids, public_user
+from app.services.community import blocked_ids, delete_voice_files, display_name, estimate, hub, partner_ids, public_user
+from app.services.notifications import forget_actor, notify, notify_once
 
 router = APIRouter(tags=["community"])
 
@@ -240,6 +241,9 @@ def create_room(data: RoomIn, user: User = Depends(get_current_user), db: Sessio
     db.flush()
     for uid in {user.id} | invites:
         db.add(RoomMember(room_id=r.id, user_id=uid))
+    for uid in invites:
+        notify(db, uid, "room_invite", actor_id=user.id, data={"name": display_name(user), "title": r.title, "room_id": r.id},
+               link=f"/app/sessions/{r.id}")
     db.add(RoomMessage(room_id=r.id, user_id=None, kind="system", body="room_created"))
     db.commit()
     return room_summary(db, r, user)
@@ -329,6 +333,13 @@ class MessageIn(BaseModel):
 
 async def _publish(db: Session, room: SpeakingRoom, msg: RoomMessage, user: User) -> dict:
     out = message_out(db, msg, user)
+    away = set(db.scalars(select(RoomMember.user_id).where(RoomMember.room_id == room.id)))         - set(hub.online(room.id)) - {user.id} - blocked_ids(db, user.id)
+    for uid in away:
+        notify_once(db, uid, "room_message", "room_id", room.id, actor_id=user.id,
+                    data={"room_id": room.id, "title": room.title, "name": display_name(user)},
+                    link=f"/app/sessions/{room.id}")
+    if away:
+        db.commit()
     # Recipients compare author.id with their own id; people blocked with the sender don't receive it.
     await hub.broadcast(room.id, {"type": "message", "message": {**out, "mine": False}},
                         skip_user_ids=blocked_ids(db, user.id))
@@ -486,6 +497,8 @@ def send_request(data: PartnerRequestIn, user: User = Depends(get_current_user),
         raise HTTPException(409, detail={"code": "request_exists", "message": "You already have a request or partnership with this learner."})
     r = PartnerRequest(from_id=user.id, to_id=target.id, message=data.message.strip())
     db.add(r)
+    notify(db, target.id, "partner_request", actor_id=user.id, data={"name": display_name(user), "message": r.message},
+           link="/app/clubs?tab=partners")
     db.commit()
     return {"request_id": r.id}
 
@@ -500,6 +513,8 @@ def _respond(db: Session, user: User, request_id: int, action: str) -> None:
         raise _404("Request not found.")
     r.status = {"accept": "accepted", "decline": "declined", "withdraw": "withdrawn"}[action]
     r.responded_at = datetime.now(timezone.utc)
+    if action == "accept":
+        notify(db, r.from_id, "partner_accepted", actor_id=user.id, data={"name": display_name(user)}, link="/app/clubs?tab=partners")
     db.commit()
 
 
@@ -531,6 +546,7 @@ def block(data: BlockIn, user: User = Depends(get_current_user), db: Session = D
     r = _open_request(db, user.id, data.user_id)
     if r:
         r.status = "ended" if r.status == "accepted" else "declined"
+    forget_actor(db, user.id, data.user_id)
     try:
         db.commit()
     except IntegrityError:

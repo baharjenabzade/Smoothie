@@ -1,5 +1,5 @@
 import type {
-  MemorableLevel, MemorableResult,
+  MemorableLevel, MemorableResult, AppNotification,
   DrillItem,  MockAllowance, MockDetail, MockSummary,
   CefrLevel, CuratedWord, Deck, Suggestion, Highlight, HighlightedAnswer, PublicReview, ReviewsOut, ImportResult, RagHit, StudioContent, StudioDoc, StudioOverview, StudioQuestion,
   AdaptResult, AnswerOut, Billing, Checkout, Club, ClubDetail, ClubPost, Cluster, ContentDetail, ContentSummary, Dashboard,
@@ -110,6 +110,10 @@ export const api = {
   myReview: () => get<PublicReview | null>("/reviews/mine"),
   saveReview: (b: { rating: number; text: string; context: string }) => put<PublicReview>("/reviews/mine", b),
   deleteReview: () => del("/reviews/mine"),
+  notifications: () => get<{ items: AppNotification[]; unread: number }>("/notifications"),
+  unreadNotifications: () => get<{ unread: number }>("/notifications/unread"),
+  readNotifications: (ids?: number[]) => post<void>("/notifications/read", { ids: ids ?? null }),
+  sendNews: (b: { title: string; body: string; link: string }) => post<{ sent: number }>("/studio/news", b),
   studioReviews: () => get<PublicReview[]>("/studio/reviews"),
   moderateReview: (id: number, hidden: boolean) => request<PublicReview>("PATCH", `/studio/reviews/${id}`, { hidden }),
   sessions: (q: Query) => get<{ items: SessionSummary[]; total: number }>("/sessions", q),

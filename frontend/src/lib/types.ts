@@ -377,3 +377,18 @@ export interface MemorableResult {
   band: number;
   check: BandCheck;
 }
+
+export type NotificationKind =
+  | "partner_request" | "partner_accepted" | "room_invite" | "room_message"
+  | "discount" | "premium" | "referral_joined" | "news";
+
+export interface AppNotification {
+  id: number;
+  kind: NotificationKind;
+  data: Record<string, string | number | null>;
+  title: string;
+  body: string;
+  link: string;
+  created_at: string;
+  read: boolean;
+}
