@@ -81,7 +81,9 @@ export default function AppLayout() {
           )}
         </nav>
         <div className="sidebar-foot">
-          {user?.plan === "premium" ? (
+          {user?.open_beta ? (
+            <NavLink to="/app/plans" className="plan-link is-premium is-beta"><Sparkles aria-hidden="true" />{t("plan.beta")}</NavLink>
+          ) : user?.plan === "premium" ? (
             <NavLink to="/app/plans" className="plan-link is-premium"><Sparkles aria-hidden="true" />{t("plan.premium")}</NavLink>
           ) : (
             <NavLink to="/app/plans" className="plan-link"><Sparkles aria-hidden="true" />{t("plan.goPremium")}</NavLink>
@@ -139,7 +141,7 @@ export default function AppLayout() {
             <NavLink key={to} to={to} className="sidenav-link"><Icon aria-hidden="true" /><span>{t(key)}</span></NavLink>
           ))}
           {user?.is_admin && <NavLink to="/app/studio" className="sidenav-link"><PenTool aria-hidden="true" /><span>{t("nav.studio")}</span></NavLink>}
-          <NavLink to="/app/plans" className="sidenav-link"><Sparkles aria-hidden="true" /><span>{user?.plan === "premium" ? t("plan.premium") : t("plan.goPremium")}</span></NavLink>
+          <NavLink to="/app/plans" className="sidenav-link"><Sparkles aria-hidden="true" /><span>{user?.open_beta ? t("plan.beta") : user?.plan === "premium" ? t("plan.premium") : t("plan.goPremium")}</span></NavLink>
           <button type="button" className="sidenav-link" onClick={doLogout}><LogOut className="flip" aria-hidden="true" /><span>{t("nav.logout")}</span></button>
         </nav>
       </Modal>

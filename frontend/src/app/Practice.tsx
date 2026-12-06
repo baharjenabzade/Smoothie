@@ -4,6 +4,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { AnswerResult } from "../components/AnswerResult";
 import { RetryBrief } from "../components/AnswerProgress";
 import { IdeaPrompts } from "../components/IdeaPrompts";
+import { MemorableSample } from "../components/MemorableSample";
 import type { PauseStats } from "../lib/recorder";
 import { VoiceRecorder } from "../components/VoiceRecorder";
 import { speak, stopSpeaking, ttsSupported } from "../lib/speech";
@@ -286,6 +287,7 @@ export default function Practice() {
                   <p className="subtle">{t("practice.cue.prep")}</p>
                   <Timer />
                   <IdeaPrompts questionId={question.id} />
+                  <MemorableSample key={question.id} questionId={question.id} />
                 </div>
               )}
               {story.data && question.part === 2 && (

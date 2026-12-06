@@ -120,6 +120,8 @@ def search(db: Session, query: str, k: int = 3, part: int | None = None, min_sco
         n = len(entries)
         scored = []
         for e in entries:
+            if part and e.part and e.part != part:
+                continue  # a document tagged for another speaking part is noise here (e.g. Part 2 stories for Part 1)
             score = 0.0
             for term in q:
                 f = e.tf.get(term)
@@ -127,8 +129,6 @@ def search(db: Session, query: str, k: int = 3, part: int | None = None, min_sco
                     continue
                 idf = math.log(1 + n / df[term])  # smoothed so small libraries still rank sensibly
                 score += idf * f * (k1 + 1) / (f + k1 * (1 - b + b * e.length / avgdl))
-            if part and e.part and e.part != part:
-                score *= 0.5  # prefer material for the same speaking part
             if score >= min_score:
                 scored.append((score, e))
     scored.sort(key=lambda x: -x[0])

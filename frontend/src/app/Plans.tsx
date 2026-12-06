@@ -9,7 +9,7 @@ import type { Checkout, QuotaKind } from "../lib/types";
 import { money } from "../lib/format";
 
 const QUOTA_LABEL: Record<QuotaKind, Key> = {
-  text_evaluation: "plans.f.text", voice_evaluation: "plans.f.voice", story_adapt: "plans.f.adapt",
+  text_evaluation: "plans.f.text", voice_evaluation: "plans.f.voice", story_adapt: "plans.f.adapt", sample_answer: "plans.f.samples",
   vocab_generate: "plans.f.vocab", dictionary_ai: "plans.f.dict",
 };
 
@@ -64,6 +64,7 @@ export default function Plans() {
   return (
     <>
       <PageHeader title={t("plans.title")} sub={t("plans.sub")} />
+      {d.open_beta && <div className="alert alert-info" role="status" style={{ marginBottom: 20 }}>{t("plans.beta")}</div>}
       {returned && (
         <div className={`alert ${returned === "success" ? "alert-success" : returned === "cancelled" ? "alert-info" : "alert-error"}`} role="status" style={{ marginBottom: 20 }}>
           <div className="alert-body">

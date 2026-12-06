@@ -6,6 +6,7 @@ from sqlalchemy.pool import StaticPool
 
 from app.ai.provider import AIError, get_provider
 from app.ai.schemas import (
+    KeyPhrase, MemorableSampleOutput, BandCheckOutput, CriterionHow, ModelAnswerOutput,
     CriterionFeedback, Correction, DictionaryEnrichment, EvaluationOutput, GeneratedVocabItem, GrammarIssueOut, TermLevel, TermLevelsOutput,
     MockTestOutput, PartComment, PronunciationIssue, StoryAdaptationOutput, VocabularyGenerationOutput, VocabularyUpgrade, VoiceEvaluationOutput,
 )
@@ -24,6 +25,7 @@ class FakeProvider:
         self.fail: AIError | None = None
         self.bands = (6.5, 6.0, 5.5)
         self.calls: list[dict] = []
+        self.checked = [7.0]  # bands the examiner pass returns, in order (last one repeats)
 
     async def generate(self, *, system, prompt, schema, temperature=0.3, audio=None, audio_parts=None,
                        timeout_seconds=None):
@@ -64,6 +66,18 @@ class FakeProvider:
         if schema is StoryAdaptationOutput:
             return StoryAdaptationOutput(adapted_answer="Adapted.", details_used=["café"], details_not_fitting=[],
                                          missing_information_questions=["When was it?"], tips=[])
+        if schema is BandCheckOutput:
+            b = self.checked.pop(0) if len(self.checked) > 1 else self.checked[0]
+            return BandCheckOutput(fluency_coherence=b, lexical_resource=b, grammar=b, note="n")
+        if schema is ModelAnswerOutput:
+            return ModelAnswerOutput(model_answer=f"Sample {len(self.calls)}.",
+                                     criteria=[CriterionHow(criterion="grammar", how="h")])
+        if schema is MemorableSampleOutput:
+            import re as _re
+            cues = _re.findall(r"^- (Describe .+)$", prompt.split("choose also_fits from:")[-1], _re.M)
+            return MemorableSampleOutput(answer="I **kept my composure** [[like a statue]].", memory_hook="The printer jam.",
+                                         key_phrases=[KeyPhrase(phrase="kept my composure", meaning="stayed calm")],
+                                         also_fits=cues[:2] + ["Describe an invented cue card"], gaps=[])
         if schema is VocabularyGenerationOutput:
             return VocabularyGenerationOutput(items=[
                 GeneratedVocabItem(term=f"term {i}", type="collocation", level="B1", meaning="m", example="e",

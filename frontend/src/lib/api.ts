@@ -1,4 +1,5 @@
 import type {
+  MemorableLevel, MemorableResult,
   DrillItem,  MockAllowance, MockDetail, MockSummary,
   CefrLevel, CuratedWord, Deck, Suggestion, Highlight, HighlightedAnswer, PublicReview, ReviewsOut, ImportResult, RagHit, StudioContent, StudioDoc, StudioOverview, StudioQuestion,
   AdaptResult, AnswerOut, Billing, Checkout, Club, ClubDetail, ClubPost, Cluster, ContentDetail, ContentSummary, Dashboard,
@@ -101,6 +102,8 @@ export const api = {
   submitAnswer: (b: { question_id: number; text: string; session_id?: number | null; group_id?: number | null; story_id?: number | null; feedback_language: string; retry_of?: number | null }) =>
     post<AnswerOut>("/practice/answers", b),
   answer: (id: number) => get<AnswerOut>(`/answers/${id}`),
+  modelAnswer: (id: number, band: number, feedback_language: string) =>
+    post<AnswerOut>(`/answers/${id}/model-answer`, { band, feedback_language }),
   saveHighlights: (id: number, highlights: Highlight[]) => put<Highlight[]>(`/answers/${id}/highlights`, { highlights }),
   highlights: () => get<HighlightedAnswer[]>("/practice/highlights"),
   reviews: (limit = 9) => get<ReviewsOut>("/reviews", { limit }),
@@ -128,6 +131,8 @@ export const api = {
   createStory: (b: { title: string; body: string; topic_ids: number[] }) => post<Story>("/stories", b),
   updateStory: (id: number, b: { title: string; body: string; topic_ids: number[] }) => put<Story>(`/stories/${id}`, b),
   deleteStory: (id: number) => del(`/stories/${id}`),
+  memorable: (b: { question_id: number; story_id?: number | null; answer_id?: number | null; level: MemorableLevel; band?: number; feedback_language: string }) =>
+    post<MemorableResult>("/stories/memorable", b),
   adaptStory: (id: number, question_id: number, feedback_language: string) =>
     post<AdaptResult>(`/stories/${id}/adapt`, { question_id, feedback_language }),
   // vocabulary

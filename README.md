@@ -65,18 +65,16 @@ cd ..\backend; .\.venv\Scripts\python -m uvicorn app.main:app --port 8010
 
 FastAPI serves the built frontend from `frontend/dist` on the same origin. For production set `ENVIRONMENT=production`, a strong `JWT_SECRET`, `COOKIE_SECURE=true`, and serve over HTTPS.
 
-## Deploy (Render)
+## Deploy (Render, free beta)
 
-The repo ships a `Dockerfile` (builds the frontend, then serves everything from FastAPI) and a `render.yaml` Blueprint.
+The repo ships a `Dockerfile` (builds the frontend, then serves everything from FastAPI) and a `render.yaml` Blueprint set up for Render's free plan.
 
 1. Push the repo to GitHub.
-2. On render.com: **New → Blueprint**, pick the repo. It creates the `smoothie` web service (Starter plan, Frankfurt), a Postgres database and a 1 GB disk for voice notes. Paste your `GEMINI_API_KEY` when asked; `JWT_SECRET` is generated for you.
-3. Migrations run before every deploy (`alembic upgrade head`). After the first deploy, open the service's **Shell** once and run:
-   ```
-   python -m app.seed.seed
-   python -m app.admin make-admin you@example.com   # after you register on the live site
-   ```
-4. Add your domain under **Settings → Custom Domains**; HTTPS is automatic.
+2. On render.com: **New → Blueprint**, pick the repo and branch. It creates the `smoothie` web service and a free Postgres, both in Frankfurt. When asked, paste your `GEMINI_API_KEY` and put your own email in `ADMIN_EMAILS`. `JWT_SECRET` is generated for you.
+3. Every start runs `alembic upgrade head` and the seed (questions, library, sample answers), so there is nothing to run by hand.
+4. Register on the live site with the `ADMIN_EMAILS` address straight away: that account gets the Studio.
+
+Free-plan limits: the service sleeps after ~15 minutes idle (first visit then takes about a minute), club voice notes are lost on restart (no disk), and the free Postgres is deleted after 30 days. `OPEN_BETA=true` unlocks every feature for everyone; set it to `false` to bring back Free/Premium limits.
 
 ### Payments (Zarinpal)
 

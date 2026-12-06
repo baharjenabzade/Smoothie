@@ -12,6 +12,7 @@ export interface User {
   discoverable: boolean;
   show_band: boolean;
   is_admin: boolean;
+  open_beta?: boolean;
 }
 
 export interface Topic {
@@ -68,10 +69,21 @@ export interface Feedback {
   corrections: Correction[];
   vocabulary_upgrades: VocabUpgrade[];
   model_answer: string;
+  model_band?: number;
+  model_check?: BandCheck;
+  model_criteria?: { criterion: "fluency_coherence" | "lexical_resource" | "grammar"; how: string }[];
   follow_up_questions: string[];
   limitations: string;
   compare?: AnswerCompare;
   auto_cards?: number;
+}
+
+export interface BandCheck {
+  overall: number | null;
+  fluency_coherence?: number;
+  lexical_resource?: number;
+  grammar?: number;
+  note: string;
 }
 
 export type CompareKey = "overall" | "fluency_coherence" | "lexical_resource" | "grammar" | "pronunciation";
@@ -262,10 +274,10 @@ export interface ContentDetail extends ContentSummary {
   body: ContentSection[]; expressions: { phrase: string; meaning: string }[]; cue_question: QuestionOut | null;
 }
 
-export type QuotaKind = "text_evaluation" | "voice_evaluation" | "story_adapt" | "vocab_generate" | "dictionary_ai";
+export type QuotaKind = "text_evaluation" | "voice_evaluation" | "story_adapt" | "sample_answer" | "vocab_generate" | "dictionary_ai";
 export interface Billing {
   plan: "free" | "premium"; premium_until: string | null; limits: Record<QuotaKind, number> | null;
-  usage: Record<QuotaKind, number>; prices: { currency: string; monthly: number; yearly: number }; payments_connected: boolean; mock_tests_per_week?: number | null;
+  usage: Record<QuotaKind, number>; prices: { currency: string; monthly: number; yearly: number }; payments_connected: boolean; mock_tests_per_week?: number | null; open_beta?: boolean;
 }
 export interface PublicPlans { currency: string; monthly: number; yearly: number; free_limits: Record<QuotaKind, number>; payments_connected: boolean }
 export interface Checkout { interval: string; currency: string; price: number; discount_percent: number; total: number; payments_connected: boolean; provider?: string | null; status: string }
@@ -352,3 +364,16 @@ export interface MockDetail extends MockSummary {
 export interface MockAllowance { premium: boolean; limit: number | null; remaining: number | null; next_at: string | null }
 
 export interface DrillItem { id: number; category: string; original: string; correction: string; explanation: string }
+
+export type MemorableLevel = "realistic" | "vivid" | "wild";
+export interface MemorableResult {
+  answer: string;
+  memory_hook: string;
+  key_phrases: { phrase: string; meaning: string }[];
+  also_fits: string[];
+  gaps: string[];
+  references: string[];
+  invented: boolean;
+  band: number;
+  check: BandCheck;
+}

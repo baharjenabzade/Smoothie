@@ -143,3 +143,33 @@ class MockTestOutput(BaseModel):
     vocabulary_upgrades: list[VocabularyUpgrade]
     pronunciation_issues: list[PronunciationIssue]
     limitations: str
+
+
+class KeyPhrase(BaseModel):
+    phrase: str
+    meaning: str
+
+
+class MemorableSampleOutput(BaseModel):
+    answer: str
+    memory_hook: str
+    key_phrases: list[KeyPhrase]
+    also_fits: list[str]
+    gaps: list[str]
+
+
+class CriterionHow(BaseModel):
+    criterion: Literal["fluency_coherence", "lexical_resource", "grammar"]
+    how: str
+
+
+class ModelAnswerOutput(BaseModel):
+    model_answer: str
+    criteria: list[CriterionHow]
+
+
+class BandCheckOutput(BaseModel):
+    fluency_coherence: float
+    lexical_resource: float
+    grammar: float
+    note: str

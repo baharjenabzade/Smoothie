@@ -1,7 +1,7 @@
 from datetime import date, datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, computed_field, field_validator
 
 Lang = Literal["en", "fa"]
 VocabTypeIn = Literal["word", "collocation", "idiom", "phrasal_verb", "expression"]
@@ -54,6 +54,12 @@ class UserOut(ORM):
     discoverable: bool = False
     show_band: bool = False
     is_admin: bool = False
+
+    @computed_field
+    @property
+    def open_beta(self) -> bool:
+        from app.core.config import get_settings
+        return get_settings().open_beta
 
 
 class AccountUpdate(BaseModel):
@@ -176,6 +182,11 @@ class HighlightIn(BaseModel):
     kind: HighlightKind
 
 
+class ModelAnswerIn(BaseModel):
+    band: float = Field(ge=5.0, le=9.0, multiple_of=0.5)
+    feedback_language: Lang = "en"
+
+
 class HighlightsIn(BaseModel):
     highlights: list[HighlightIn] = Field(max_length=120)
 
@@ -264,6 +275,32 @@ class AdaptOut(BaseModel):
     details_not_fitting: list[str]
     missing_information_questions: list[str]
     tips: list[str]
+
+
+class MemorableIn(BaseModel):
+    question_id: int
+    story_id: int | None = None
+    answer_id: int | None = None
+    level: Literal["realistic", "vivid", "wild"] = "vivid"
+    band: float | None = Field(default=None, ge=5.0, le=9.0, multiple_of=0.5)
+    feedback_language: Lang = "en"
+
+
+class KeyPhraseOut(BaseModel):
+    phrase: str
+    meaning: str
+
+
+class MemorableOut(BaseModel):
+    answer: str
+    memory_hook: str
+    key_phrases: list[KeyPhraseOut]
+    also_fits: list[str]
+    gaps: list[str]
+    references: list[str] = []
+    invented: bool = False
+    band: float
+    check: dict = {}
 
 
 # ---- vocabulary -------------------------------------------------------------
