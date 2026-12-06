@@ -174,5 +174,8 @@ def redeem(db: Session, user: User, percent: int) -> DiscountCode:
     db.add(code)
     db.flush()
     db.add(PointsEvent(user_id=user.id, kind="redeem", ref=f"redeem:{code.code}", points=-reward["points"]))
+    from app.services.notifications import notify
+    notify(db, user.id, "discount", data={"code": code.code, "percent": percent,
+                                          "expires_at": code.expires_at.isoformat()}, link="/app/plans")
     db.commit()
     return code

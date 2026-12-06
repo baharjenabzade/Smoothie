@@ -11,7 +11,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.ai.provider import AIError
-from app.api.routes import account, auth, community, content, dictionary, groups, listen, mock, practice, reviews, rewards, stories, studio, vocabulary
+from app.api.routes import account, auth, community, content, dictionary, groups, listen, mock, practice, reviews, rewards, stories, studio, vocabulary, notifications
 from app.core.config import get_settings
 from app.services import dictionary as dictionary_service
 
@@ -97,7 +97,8 @@ async def validation_error(_: Request, exc: RequestValidationError):
 
 api = APIRouter(prefix="/api")
 for r in (auth.router, account.router, content.router, practice.router, groups.router, stories.router, vocabulary.router,
-          dictionary.router, listen.router, rewards.router, community.router, studio.router, reviews.router, mock.router):
+          dictionary.router, listen.router, rewards.router, community.router, studio.router, reviews.router, mock.router,
+          notifications.router):
     api.include_router(r)
 
 
@@ -110,8 +111,17 @@ app.include_router(api)
 
 # Serve the built frontend (npm run build) from the same origin in production.
 DIST = Path(__file__).resolve().parents[2] / "frontend" / "dist"
+class HashedAssets(StaticFiles):
+    """Vite puts a content hash in every asset name, so browsers may keep them for a year."""
+    async def get_response(self, path, scope):
+        r = await super().get_response(path, scope)
+        if r.status_code == 200:
+            r.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+        return r
+
+
 if DIST.exists():
-    app.mount("/assets", StaticFiles(directory=DIST / "assets"), name="assets")
+    app.mount("/assets", HashedAssets(directory=DIST / "assets"), name="assets")
 
     @app.get("/{path:path}", include_in_schema=False)
     def spa(path: str):

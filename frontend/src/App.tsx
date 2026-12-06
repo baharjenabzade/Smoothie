@@ -28,6 +28,7 @@ const Account = lazy(() => import("./app/Account"));
 const ListenItem = lazy(() => import("./app/Listen"));
 const Plans = lazy(() => import("./app/Plans"));
 const Missions = lazy(() => import("./app/Missions"));
+const Notifications = lazy(() => import("./app/Notifications"));
 const Clubs = lazy(() => import("./app/Clubs"));
 const ClubDetail = lazy(() => import("./app/ClubDetail"));
 const Room = lazy(() => import("./app/Room"));
@@ -79,6 +80,7 @@ export function App() {
                   <Route path="listen/:slug" element={<Suspense fallback={<PageSkeleton />}><ListenItem /></Suspense>} />
                   <Route path="plans" element={<Suspense fallback={<PageSkeleton />}><Plans /></Suspense>} />
                   <Route path="missions" element={<Suspense fallback={<PageSkeleton />}><Missions /></Suspense>} />
+                  <Route path="notifications" element={<Suspense fallback={<PageSkeleton />}><Notifications /></Suspense>} />
                   <Route path="clubs" element={<Suspense fallback={<PageSkeleton />}><Clubs /></Suspense>} />
                   <Route path="clubs/:id" element={<Suspense fallback={<PageSkeleton />}><ClubDetail /></Suspense>} />
                   <Route path="sessions/:id" element={<Suspense fallback={<PageSkeleton />}><Room /></Suspense>} />

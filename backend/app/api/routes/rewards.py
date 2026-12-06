@@ -15,6 +15,7 @@ from app.models import DiscountCode, Payment, User
 from app.services import missions as ms
 from app.services.payments import PaymentError, get_gateway
 from app.services.plans import ensure_referral_code, is_premium, limits, plan_summary
+from app.services.notifications import notify
 
 router = APIRouter(tags=["rewards"])
 
@@ -125,6 +126,9 @@ async def zarinpal_callback(Authority: str = Query("", max_length=64), Status: s
     p.status, p.ref_id, p.card_pan, p.paid_at = "paid", v.ref_id, v.card_pan, datetime.now(timezone.utc)
     user = db.get(User, p.user_id)
     grant_premium(user, p.interval)
+    notify(db, user.id, "premium", data={"interval": p.interval,
+                                         "until": user.premium_until.isoformat() if user.premium_until else None},
+           link="/app/plans")
     if p.discount_code_id:
         c = db.get(DiscountCode, p.discount_code_id)
         if c and c.used_at is None:

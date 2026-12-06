@@ -50,6 +50,9 @@ def register(data: RegisterIn, response: Response, db: Session = Depends(get_db)
     db.add(user)
     db.flush()
     ensure_referral_code(db, user)
+    if user.referred_by_id:
+        from app.services.notifications import notify
+        notify(db, user.referred_by_id, "referral_joined", actor_id=user.id, data={"name": data.name.split(" ")[0]}, link="/app/missions")
     db.commit()
     db.refresh(user)
     _set_session_cookie(response, user)

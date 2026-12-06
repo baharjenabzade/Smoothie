@@ -4,7 +4,7 @@ import uuid
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
@@ -458,3 +458,28 @@ def delete_doc(did: int, _: User = A, db: Session = Depends(get_db)):
 def search_docs(q: str = Query(min_length=2, max_length=300), part: int | None = None, _: User = A, db: Session = Depends(get_db)):
     """Preview what the AI would receive for a question."""
     return knowledge.search(db, q, k=5, part=part, min_score=0.5)
+
+
+# ---------------------------------------------------------------- news (notifications to everyone)
+class NewsIn(BaseModel):
+    title: str = Field(min_length=1, max_length=200)
+    body: str = Field(default="", max_length=2000)
+    link: str = Field(default="", max_length=300)
+
+    @field_validator("link")
+    @classmethod
+    def safe_link(cls, v: str) -> str:
+        v = v.strip()
+        # browsers treat a backslash as "/", so "/\x.com" would leave the site just like "//x.com"
+        if "\\" in v or any(c.isspace() or ord(c) < 32 for c in v) or (
+                v and not (v.startswith("/") and not v.startswith("//")) and not v.startswith("https://")):
+            raise ValueError("Use an in-app path like /app/plans or an https:// address.")
+        return v
+
+
+@router.post("/news")
+def send_news(data: NewsIn, _: User = A, db: Session = Depends(get_db)):
+    from app.services.notifications import broadcast
+    sent = broadcast(db, title=data.title.strip(), body=data.body.strip(), link=data.link)
+    db.commit()
+    return {"sent": sent}
