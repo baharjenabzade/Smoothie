@@ -1,0 +1,13 @@
+# Hugging Face Space (Gradio SDK) versions: the Space also installs gradio[oauth,mcp] and spaces, which cap pydantic,
+# so these differ slightly from backend/requirements.txt. The full test suite passes on exactly this set.
+fastapi==0.165.2
+uvicorn[standard]==0.55.0
+sqlalchemy==2.1.9
+alembic==1.20.1
+pydantic[email]==2.12.5
+pydantic-settings==2.16.4
+pyjwt==2.15.1
+pwdlib[argon2]==0.4.2
+google-genai==3.7.0
+httpx==0.29.0
+python-multipart==0.0.34
