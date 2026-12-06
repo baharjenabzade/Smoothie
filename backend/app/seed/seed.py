@@ -13,6 +13,9 @@ from app.seed.content import PART1, PART2, PART3, TOPICS
 from app.seed.library import CLUBS, CONTENT
 
 
+EXAM_SOURCE = "IELTS exam 2026"
+
+
 def seed(db: Session) -> dict[str, int]:
     topics = {t.slug: t for t in db.scalars(select(Topic))}
     for slug, (en, fa, cluster) in TOPICS.items():
@@ -28,11 +31,12 @@ def seed(db: Session) -> dict[str, int]:
     existing = {(q.part, q.text) for q in db.scalars(select(Question))}
     added = 0
 
-    def add(part: int, text: str, slugs: list[str], cue: list[str] | None = None):
+    def add(part: int, text: str, slugs: list[str], cue: list[str] | None = None, source: str = "Smoothie"):
         nonlocal added
         if (part, text) in existing:
             return
-        db.add(Question(part=part, text=text, cue_points=cue or [], topics=[topics[s] for s in slugs]))
+        existing.add((part, text))
+        db.add(Question(part=part, text=text, cue_points=cue or [], source=source, topics=[topics[s] for s in slugs]))
         added += 1
 
     for text, slugs in PART1:
@@ -41,6 +45,9 @@ def seed(db: Session) -> dict[str, int]:
         add(2, text, slugs, cue)
     for text, slugs in PART3:
         add(3, text, slugs)
+    # questions reported from recent exams (2026), transcribed from the owner's screenshots
+    for q in json.loads((Path(__file__).parent / "exam_bank.json").read_text(encoding="utf8")):
+        add(q["part"], q["text"], q["topics"], q["cue_points"] or None, source=EXAM_SOURCE)
     db.flush()
 
     # graded content (upsert by slug)

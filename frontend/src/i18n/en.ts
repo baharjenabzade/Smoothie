@@ -1346,4 +1346,5 @@ export const en = {
   "studio.news.confirmBody": "Everyone sees it in their notifications. You can't take it back.",
   "studio.news.sent": "Sent to {n} users",
   "notif.copyCode": "Copy code {code}",
+  "practice.browse.more": "Show more ({n} left)",
 };
