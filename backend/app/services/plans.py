@@ -10,10 +10,12 @@ from sqlalchemy.orm import Session
 from app.core.config import get_settings
 from app.models import Answer, PracticeSession, UsageEvent, User
 
-QUOTA_KINDS = ("text_evaluation", "voice_evaluation", "story_adapt", "vocab_generate", "dictionary_ai")
+QUOTA_KINDS = ("text_evaluation", "voice_evaluation", "story_adapt", "sample_answer", "vocab_generate", "dictionary_ai")
 
 
 def is_premium(user: User) -> bool:
+    if get_settings().open_beta:
+        return True
     if user.plan != "premium":
         return False
     if user.premium_until is None:
@@ -32,6 +34,7 @@ def limits() -> dict[str, int]:
         "text_evaluation": s.free_text_evaluations_per_day,
         "voice_evaluation": s.free_voice_evaluations_per_day,
         "story_adapt": s.free_story_adaptations_per_day,
+        "sample_answer": s.free_sample_answers_per_day,
         "vocab_generate": s.free_vocab_generations_per_day,
         "dictionary_ai": s.free_dictionary_ai_per_day,
     }
@@ -71,6 +74,7 @@ def plan_summary(db: Session, user: User) -> dict:
         "mock_tests_per_week": None if premium else s.free_mock_tests_per_week,
         "usage": {k: usage_today(db, user, k) for k in QUOTA_KINDS},
         "prices": {"currency": s.price_currency, "monthly": s.price_monthly, "yearly": s.price_yearly},
+        "open_beta": s.open_beta,
         "payments_connected": s.payments_provider != "none" and bool(s.zarinpal_merchant_id),
     }
 

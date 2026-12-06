@@ -5,7 +5,10 @@ Run: python -m app.seed.seed
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import Club, ContentItem, Question, Topic
+import json
+from pathlib import Path
+
+from app.models import Club, ContentItem, KnowledgeDoc, Question, Topic
 from app.seed.content import PART1, PART2, PART3, TOPICS
 from app.seed.library import CLUBS, CONTENT
 
@@ -57,8 +60,40 @@ def seed(db: Session) -> dict[str, int]:
     for club in CLUBS:
         if club["slug"] not in existing_clubs:
             db.add(Club(is_official=True, **club))
+    samples = seed_samples(db)
     db.commit()
-    return {"topics": len(topics), "questions_added": added, "content": len(CONTENT), "clubs": len(CLUBS)}
+    return {"topics": len(topics), "questions_added": added, "content": len(CONTENT), "clubs": len(CLUBS),
+            "samples": samples}
+
+
+SAMPLES_SOURCE = "Smoothie sample answers"
+
+
+def seed_samples(db: Session) -> int:
+    """Part 2 sample answers for the reference library (RAG). Upserted by title; several cue cards can share one story."""
+    from app.services import knowledge
+
+    items = json.loads((Path(__file__).parent / "speaking_samples.json").read_text(encoding="utf8"))
+    existing = {d.title: d for d in db.scalars(select(KnowledgeDoc).where(KnowledgeDoc.source == SAMPLES_SOURCE))}
+    for it in items:
+        title = it["cues"][0][:200]
+        parts = []
+        if len(it["cues"]) > 1:
+            parts.append("The same story answers these cue cards:\n" + "\n".join(f"- {c}" for c in it["cues"]))
+        if it["answer"]:
+            parts.append(it["answer"])
+        if it["vocabulary"]:
+            parts.append("Useful vocabulary:\n" + "\n".join(f"- {v}" for v in it["vocabulary"]))
+        text = "\n\n".join(parts)
+        d = existing.get(title)
+        if d and d.text == text:
+            continue
+        d = d or KnowledgeDoc(title=title, source=SAMPLES_SOURCE, kind="sample_answer", part=2)
+        d.text = text
+        db.add(d)
+        db.flush()
+        knowledge.rechunk(db, d)
+    return len(items)
 
 
 if __name__ == "__main__":

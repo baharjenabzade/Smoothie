@@ -22,6 +22,13 @@ def _set_session_cookie(response: Response, user: User) -> None:
     )
 
 
+def _grant_admin(user: User) -> None:
+    """Accounts listed in ADMIN_EMAILS become admins. No email verification exists, so register these first."""
+    admins = {e.strip().lower() for e in get_settings().admin_emails.split(",") if e.strip()}
+    if user.email in admins:
+        user.is_admin = True
+
+
 def _rate_limit(request: Request) -> None:
     limiter.check(f"auth:{client_ip(request)}", get_settings().auth_rate_per_minute, 60)
 
@@ -39,6 +46,7 @@ def register(data: RegisterIn, response: Response, db: Session = Depends(get_db)
         inviter = db.scalar(select(User).where(User.referral_code == data.ref.strip().upper()))
         if inviter:
             user.referred_by_id = inviter.id
+    _grant_admin(user)
     db.add(user)
     db.flush()
     ensure_referral_code(db, user)
@@ -56,6 +64,9 @@ def login(data: LoginIn, response: Response, db: Session = Depends(get_db)):
     if not user or not verify_password(data.password, user.password_hash):
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, detail={
             "code": "invalid_credentials", "message": "Email or password is incorrect."})
+    if not user.is_admin:
+        _grant_admin(user)
+        db.commit()
     _set_session_cookie(response, user)
     return user
 

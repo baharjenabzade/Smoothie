@@ -1374,3 +1374,49 @@ a.srow:hover .srow-title { color: var(--link); text-decoration: underline; text-
 .sh-q { display: flex; gap: var(--s-3); align-items: baseline; }
 .sh-q p { margin: 0; font-family: var(--font-display); font-size: var(--fs-lg); }
 .pay-note { font-size: var(--fs-xs); text-align: center; margin: 0; }
+
+/* Make it memorable: a Part 2 sample told as one story */
+.mem-open { justify-self: start; margin-top: var(--s-3); }
+.mem { display: grid; gap: var(--s-3); padding: var(--s-5); margin-top: var(--s-3); border-radius: var(--r-lg); background: var(--surface-2); border: 1px solid var(--line); }
+.mem-top h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; font-size: var(--fs-md); }
+.mem-top h3 svg { width: 18px; height: 18px; color: var(--coral); }
+.mem-form { display: flex; flex-wrap: wrap; align-items: end; gap: var(--s-3); }
+.mem-story { display: grid; gap: 4px; }
+.mem-story .select { width: auto; max-width: 100%; }
+.mem-levelhint { font-size: var(--fs-xs); margin: 0; }
+.mem-out { display: grid; gap: var(--s-3); }
+.mem-hook { margin: 0; padding: var(--s-3) var(--s-4); border-radius: var(--r-md); background: var(--surface); border-inline-start: 3px solid var(--coral); font-size: var(--fs-sm); }
+.mem-hook > span:first-child { font-weight: 650; color: var(--ink-2); }
+.mem-answer { margin: 0; font-size: var(--fs-md); line-height: 1.75; max-width: 72ch; white-space: pre-line; }
+.mem-answer strong { font-weight: 650; background-image: var(--blend); background-size: 100% 2px; background-position: 0 100%; background-repeat: no-repeat; }
+.mem-phrases { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: var(--s-2); margin: 0; }
+.mem-phrases > div { padding: var(--s-2) var(--s-3); border-radius: var(--r-md); background: var(--surface); }
+.mem-phrases dt { font-weight: 650; font-size: var(--fs-sm); }
+.mem-phrases dd { margin: 2px 0 0; font-size: var(--fs-xs); color: var(--ink-2); }
+.mem-fits ul { margin: 6px 0 0; padding-inline-start: 1.2em; display: grid; gap: 4px; font-size: var(--fs-sm); }
+.mem-gaps { margin: 0; padding-inline-start: 1.2em; font-size: var(--fs-xs); }
+@media (prefers-reduced-motion: no-preference) {
+  .mem { animation: rp-in 260ms cubic-bezier(.23, 1, .32, 1) both; }
+  .mem-out { animation: rp-in 320ms cubic-bezier(.23, 1, .32, 1) both; }
+  .mem-phrases > div { animation: rp-in 300ms cubic-bezier(.23, 1, .32, 1) calc(var(--i) * 40ms + 80ms) both; }
+}
+.mem-note { margin: 0; font-size: var(--fs-xs); }
+
+/* Sample answers at a chosen band */
+.model-band { display: flex; flex-wrap: wrap; align-items: end; gap: var(--s-3); }
+.band-pick { display: grid; gap: 4px; }
+.band-pick .select { width: auto; min-width: 6.5em; }
+.model[aria-busy="true"] .model-hl, .model[aria-busy="true"] p.en { opacity: .5; transition: opacity 200ms var(--ease); }
+.band-check { justify-self: start; font-size: var(--fs-sm); border-radius: var(--r-md); background: var(--surface); padding: 6px 12px; }
+.band-check summary { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-weight: 600; list-style: none; }
+.band-check summary::-webkit-details-marker { display: none; }
+.band-check summary svg { width: 16px; height: 16px; }
+.band-check.is-on summary svg { color: var(--success, #3fb37f); }
+.band-check.is-off summary svg { color: var(--warning, #e0a43a); }
+.band-check ul { margin: 8px 0 4px; padding: 0; list-style: none; display: grid; gap: 6px; }
+.band-check li { display: grid; gap: 2px; }
+.band-check li span:not(.num) { color: var(--ink-2); font-size: var(--fs-xs); }
+.band-check p { margin: 4px 0 0; font-size: var(--fs-xs); }
+.mem-add { background: color-mix(in srgb, var(--peach, #f4b183) 32%, transparent); color: inherit; border-radius: 4px; padding: 0 2px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.mem-toggle { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: var(--fs-xs); }
+.plan-link.is-beta { opacity: .9; }

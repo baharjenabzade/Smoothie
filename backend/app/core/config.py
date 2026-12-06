@@ -56,9 +56,14 @@ class Settings(BaseSettings):
     public_base_url: str = ""
 
     # Free-plan daily quotas (Premium has no daily quota, only the rate limit above)
+    # testing phase: every account gets every feature with no limits. Set OPEN_BETA=false to bring plans back.
+    open_beta: bool = False
+    # comma-separated emails that become admins when they register or log in (for hosts without a shell)
+    admin_emails: str = ""
     free_text_evaluations_per_day: int = 5
     free_voice_evaluations_per_day: int = 1
     free_story_adaptations_per_day: int = 2
+    free_sample_answers_per_day: int = 3
     free_vocab_generations_per_day: int = 2
     free_dictionary_ai_per_day: int = 10
     free_mock_tests_per_week: int = 1

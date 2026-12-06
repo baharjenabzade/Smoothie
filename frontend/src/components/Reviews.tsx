@@ -26,7 +26,7 @@ export function Stars({ value, size = 16 }: { value: number; size?: number }) {
 }
 
 /** Reviews are plain text; people often type **bold** out of habit. Render that as bold instead of showing the stars. */
-function richText(text: string): ReactNode[] {
+export function richText(text: string): ReactNode[] {
   return text.split(/(\*\*[^*]+\*\*)/g).filter(Boolean).map((part, i) =>
     part.startsWith("**") && part.endsWith("**") && part.length > 4 ? <strong key={i}>{part.slice(2, -2)}</strong> : part);
 }

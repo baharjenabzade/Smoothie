@@ -7,12 +7,14 @@ from app.ai.provider import LLMProvider, get_provider
 from app.core.deps import ai_rate_limit, get_current_user
 from app.db import get_db
 from app.models import Answer, PracticeSession, Question, Story, TopicGroup, User
-from app.schemas import AnswerIn, AnswerOut, HighlightedAnswer, HighlightsIn, SessionDetail, SessionPage
+from app.schemas import AnswerIn, AnswerOut, HighlightedAnswer, HighlightsIn, ModelAnswerIn, SessionDetail, SessionPage
 from app.services import insights as insight_svc
 from app.core.config import get_settings
 from app.services.evaluation import find_references, run_evaluation, run_voice_evaluation, save_answer
 from app.services.metrics import speaking_metrics
-from app.services.plans import check_quota
+from app.services.plans import check_quota, record_usage
+from app.services.sample_answers import write_checked
+from app.ai.schemas import ModelAnswerOutput
 
 router = APIRouter(tags=["practice"])
 
@@ -135,6 +137,38 @@ def get_answer(answer_id: int, user: User = Depends(get_current_user), db: Sessi
     a = db.get(Answer, answer_id)
     if not a or a.session.user_id != user.id:
         raise _not_found("Answer")
+    return a
+
+
+@router.post("/answers/{answer_id}/model-answer", response_model=AnswerOut)
+async def model_answer_at_band(answer_id: int, data: ModelAnswerIn, user: User = Depends(ai_rate_limit),
+                               db: Session = Depends(get_db), provider: LLMProvider = Depends(get_provider)):
+    """Rewrite this answer's model answer at the band the learner picks, checked by a separate examiner pass.
+    Highlights on the old model answer no longer line up with the new text, so they are cleared."""
+    a = db.get(Answer, answer_id)
+    if not a or a.session.user_id != user.id:
+        raise _not_found("Answer")
+    check_quota(db, user, "sample_answer")
+    q = a.question
+    part, qtext, cue, learner = q.part, q.text, list(q.cue_points or []), a.text
+    refs = find_references(db, q)
+    db.commit()
+
+    async def write(note: str):
+        return await provider.generate(
+            system=prompts.MODEL_ANSWER_SYSTEM, schema=ModelAnswerOutput, temperature=0.5,
+            prompt=prompts.model_answer_prompt(part=part, question=qtext, cue_points=cue, band=data.band,
+                                               feedback_language=data.feedback_language, learner_answer=learner,
+                                               references=refs, retry_note=note))
+
+    out, check = await write_checked(provider, data.band, write, part=part, question=qtext,
+                                     text_of=lambda o: o.model_answer)
+    record_usage(db, user, "sample_answer")
+    a.feedback = {**a.feedback, "model_answer": out.model_answer, "model_band": data.band,
+                  "model_criteria": [c.model_dump() for c in out.criteria], "model_check": check}
+    a.highlights = []
+    db.commit()
+    db.refresh(a)
     return a
 
 

@@ -10,17 +10,35 @@ import { CriteriaBoard } from "./CriteriaBoard";
 import { AutoCardsNote, CompareCard, SpeakingStats } from "./AnswerProgress";
 import { ModelHighlighter } from "./Highlighter";
 import { ShadowWithProgress } from "./Shadowing";
+import { MemorableSample } from "./MemorableSample";
+import { BandSelect, CheckBadge, snapBand } from "./SampleBand";
 
 export function AnswerResult({ answer, actions, showAnswer = false, headingLevel = 2 }: {
   answer: AnswerOut; actions?: React.ReactNode; showAnswer?: boolean; headingLevel?: 2 | 3;
 }) {
-  const { t, fmt, topicName } = useI18n();
+  const { t, fmt, topicName, lang, errorText } = useI18n();
   const toast = useToast();
   const f = answer.feedback;
   const voice = answer.input_mode === "voice";
   const H = (headingLevel === 2 ? "h2" : "h3") as "h2";
   const [saved, setSaved] = useState<Record<number, "saving" | "saved">>({});
   const [shadowing, setShadowing] = useState(false);
+  const [model, setModel] = useState({ text: f.model_answer, band: f.model_band ?? answer.target_band, check: f.model_check,
+    criteria: f.model_criteria, highlights: answer.highlights ?? [] });
+  const [pick, setPick] = useState(snapBand(model.band));
+  const [rewriting, setRewriting] = useState(false);
+
+  async function rewrite() {
+    if (model.highlights.length && !window.confirm(t("sample.clearHl"))) return;
+    setRewriting(true);
+    try {
+      const a = await api.modelAnswer(answer.id, pick, lang);
+      setModel({ text: a.feedback.model_answer, band: a.feedback.model_band ?? pick, check: a.feedback.model_check,
+        criteria: a.feedback.model_criteria, highlights: [] });
+      setShadowing(false);
+    } catch (e) { toast(errorText(e)); }
+    finally { setRewriting(false); }
+  }
 
   async function saveUpgrade(i: number) {
     const u = f.vocabulary_upgrades[i];
@@ -130,20 +148,29 @@ export function AnswerResult({ answer, actions, showAnswer = false, headingLevel
         </section>
       )}
 
-      {f.model_answer && (
-        <section className="model">
-          <H className="h-sec" style={{ margin: 0 }}>{t("result.model", { band: fmt.band(answer.target_band) })}</H>
+      {model.text && (
+        <section className="model" aria-busy={rewriting}>
+          <H className="h-sec" style={{ margin: 0 }}>{t("result.model", { band: fmt.band(model.band) })}</H>
           <p className="subtle">{t("result.modelNote")}</p>
-          <ModelHighlighter answerId={answer.id} text={f.model_answer} initial={answer.highlights ?? []} />
+          <div className="model-band">
+            <BandSelect id={`mb-${answer.id}`} value={pick} onChange={setPick} />
+            <button type="button" className="btn btn-secondary btn-sm" onClick={rewrite} disabled={rewriting}>
+              {rewriting ? t("sample.rewriting") : t("sample.rewrite")}
+            </button>
+          </div>
+          <CheckBadge check={model.check} target={model.band} criteria={model.criteria} />
+          <ModelHighlighter key={model.text} answerId={answer.id} text={model.text} initial={model.highlights} />
           <div className="model-foot">
             <button type="button" className="btn btn-secondary btn-sm" aria-expanded={shadowing} onClick={() => setShadowing((v) => !v)}>
               <AudioLines />{shadowing ? t("shadow.close") : t("shadow.open")}
             </button>
             <Link className="model-all" to="/app/highlights">{t("hl.viewAll")}<ArrowRight className="flip" aria-hidden="true" /></Link>
           </div>
-          {shadowing && <ShadowWithProgress text={f.model_answer} />}
+          {shadowing && <ShadowWithProgress text={model.text} />}
         </section>
       )}
+
+      {answer.question.part === 2 && <MemorableSample questionId={answer.question.id} answerId={answer.id} />}
 
       {f.follow_up_questions.length > 0 && (
         <section>
