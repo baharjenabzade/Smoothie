@@ -1,17 +1,33 @@
+import re
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.ai import prompts
 from app.ai.provider import LLMProvider, get_provider
-from app.ai.schemas import StoryAdaptationOutput
+from app.ai.schemas import MemorableSampleOutput, StoryAdaptationOutput
 from app.core.deps import ai_rate_limit, get_current_user
 from app.db import get_db
 from app.models import Answer, PracticeSession, Question, Story, Topic, User
+from app.services import knowledge
+from app.services.bands import round_half
 from app.services.plans import check_quota, record_usage
-from app.schemas import AdaptIn, AdaptOut, QuestionOut, StoryDetail, StoryIn, StoryOut, TopicOut
+from app.services.sample_answers import write_checked
+from app.schemas import AdaptIn, AdaptOut, MemorableIn, MemorableOut, QuestionOut, StoryDetail, StoryIn, StoryOut, TopicOut
 
 router = APIRouter(prefix="/stories", tags=["stories"])
+
+
+def bold_phrases(text: str, phrases: list[str]) -> str:
+    """The model doesn't always bold every key phrase; wrap the first plain occurrence of each one."""
+    for p in phrases:
+        if not p.strip() or f"**{p.lower()}**" in text.lower():
+            continue
+        m = re.search(rf"(?<![\w*]){re.escape(p)}(?![\w*])", text, re.I)
+        if m:
+            text = f"{text[:m.start()]}**{m.group(0)}**{text[m.end():]}"
+    return text
 
 
 def _matching(db: Session, story: Story) -> list[Question]:
@@ -105,3 +121,53 @@ async def adapt_story(story_id: int, data: AdaptIn, user: User = Depends(ai_rate
     record_usage(db, user, "story_adapt")
     db.commit()
     return out.model_dump()
+
+
+@router.post("/memorable", response_model=MemorableOut)
+async def memorable_sample(data: MemorableIn, user: User = Depends(ai_rate_limit),
+                           db: Session = Depends(get_db), provider: LLMProvider = Depends(get_provider)):
+    """A Part 2 sample answer built as one memorable story, from the learner's own story or answer when given."""
+    q = db.get(Question, data.question_id)
+    if not q or q.part != 2:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail={"code": "not_found", "message": "Cue card not found."})
+    facts = []
+    if data.story_id:
+        s = _owned(db, user, data.story_id)
+        facts.append(f"{s.title}\n{s.body}")
+    if data.answer_id:
+        a = db.get(Answer, data.answer_id)
+        if not a or a.session.user_id != user.id:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, detail={"code": "not_found", "message": "Answer not found."})
+        facts.append(a.text)
+    check_quota(db, user, "sample_answer")
+    # the course's own sample answers come first, so the style and vocabulary lists follow them
+    found = knowledge.search(db, q.text + " " + " ".join(q.cue_points or []), k=6, part=2)
+    refs = sorted(found, key=lambda r: r["kind"] != "sample_answer")[:2]
+    others = [x for x in db.scalars(select(Question.text).where(Question.part == 2, Question.is_active.is_(True),
+                                                                 Question.id != q.id).order_by(Question.id))][:60]
+    cue_text, cue_points = q.text, q.cue_points or []
+    target = data.band or min(9.0, max(5.0, round_half(user.target_band)))
+    db.commit()
+
+    async def write(note: str):
+        return await provider.generate(
+            system=prompts.MEMORABLE_SYSTEM, schema=MemorableSampleOutput,
+            temperature=0.8 if data.level == "wild" else 0.6,
+            prompt=prompts.memorable_prompt(cue_card=cue_text, cue_points=cue_points, target_band=target,
+                                            feedback_language=data.feedback_language, level=data.level,
+                                            facts="\n\n".join(facts), other_cues=others, references=refs,
+                                            retry_note=note))
+
+    out, check = await write_checked(provider, target, write, part=2, question=cue_text, text_of=lambda o: o.answer)
+    record_usage(db, user, "sample_answer")
+    db.commit()
+    result = out.model_dump()
+    result["answer"] = bold_phrases(out.answer, [k.phrase for k in out.key_phrases])
+    allowed = set(others)
+    result["also_fits"] = [c for c in out.also_fits if c in allowed][:3]  # only real cue cards from the bank
+    result["references"] = [r["title"] for r in refs]
+    result["invented"] = not facts
+    result["band"], result["check"] = target, check
+    if not facts:  # nothing to compare against, so nothing counts as "added"
+        result["answer"] = result["answer"].replace("[[", "").replace("]]", "")
+    return result

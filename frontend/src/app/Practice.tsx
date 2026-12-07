@@ -1,7 +1,11 @@
-import { Eraser, Keyboard, Mic, SkipForward, Square, Volume2, Timer as TimerIcon, X } from "lucide-react";
+import { Eraser, Keyboard, Mic, Repeat2, SkipForward, Square, Volume2, Timer as TimerIcon, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { AnswerResult } from "../components/AnswerResult";
+import { RetryBrief } from "../components/AnswerProgress";
+import { IdeaPrompts } from "../components/IdeaPrompts";
+import { MemorableSample } from "../components/MemorableSample";
+import type { PauseStats } from "../lib/recorder";
 import { VoiceRecorder } from "../components/VoiceRecorder";
 import { speak, stopSpeaking, ttsSupported } from "../lib/speech";
 import { ConfirmDialog, ErrorState, PageHeader, PartTag, Skeleton } from "../components/ui";
@@ -73,6 +77,9 @@ export default function Practice() {
   const [tooShort, setTooShort] = useState(false);
   const [result, setResult] = useState<AnswerOut | null>(null);
   const [sessionId, setSessionId] = useState<number | null>(null);
+  // "answer again": the earlier attempt this answer will be compared with
+  const [retryOf, setRetryOf] = useState<AnswerOut | null>(null);
+  const answerRef = useRef<HTMLDivElement>(null);
   const [confirmClear, setConfirmClear] = useState(false);
   const [search, setSearch] = useState("");
   const dSearch = useDebounced(search, 250);
@@ -85,6 +92,19 @@ export default function Practice() {
 
   const filters = useMemo(() => ({ part, topic: topic || undefined, group: group ?? undefined }), [part, topic, group]);
   const browse = useQuery((s) => api.questions({ ...filters, q: dSearch || undefined, limit: 200 }, s), [filters, dSearch]);
+  // later pages of the list, appended by "Show more"; cleared whenever the filters change
+  const [more, setMore] = useState<{ id: number; text: string }[]>([]);
+  const [moreBusy, setMoreBusy] = useState(false);
+  useEffect(() => { setMore([]); }, [filters, dSearch]);
+  const shown = browse.data ? [...browse.data.items, ...more] : [];
+  async function showMore() {
+    setMoreBusy(true);
+    try {
+      const r = await api.questions({ ...filters, q: dSearch || undefined, limit: 200, offset: shown.length });
+      setMore((m) => [...m, ...r.items]);
+    } catch { /* the button stays, so the learner can try again */ }
+    finally { setMoreBusy(false); }
+  }
 
   const setParam = useCallback((patch: Record<string, string | null>) => {
     setParams((p) => {
@@ -122,7 +142,7 @@ export default function Practice() {
   useEffect(() => {
     if (!question) return;
     setText(localStorage.getItem(DRAFT(question.id)) ?? "");
-    setResult(null); setSubmitError(null); setTooShort(false);
+    setResult(null); setSubmitError(null); setTooShort(false); setRetryOf(null);
     stopSpeaking(); setSpeaking(false);
   }, [question?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -154,8 +174,9 @@ export default function Practice() {
     try {
       const r = await api.submitAnswer({
         question_id: question.id, text, session_id: sessionId, group_id: group, story_id: storyId, feedback_language: lang,
+        retry_of: retryOf?.id ?? null,
       });
-      setResult(r);
+      setResult(r); setRetryOf(null);
       setSessionId(r.session_id);
       localStorage.removeItem(DRAFT(question.id));
       requestAnimationFrame(() => resultRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
@@ -178,7 +199,17 @@ export default function Practice() {
     speak(script, { rate: 0.92, onEnd: () => setSpeaking(false) });
   }
 
-  async function submitVoice(blob: Blob) {
+  function answerAgain(prev: AnswerOut) {
+    setRetryOf(prev); setResult(null); setSubmitError(null); setTooShort(false);
+    // typed answers start from what was written, so the fixes can be made in place
+    if (mode === "type") setText(prev.text);
+    requestAnimationFrame(() => {
+      answerRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      if (mode === "type") textRef.current?.focus({ preventScroll: true });
+    });
+  }
+
+  async function submitVoice(blob: Blob, seconds: number, pauses: PauseStats) {
     if (!question || busy) return;
     setBusy(true); setSlow(false); setSubmitError(null);
     const slowTimer = setTimeout(() => setSlow(true), 15000);
@@ -188,10 +219,14 @@ export default function Practice() {
     if (sessionId) f.append("session_id", String(sessionId));
     if (group) f.append("group_id", String(group));
     if (storyId) f.append("story_id", String(storyId));
+    if (retryOf) f.append("retry_of", String(retryOf.id));
+    f.append("duration_seconds", seconds.toFixed(1));
+    f.append("pauses", String(pauses.pauses));
+    f.append("long_pauses", String(pauses.longPauses));
     f.append("audio", blob, "answer.wav");
     try {
       const r = await api.submitVoiceAnswer(f);
-      setResult(r);
+      setResult(r); setRetryOf(null);
       setSessionId(r.session_id);
       requestAnimationFrame(() => resultRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
     } catch (e) {
@@ -264,6 +299,8 @@ export default function Practice() {
                   <ul className="en">{question.cue_points.map((c) => <li key={c}>{c}</li>)}</ul>
                   <p className="subtle">{t("practice.cue.prep")}</p>
                   <Timer />
+                  <IdeaPrompts questionId={question.id} />
+                  <MemorableSample key={question.id} questionId={question.id} />
                 </div>
               )}
               {story.data && question.part === 2 && (
@@ -285,7 +322,8 @@ export default function Practice() {
           )}
 
           {question && !qLoading && (
-            <>
+            <div ref={answerRef} className="answer-zone">
+            {retryOf && <RetryBrief prev={retryOf} onCancel={() => setRetryOf(null)} />}
             <div className="mode-switch">
               <span className="label" id="mode-l">{t("practice.answer")}</span>
               <div className="seg" role="group" aria-labelledby="mode-l">
@@ -342,7 +380,7 @@ export default function Practice() {
                   </div>
                 </div>
               )}
-            </>
+            </div>
           )}
 
           <div ref={resultRef}>
@@ -350,7 +388,7 @@ export default function Practice() {
               <AnswerResult answer={result} actions={
                 <>
                   <button type="button" className="btn btn-primary" onClick={loadRandom}>{t("result.nextQuestion")}</button>
-                  <button type="button" className="btn btn-secondary" onClick={() => { setResult(null); setText(""); textRef.current?.focus(); }}>{t("result.tryAgain")}</button>
+                  <button type="button" className="btn btn-secondary" onClick={() => answerAgain(result)}><Repeat2 />{t("retry.answerAgain")}</button>
                 </>
               } />
             )}
@@ -380,12 +418,17 @@ export default function Practice() {
               <p className="subtle">{t("practice.browse.empty")}</p>
             ) : (
               <div className="browse-list">
-                {browse.data?.items.map((b) => (
+                {shown.map((b) => (
                   <button key={b.id} type="button" className="browse-item" aria-current={question?.id === b.id}
                     onClick={() => setParam({ q: String(b.id) })}>
                     <span className="en">{b.text}</span>
                   </button>
                 ))}
+                {browse.data && shown.length < browse.data.total && (
+                  <button type="button" className="btn btn-secondary btn-sm" disabled={moreBusy} onClick={showMore}>
+                    {t("practice.browse.more", { n: browse.data.total - shown.length })}
+                  </button>
+                )}
               </div>
             )}
           </section>

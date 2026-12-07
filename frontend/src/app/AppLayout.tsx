@@ -1,19 +1,23 @@
 import {
-  BookA, BookOpen, Flag, PenTool, History, Layers, LayoutDashboard, LineChart, LogOut, MessagesSquare, MoreHorizontal, Sparkles, UserRound, UsersRound,
+  Bell, BookA, BookOpen, ClipboardCheck, Flag, Home, Star, PenTool, History, Layers, LayoutDashboard, LineChart, LogOut, MessagesSquare, MoreHorizontal, PenLine, Sparkles, Timer, UserRound, UsersRound,
 } from "lucide-react";
-import { useEffect, useState } from "react";
-import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { LookupProvider } from "../components/Dictionary";
 import { LangToggle, Logo, Modal, ThemeToggle } from "../components/ui";
+import { api } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { useI18n, type Key } from "../lib/i18n";
 import "../styles/app.css";
 
-const NAV: { to: string; key: Key; icon: typeof Layers; end?: boolean; mobile?: boolean }[] = [
+const NAV: { to: string; key: Key; icon: typeof Layers; end?: boolean; mobile?: boolean; short?: Key }[] = [
   { to: "/app", key: "nav.dashboard", icon: LayoutDashboard, end: true, mobile: true },
-  { to: "/app/practice", key: "nav.practice", icon: MessagesSquare, mobile: true },
+  { to: "/app/practice", key: "nav.practice", icon: MessagesSquare, mobile: true, short: "nav.practice.short" },
+  { to: "/app/mock", key: "nav.mock", icon: ClipboardCheck },
   { to: "/app/library", key: "nav.library", icon: Layers },
   { to: "/app/stories", key: "nav.stories", icon: BookOpen },
+  { to: "/app/writing", key: "nav.writing", icon: PenLine },
+  { to: "/app/simulator", key: "nav.simulator", icon: Timer },
   { to: "/app/vocabulary", key: "nav.vocabulary", icon: BookA, mobile: true },
   { to: "/app/clubs", key: "nav.clubs", icon: UsersRound, mobile: true },
   { to: "/app/missions", key: "nav.missions", icon: Flag },
@@ -23,6 +27,21 @@ const NAV: { to: string; key: Key; icon: typeof Layers; end?: boolean; mobile?: 
 ];
 
 export default function AppLayout() {
+  // soft fades at the menu's top/bottom edge only while there is more to scroll in that direction
+  const navRef = useRef<HTMLElement>(null);
+  const updateFades = useCallback(() => {
+    const el = navRef.current;
+    if (!el) return;
+    el.dataset.fadeTop = el.scrollTop > 2 ? "1" : "";
+    el.dataset.fadeBottom = el.scrollTop + el.clientHeight < el.scrollHeight - 2 ? "1" : "";
+  }, []);
+  useEffect(() => {
+    updateFades();
+    const ro = new ResizeObserver(updateFades);
+    if (navRef.current) ro.observe(navRef.current);
+    return () => ro.disconnect();
+  }, [updateFades]);
+
   const { t } = useI18n();
   const { user, logout, sessionExpired } = useAuth();
   const nav = useNavigate();
@@ -30,6 +49,23 @@ export default function AppLayout() {
   const [moreOpen, setMoreOpen] = useState(false);
 
   useEffect(() => { setMoreOpen(false); }, [loc.pathname]);
+
+  // unread notifications: checked on every page change and once a minute; the Notifications page clears it
+  const [unread, setUnread] = useState(0);
+  useEffect(() => {
+    let alive = true;
+    const check = () => api.unreadNotifications().then((r) => alive && setUnread(r.unread)).catch(() => {});
+    check();
+    // no polling from background tabs; catch up when the tab comes back
+    const id = window.setInterval(() => { if (!document.hidden) check(); }, 60_000);
+    const onVisible = () => { if (!document.hidden) check(); };
+    document.addEventListener("visibilitychange", onVisible);
+    const cleared = () => setUnread(0);
+    window.addEventListener("smoothie:notifications-read", cleared);
+    return () => { alive = false; window.clearInterval(id); window.removeEventListener("smoothie:notifications-read", cleared); document.removeEventListener("visibilitychange", onVisible); };
+  }, [loc.pathname]);
+  const bellLabel = unread ? t("notif.navUnread", { n: unread }) : t("nav.notifications");
+  const badge = unread > 0 && <span className="notif-badge" aria-hidden="true">{unread > 9 ? "9+" : unread}</span>;
   useEffect(() => {
     // move focus to the page heading on navigation, for keyboard and screen-reader users
     const h = document.querySelector<HTMLElement>("#app-main h1");
@@ -54,7 +90,10 @@ export default function AppLayout() {
 
       <aside className="sidebar">
         <div className="sidebar-logo"><Logo to="/app" size={28} /></div>
-        <nav aria-label={t("nav.main")} className="sidenav">
+        <nav aria-label={t("nav.main")} className="sidenav" ref={navRef} onScroll={updateFades}>
+          <NavLink to="/app/notifications" className="sidenav-link" aria-label={bellLabel}>
+            <span className="notif-icon"><Bell aria-hidden="true" />{badge}</span><span>{t("nav.notifications")}</span>
+          </NavLink>
           {NAV.map(({ to, key, icon: Icon, end }) => (
             <NavLink key={to} to={to} end={end} className="sidenav-link">
               <Icon aria-hidden="true" /><span>{t(key)}</span>
@@ -65,11 +104,17 @@ export default function AppLayout() {
           )}
         </nav>
         <div className="sidebar-foot">
-          {user?.plan === "premium" ? (
+          {user?.open_beta ? (
+            <NavLink to="/app/plans" className="plan-link is-premium is-beta"><Sparkles aria-hidden="true" />{t("plan.beta")}</NavLink>
+          ) : user?.plan === "premium" ? (
             <NavLink to="/app/plans" className="plan-link is-premium"><Sparkles aria-hidden="true" />{t("plan.premium")}</NavLink>
           ) : (
             <NavLink to="/app/plans" className="plan-link"><Sparkles aria-hidden="true" />{t("plan.goPremium")}</NavLink>
           )}
+          <div className="sidebar-links">
+            <NavLink to="/app/account#review" className="sidebar-mini"><Star aria-hidden="true" />{t("nav.rate")}</NavLink>
+            <Link to="/" className="sidebar-mini"><Home aria-hidden="true" />{t("nav.homepage")}</Link>
+          </div>
           <div className="row" style={{ gap: 2 }}>
             <ThemeToggle />
             <LangToggle />
@@ -87,6 +132,9 @@ export default function AppLayout() {
       <header className="topbar">
         <Logo to="/app" size={26} />
         <div className="row" style={{ gap: 0 }}>
+          <NavLink to="/app/notifications" className="btn btn-quiet btn-icon notif-top" aria-label={bellLabel} title={bellLabel}>
+            <span className="notif-icon"><Bell aria-hidden="true" />{badge}</span>
+          </NavLink>
           <LangToggle compact />
           <ThemeToggle />
         </div>
@@ -99,9 +147,9 @@ export default function AppLayout() {
       </main>
 
       <nav className="tabbar" aria-label={t("nav.main")}>
-        {NAV.filter((n) => n.mobile).map(({ to, key, icon: Icon, end }) => (
-          <NavLink key={to} to={to} end={end} className="tab">
-            <Icon aria-hidden="true" /><span>{t(key)}</span>
+        {NAV.filter((n) => n.mobile).map(({ to, key, short, icon: Icon, end }) => (
+          <NavLink key={to} to={to} end={end} className="tab" aria-label={short ? t(key) : undefined}>
+            <Icon aria-hidden="true" /><span>{t(short ?? key)}</span>
           </NavLink>
         ))}
         <button type="button" className={`tab ${moreActive ? "active" : ""}`} onClick={() => setMoreOpen(true)} aria-haspopup="dialog">
@@ -119,7 +167,7 @@ export default function AppLayout() {
             <NavLink key={to} to={to} className="sidenav-link"><Icon aria-hidden="true" /><span>{t(key)}</span></NavLink>
           ))}
           {user?.is_admin && <NavLink to="/app/studio" className="sidenav-link"><PenTool aria-hidden="true" /><span>{t("nav.studio")}</span></NavLink>}
-          <NavLink to="/app/plans" className="sidenav-link"><Sparkles aria-hidden="true" /><span>{user?.plan === "premium" ? t("plan.premium") : t("plan.goPremium")}</span></NavLink>
+          <NavLink to="/app/plans" className="sidenav-link"><Sparkles aria-hidden="true" /><span>{user?.open_beta ? t("plan.beta") : user?.plan === "premium" ? t("plan.premium") : t("plan.goPremium")}</span></NavLink>
           <button type="button" className="sidenav-link" onClick={doLogout}><LogOut className="flip" aria-hidden="true" /><span>{t("nav.logout")}</span></button>
         </nav>
       </Modal>

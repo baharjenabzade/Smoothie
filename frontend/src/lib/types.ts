@@ -12,6 +12,8 @@ export interface User {
   discoverable: boolean;
   show_band: boolean;
   is_admin: boolean;
+  has_password: boolean;
+  open_beta?: boolean;
 }
 
 export interface Topic {
@@ -68,8 +70,41 @@ export interface Feedback {
   corrections: Correction[];
   vocabulary_upgrades: VocabUpgrade[];
   model_answer: string;
+  model_band?: number;
+  model_check?: BandCheck;
+  model_criteria?: { criterion: "fluency_coherence" | "lexical_resource" | "grammar"; how: string }[];
   follow_up_questions: string[];
   limitations: string;
+  compare?: AnswerCompare;
+  auto_cards?: number;
+}
+
+export interface BandCheck {
+  overall: number | null;
+  fluency_coherence?: number;
+  lexical_resource?: number;
+  grammar?: number;
+  note: string;
+}
+
+export type CompareKey = "overall" | "fluency_coherence" | "lexical_resource" | "grammar" | "pronunciation";
+export interface AnswerCompare {
+  previous_id: number;
+  before: Partial<Record<CompareKey, number>>;
+  after: Partial<Record<CompareKey, number>>;
+  corrections: { original: string; corrected: string; status: "fixed" | "repeated" | "rephrased" }[];
+  fixed: number;
+  repeated: number;
+}
+export interface SpeakingMetrics {
+  words: number; fillers: number; duration_seconds?: number; wpm?: number; pauses?: number; long_pauses?: number;
+}
+
+export type HighlightKind = "collocation" | "grammar" | "linking" | "idiom";
+export interface Highlight { start: number; end: number; kind: HighlightKind }
+export interface HighlightedAnswer {
+  answer_id: number; session_id: number; question_text: string; part: number; model_answer: string;
+  target_band: number; highlights: Highlight[]; created_at: string;
 }
 
 export interface AnswerOut {
@@ -84,6 +119,9 @@ export interface AnswerOut {
   grammar: number;
   pronunciation: number | null;
   feedback: Feedback;
+  highlights: Highlight[];
+  retry_of_id?: number | null;
+  metrics?: SpeakingMetrics | null;
   provider: string;
   model: string;
   prompt_version: string;
@@ -127,12 +165,35 @@ export interface Dashboard {
   recent_sessions: SessionSummary[];
   recommendations: Recommendation[];
   exam_date: string | null;
+  today?: TodayPlan;
+  overall: { band: number | null; from: number };
+  skills: Record<SkillName, { band: number | null; count: number; history: number[]; last: string | null }>;
+  recent_work: RecentWork[];
 }
+export type SkillName = "speaking" | "writing" | "reading" | "listening";
+export interface RecentWork {
+  kind: SkillName; id: number; title: string; band: number | null; created_at: string;
+  part?: Part; count?: number; task?: number; mode?: string; score?: number; total?: number; slug?: string;
+}
+export interface TodayItem { kind: "mock" | "practice" | "drill" | "vocab" | "shadow"; minutes: number; done: boolean; part?: Part; category?: string; answer_id?: number }
+export interface TodayPlan { days_left: number | null; phase: "exam_day" | "final" | "build" | "steady"; items: TodayItem[]; minutes: number; done: number }
 
 export interface GrammarPattern {
   category: string;
   count: number;
-  examples: { original: string; correction: string; explanation: string; answer_id: number; created_at: string }[];
+  sources?: Partial<Record<"speaking" | "writing", number>>;
+  examples: { original: string; correction: string; explanation: string; answer_id: number | null; created_at: string;
+    source?: "speaking" | "writing"; writing_answer_id?: number | null }[];
+}
+export interface QuestionTypeStat {
+  skill: "reading" | "listening"; type: "tfng" | "ynng" | "choice" | "gap" | "match" | "other";
+  correct: number; total: number; accuracy: number;
+  examples: { n: number; question: string; given: string; answer: string; explain: string; test: string; created_at: string }[];
+}
+export interface CoachState {
+  report: { summary: string; focus: { skill: SkillName; title: string; why: string; practice: string }[]; language: string; created_at: string } | null;
+  next_at: string | null;
+  ready: boolean;
 }
 
 export interface Insights {
@@ -143,6 +204,12 @@ export interface Insights {
   parts: Record<string, { band: number; count: number }>;
   top_topics: { title: string; count: number }[];
   recommendations: Recommendation[];
+  speaking?: SpeakingPoint[];
+  writing_criteria?: (Record<WritingCriterion, number> & { count: number }) | null;
+  question_types?: QuestionTypeStat[];
+}
+export interface SpeakingPoint {
+  answer_id: number; created_at: string; wpm: number | null; fillers_per_min: number | null; long_pauses: number | null;
 }
 
 export interface Group {
@@ -189,13 +256,20 @@ export interface VocabItem {
   synonyms: string[];
   common_mistakes: string;
   source: "answer" | "suggestion" | "topic" | "manual";
+  level: CefrLevel | "";
+  mastery: number;
   created_at: string;
 }
+
+export type CefrLevel = "A1" | "A2" | "B1" | "B2" | "C1" | "C2";
+export const CEFR_LEVELS: CefrLevel[] = ["A1", "A2", "B1", "B2", "C1", "C2"];
+
+export interface Deck { id: number; name: string; item_ids: number[]; created_at: string; last_studied: string | null }
 
 export interface VocabPage { items: VocabItem[]; total: number; topics: string[] }
 
 export interface GenerateResult {
-  items: (Omit<VocabItem, "id" | "topic" | "source" | "created_at"> & { saved_id: number | null; duplicate: boolean })[];
+  items: (Omit<VocabItem, "id" | "topic" | "source" | "created_at" | "mastery"> & { saved_id: number | null; duplicate: boolean })[];
 }
 
 // ===== v2 =====
@@ -208,7 +282,7 @@ export interface DictEnrichment {
 export interface DictResult {
   word: string; found: boolean;
   dictionary: { phonetics: DictPhonetic[]; meanings: DictMeaning[]; source_url: string; license: string } | null;
-  enrichment: DictEnrichment | null; enrichment_status: "ok" | "unavailable" | "quota_reached";
+  enrichment: DictEnrichment | null; enrichment_status: "ok" | "unavailable" | "quota_reached" | "pending";
   curated: CuratedWord | null;
 }
 
@@ -223,13 +297,13 @@ export interface ContentDetail extends ContentSummary {
   body: ContentSection[]; expressions: { phrase: string; meaning: string }[]; cue_question: QuestionOut | null;
 }
 
-export type QuotaKind = "text_evaluation" | "voice_evaluation" | "story_adapt" | "vocab_generate" | "dictionary_ai";
+export type QuotaKind = "text_evaluation" | "voice_evaluation" | "story_adapt" | "sample_answer" | "vocab_generate" | "dictionary_ai" | "writing_evaluation";
 export interface Billing {
   plan: "free" | "premium"; premium_until: string | null; limits: Record<QuotaKind, number> | null;
-  usage: Record<QuotaKind, number>; prices: { currency: string; monthly: number; yearly: number }; payments_connected: boolean;
+  usage: Record<QuotaKind, number>; prices: { currency: string; monthly: number; yearly: number }; payments_connected: boolean; mock_tests_per_week?: number | null; open_beta?: boolean;
 }
 export interface PublicPlans { currency: string; monthly: number; yearly: number; free_limits: Record<QuotaKind, number>; payments_connected: boolean }
-export interface Checkout { interval: string; currency: string; price: number; discount_percent: number; total: number; payments_connected: boolean; status: string }
+export interface Checkout { interval: string; currency: string; price: number; discount_percent: number; total: number; payments_connected: boolean; provider?: string | null; status: string }
 
 export interface Mission { key: string; period: "daily" | "weekly" | "once"; points: number; target: number; progress: number; claimed: boolean; ends_at: string | null }
 export interface MissionsOverview {
@@ -280,3 +354,108 @@ export interface ImportResult {
 }
 export interface StudioOverview { questions: number; questions_inactive: number; question_sources: { source: string; count: number }[]; words: number; content: number; docs: number; chunks: number }
 export interface RagHit { chunk_id: number; doc_id: number; title: string; source: string; kind: string; text: string; score: number }
+
+export interface PublicReview { id: number; name: string; rating: number; text: string; context: string; answers: number; created_at: string; updated_at: string; hidden?: boolean; user_id?: number }
+export interface ReviewsOut { items: PublicReview[]; count: number; average: number | null }
+
+export interface Suggestion { word: string; meaning: string; pos: string; level: CefrLevel | ""; level_estimated: boolean; source: "saved" | "curated" | "cached" | "dictionary" }
+
+export interface MockQuestion { question_id: number; part: Part; text: string; cue_points: string[] }
+export interface MockSummary {
+  id: number; status: "in_progress" | "done"; overall_band: number | null;
+  bands: Record<"fluency_coherence" | "lexical_resource" | "grammar" | "pronunciation", number> | null;
+  created_at: string; finished_at: string | null;
+}
+export interface MockFeedback {
+  is_relevant: boolean;
+  criteria: Record<"fluency_coherence" | "lexical_resource" | "grammar" | "pronunciation", { band: number; comment: string }>;
+  part_comments: Record<"1" | "2" | "3", string>;
+  examiner_summary: string;
+  strengths: string[]; priorities: string[];
+  corrections: Correction[]; vocabulary_upgrades: VocabUpgrade[];
+  pronunciation_issues: { word: string; issue: string; tip: string }[];
+  transcripts: string[]; limitations: string;
+  auto_cards?: number;
+}
+export interface MockDetail extends MockSummary {
+  questions: MockQuestion[];
+  feedback: MockFeedback | null;
+  metrics: { answers: SpeakingMetrics[]; total: SpeakingMetrics } | null;
+  max_seconds: Record<"1" | "2" | "3", number>;
+  model: string;
+}
+export interface MockAllowance { premium: boolean; limit: number | null; remaining: number | null; next_at: string | null }
+
+export interface DrillItem { id: number; category: string; original: string; correction: string; explanation: string; source?: "speaking" | "writing" }
+
+export type MemorableLevel = "realistic" | "vivid" | "wild";
+export interface MemorableResult {
+  answer: string;
+  memory_hook: string;
+  key_phrases: { phrase: string; meaning: string }[];
+  also_fits: string[];
+  gaps: string[];
+  references: string[];
+  invented: boolean;
+  band: number;
+  check: BandCheck;
+}
+
+export type NotificationKind =
+  | "partner_request" | "partner_accepted" | "room_invite" | "room_message"
+  | "discount" | "premium" | "referral_joined" | "news";
+
+export interface AppNotification {
+  id: number;
+  kind: NotificationKind;
+  data: Record<string, string | number | null>;
+  title: string;
+  body: string;
+  link: string;
+  created_at: string;
+  read: boolean;
+}
+
+/* ---------- writing & exam simulator ---------- */
+export interface WritingVisual { kind: "line" | "bar" | "pie" | "table"; title: string; unit: string; labels: string[]; series: { name: string; values: number[] }[] }
+export interface WritingPrompt {
+  id: string; task: 1 | 2; topic: string; prompt: string; instruction: string; min_words: number; minutes: number; visual?: WritingVisual; image_url?: string;
+}
+export type WritingCriterion = "task_response" | "coherence_cohesion" | "lexical_resource" | "grammar";
+export interface WritingFeedback {
+  is_relevant: boolean; criteria: Record<WritingCriterion, { band: number; comment: string }>; examiner_summary: string;
+  strengths: string[]; priorities: string[];
+  corrections: { original: string; corrected: string; explanation: string; natural_alternative: string }[];
+  paragraph_notes: { paragraph: number; comment: string }[];
+  vocabulary_upgrades: { original: string; upgrade: string; meaning: string; example: string }[];
+  model_answer: string; limitations: string;
+}
+export interface WritingAnswer {
+  id: number; prompt_id: string; task: 1 | 2; mode: "practice" | "exam"; word_count: number; seconds: number;
+  overall_band: number; bands: Record<WritingCriterion, number>; created_at: string;
+  text?: string; feedback?: WritingFeedback; prompt?: WritingPrompt | null; highlights?: Highlight[];
+}
+export interface WritingHighlighted {
+  answer_id: number; task: 1 | 2; prompt: string; model_answer: string; highlights: Highlight[]; created_at: string;
+}
+export type SimSkill = "reading" | "listening" | "writing";
+export interface SimTestSummary { slug: string; skill: SimSkill; title: string; minutes: number; best_band: number | null }
+export type PaperStatus = "open" | "locked" | "soon";
+export interface SimPaper {
+  id: string; series: "smoothie" | "cambridge"; book: number | null; number: number; title: string; free: boolean; status: PaperStatus;
+  sections: Partial<Record<SimSkill, { slug: string; minutes: number; best_band: number | null }>>;
+}
+export interface SimQuestion { n: number; text: string; options?: string[] }
+export interface SimGroup {
+  type: "tfng" | "ynng" | "choice" | "match" | "gap"; range: [number, number]; instructions: string; title?: string;
+  questions?: SimQuestion[]; options?: string[]; option_keys?: string[]; lines?: string[];
+}
+export interface SimPart {
+  title: string; instructions: string; groups: SimGroup[];
+  passage?: { title: string; paragraphs: string[] }; script?: { voice: number; text: string }[]; audio_url?: string;
+}
+export interface SimTest {
+  slug: string; skill: SimSkill; title: string; minutes: number; total?: number; parts?: SimPart[]; tasks?: WritingPrompt[];
+}
+export interface SimMark { n: number; given: string; correct: boolean; answer: string; explain: string }
+export interface SimResult { id: number; score: number; total: number; band: number; items: SimMark[] }

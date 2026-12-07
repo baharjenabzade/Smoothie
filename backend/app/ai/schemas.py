@@ -120,3 +120,92 @@ class VoiceEvaluationOutput(EvaluationOutput):
     transcript: str
     pronunciation: CriterionFeedback
     pronunciation_issues: list[PronunciationIssue]
+
+
+class PartComment(BaseModel):
+    part: int
+    comment: str
+
+
+class MockTestOutput(BaseModel):
+    """One holistic grade for a whole speaking test (all recorded answers together)."""
+    is_relevant: bool
+    transcripts: list[str]
+    fluency_coherence: CriterionFeedback
+    lexical_resource: CriterionFeedback
+    grammar: CriterionFeedback
+    pronunciation: CriterionFeedback
+    part_comments: list[PartComment]
+    examiner_summary: str
+    strengths: list[str]
+    priorities: list[str]
+    corrections: list[Correction]
+    vocabulary_upgrades: list[VocabularyUpgrade]
+    pronunciation_issues: list[PronunciationIssue]
+    limitations: str
+
+
+class KeyPhrase(BaseModel):
+    phrase: str
+    meaning: str
+
+
+class MemorableSampleOutput(BaseModel):
+    answer: str
+    memory_hook: str
+    key_phrases: list[KeyPhrase]
+    also_fits: list[str]
+    gaps: list[str]
+
+
+class CriterionHow(BaseModel):
+    criterion: Literal["fluency_coherence", "lexical_resource", "grammar"]
+    how: str
+
+
+class ModelAnswerOutput(BaseModel):
+    model_answer: str
+    criteria: list[CriterionHow]
+
+
+class BandCheckOutput(BaseModel):
+    fluency_coherence: float
+    lexical_resource: float
+    grammar: float
+    note: str
+
+
+class ParagraphNote(BaseModel):
+    paragraph: int
+    comment: str
+
+
+class WritingEvaluationOutput(BaseModel):
+    """IELTS Academic Writing marking. task_response is Task Achievement for Task 1 and Task Response for Task 2."""
+    is_relevant: bool
+    task_response: CriterionFeedback
+    coherence_cohesion: CriterionFeedback
+    lexical_resource: CriterionFeedback
+    grammar: CriterionFeedback
+    examiner_summary: str
+    strengths: list[str]
+    priorities: list[str]
+    corrections: list[Correction]
+    grammar_issues: list[GrammarIssueOut]
+    paragraph_notes: list[ParagraphNote]
+    vocabulary_upgrades: list[VocabularyUpgrade]
+    model_answer: str
+    limitations: str
+
+
+class CoachFocus(BaseModel):
+    skill: Literal["speaking", "writing", "reading", "listening"]
+    title: str
+    why: str
+    practice: str
+
+
+class CoachOutput(BaseModel):
+    """The AI coach: what the learner's own data says, and three concrete things to practise next."""
+    summary: str
+    focus: list[CoachFocus]

@@ -1,7 +1,10 @@
 import type {
-  CuratedWord, ImportResult, RagHit, StudioContent, StudioDoc, StudioOverview, StudioQuestion,
+  MemorableLevel, MemorableResult, AppNotification,
+  DrillItem,  MockAllowance, MockDetail, MockSummary,
+  CefrLevel, CuratedWord, Deck, Suggestion, Highlight, HighlightedAnswer, PublicReview, ReviewsOut, ImportResult, RagHit, StudioContent, StudioDoc, StudioOverview, StudioQuestion,
   AdaptResult, AnswerOut, Billing, Checkout, Club, ClubDetail, ClubPost, Cluster, ContentDetail, ContentSummary, Dashboard,
-  DictResult, GenerateResult, Group, Insights, MissionsOverview, PartnersOut, PublicPlans, PublicUser, QuestionDetail,
+  DictResult, GenerateResult, CoachState, Group, Insights, MissionsOverview, PartnersOut, PublicPlans, PublicUser, QuestionDetail,
+  SimMark, SimResult, SimTest, SimPaper, WritingAnswer, WritingHighlighted, WritingPrompt,
   QuestionOut, RoomDetail, RoomMessage, RoomSummary, SessionDetail, SessionSummary, Story, StoryDetail, User, VocabItem, VocabPage,
 } from "./types";
 
@@ -82,6 +85,10 @@ export const api = {
   // auth
   me: () => get<User>("/auth/me"),
   login: (email: string, password: string) => post<User>("/auth/login", { email, password }),
+  authProviders: () => get<{ google_client_id: string | null; password_reset: boolean }>("/auth/providers"),
+  forgotPassword: (email: string) => post<void>("/auth/forgot", { email }),
+  resetPassword: (token: string, new_password: string) => post<User>("/auth/reset", { token, new_password }),
+  googleSignIn: (credential: string, ref?: string | null) => post<User>("/auth/google", { credential, ref: ref || undefined }),
   register: (name: string, email: string, password: string, ref?: string | null) =>
     post<User>("/auth/register", { name, email, password, ref: ref || undefined }),
   logout: () => post<void>("/auth/logout"),
@@ -97,14 +104,33 @@ export const api = {
   randomQuestion: (q: Query) => get<QuestionOut>("/questions/random", q),
   question: (id: number) => get<QuestionDetail>(`/questions/${id}`),
   // practice
-  submitAnswer: (b: { question_id: number; text: string; session_id?: number | null; group_id?: number | null; story_id?: number | null; feedback_language: string }) =>
+  submitAnswer: (b: { question_id: number; text: string; session_id?: number | null; group_id?: number | null; story_id?: number | null; feedback_language: string; retry_of?: number | null }) =>
     post<AnswerOut>("/practice/answers", b),
   answer: (id: number) => get<AnswerOut>(`/answers/${id}`),
+  modelAnswer: (id: number, band: number, feedback_language: string) =>
+    post<AnswerOut>(`/answers/${id}/model-answer`, { band, feedback_language }),
+  saveHighlights: (id: number, highlights: Highlight[]) => put<Highlight[]>(`/answers/${id}/highlights`, { highlights }),
+  highlights: () => get<HighlightedAnswer[]>("/practice/highlights"),
+  reviews: (limit = 9) => get<ReviewsOut>("/reviews", { limit }),
+  myReview: () => get<PublicReview | null>("/reviews/mine"),
+  saveReview: (b: { rating: number; text: string; context: string }) => put<PublicReview>("/reviews/mine", b),
+  deleteReview: () => del("/reviews/mine"),
+  notifications: () => get<{ items: AppNotification[]; unread: number }>("/notifications"),
+  unreadNotifications: () => get<{ unread: number }>("/notifications/unread"),
+  readNotifications: (ids?: number[]) => post<void>("/notifications/read", { ids: ids ?? null }),
+  sendNews: (b: { title: string; body: string; link: string }) => post<{ sent: number }>("/studio/news", b),
+  studioReviews: () => get<PublicReview[]>("/studio/reviews"),
+  moderateReview: (id: number, hidden: boolean) => request<PublicReview>("PATCH", `/studio/reviews/${id}`, { hidden }),
   sessions: (q: Query) => get<{ items: SessionSummary[]; total: number }>("/sessions", q),
   session: (id: number) => get<SessionDetail>(`/sessions/${id}`),
   deleteSession: (id: number) => del(`/sessions/${id}`),
   dashboard: () => get<Dashboard>("/dashboard"),
   insights: () => get<Insights>("/insights"),
+  coach: () => get<CoachState>("/insights/coach"),
+  makeCoach: (feedback_language: string) => post<CoachState>("/insights/coach", { feedback_language }),
+  drillDone: () => post<void>("/insights/drill/done"),
+  shadowDone: () => post<void>("/insights/shadow/done"),
+  drill: (category?: string) => get<{ category: string | null; items: DrillItem[] }>("/insights/drill", category ? { category } : undefined),
   // groups
   groups: () => get<Group[]>("/groups"),
   createGroup: (b: { name: string; topic_ids: number[]; question_ids: number[] }) => post<Group>("/groups", b),
@@ -116,23 +142,52 @@ export const api = {
   createStory: (b: { title: string; body: string; topic_ids: number[] }) => post<Story>("/stories", b),
   updateStory: (id: number, b: { title: string; body: string; topic_ids: number[] }) => put<Story>(`/stories/${id}`, b),
   deleteStory: (id: number) => del(`/stories/${id}`),
+  memorable: (b: { question_id: number; story_id?: number | null; answer_id?: number | null; level: MemorableLevel; band?: number; feedback_language: string }) =>
+    post<MemorableResult>("/stories/memorable", b),
   adaptStory: (id: number, question_id: number, feedback_language: string) =>
     post<AdaptResult>(`/stories/${id}/adapt`, { question_id, feedback_language }),
   // vocabulary
   vocabulary: (q: Query, s?: AbortSignal) => get<VocabPage>("/vocabulary", q, s),
   addVocab: (b: Partial<VocabItem> & { term: string }) => post<VocabItem>("/vocabulary", b),
   deleteVocab: (id: number) => del(`/vocabulary/${id}`),
+  fillVocabLevels: () => post<{ items: { id: number; level: CefrLevel }[] }>("/vocabulary/levels", {}),
+  decks: () => get<Deck[]>("/vocabulary/decks"),
+  createDeck: (b: { name: string; item_ids: number[] }) => post<Deck>("/vocabulary/decks", b),
+  deleteDeck: (id: number) => del(`/vocabulary/decks/${id}`),
+  reviewVocab: (b: { deck_id?: number; results: { id: number; known: boolean }[] }) =>
+    post<{ items: { id: number; mastery: number }[] }>("/vocabulary/review", b),
   generateVocab: (b: { topic: string; count: number; save: boolean; feedback_language: string }) =>
     post<GenerateResult>("/vocabulary/generate", b),
   // v2: voice answers, dictionary, library, plans, missions, community
   submitVoiceAnswer: (f: FormData) => form<AnswerOut>("/practice/voice-answers", f),
-  lookup: (word: string) => get<DictResult>(`/dictionary/${encodeURIComponent(word)}`),
+  writingPrompts: () => get<{ items: WritingPrompt[] }>("/writing/prompts"),
+  evaluateWriting: (body: { prompt_id: string; text: string; mode: "practice" | "exam"; seconds: number; feedback_language: string }) =>
+    post<WritingAnswer>("/writing/evaluate", body),
+  writingAnswers: () => get<{ items: WritingAnswer[] }>("/writing/answers"),
+  writingAnswer: (id: number) => get<WritingAnswer>(`/writing/answers/${id}`),
+  saveWritingHighlights: (id: number, highlights: Highlight[]) => put<Highlight[]>(`/writing/answers/${id}/highlights`, { highlights }),
+  writingHighlights: () => get<WritingHighlighted[]>("/writing/highlights"),
+  simPapers: () => get<{ premium: boolean; items: SimPaper[] }>("/simulator/papers"),
+  simPaper: (id: string) => get<SimPaper & { premium: boolean }>(`/simulator/papers/${id}`),
+  simTest: (slug: string) => get<SimTest>(`/simulator/tests/${slug}`),
+  simCheck: (slug: string, answers: Record<string, string>) => post<{ items: SimMark[] }>(`/simulator/tests/${slug}/check`, { answers, mode: "practice" }),
+  simSubmit: (slug: string, answers: Record<string, string>, mode: "practice" | "exam") =>
+    post<SimResult>(`/simulator/tests/${slug}/submit`, { answers, mode }),
+  mockTests: () => get<{ items: MockSummary[]; allowance: MockAllowance }>("/mock-tests"),
+  startMock: () => post<MockDetail>("/mock-tests"),
+  mockTest: (id: number) => get<MockDetail>(`/mock-tests/${id}`),
+  submitMock: (id: number, f: FormData) => form<MockDetail>(`/mock-tests/${id}/submit`, f),
+  deleteMock: (id: number) => del(`/mock-tests/${id}`),
+  lookup: (word: string, ai = true) => get<DictResult>(`/dictionary/${encodeURIComponent(word)}`, ai ? undefined : { ai: "false" }),
+  enrichWord: (word: string) => post<Pick<DictResult, "word" | "enrichment" | "enrichment_status">>(`/dictionary/${encodeURIComponent(word)}/enrich`, {}),
+  suggest: (q: string, s?: AbortSignal, remote = true) => get<{ q: string; items: Suggestion[] }>("/dictionary/suggest", remote ? { q } : { q, remote: "false" }, s),
   listen: (q: Query, s?: AbortSignal) => get<{ items: ContentSummary[] }>("/listen", q, s),
   listenItem: (slug: string) => get<ContentDetail>(`/listen/${slug}`),
   completeListen: (slug: string) => post<void>(`/listen/${slug}/complete`),
   plans: () => get<PublicPlans>("/plans"),
   billing: () => get<Billing>("/billing"),
   checkout: (interval: "monthly" | "yearly", code?: string) => post<Checkout>("/billing/checkout", { interval, code: code || undefined }),
+  pay: (interval: "monthly" | "yearly", code?: string) => post<{ redirect_url: string }>("/billing/pay", { interval, code: code || undefined }),
   missions: () => get<MissionsOverview>("/missions"),
   claimMission: (key: string) => post<{ points: number; balance: number }>(`/missions/${key}/claim`),
   claimReferral: (ref: string) => post<{ points: number; balance: number }>("/referrals/claim", { ref }),

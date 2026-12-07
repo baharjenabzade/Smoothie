@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import markUrl from "../assets/logo-mark-tight.webp";
-import wordmarkUrl from "../assets/wordmark.png";
+import { Wordmark } from "./Wordmark";
 
 /*
  * First-visit intro ("the pour"), homepage only, once per browser tab session.
@@ -79,7 +79,7 @@ export function Intro({ onDone }: { onDone: () => void }) {
           <img className="intro-ghost" src={markUrl} alt="" />
           <img className="intro-fill" src={markUrl} alt="" />
         </span>
-        <span className="intro-word" style={{ WebkitMaskImage: `url(${wordmarkUrl})`, maskImage: `url(${wordmarkUrl})` }} />
+        <Wordmark className="intro-word" />
         </span>
       </div>
     </div>

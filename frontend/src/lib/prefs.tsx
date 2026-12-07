@@ -26,7 +26,7 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
   const [theme, setThemeState] = useState<Theme>(
     saved.theme ?? (document.documentElement.dataset.theme === "dark" ? "dark" : "light"),
   );
-  const [lang, setLangState] = useState<Lang>(saved.lang ?? "en");
+  const [lang, setLangState] = useState<Lang>(saved.lang ?? "fa");
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;

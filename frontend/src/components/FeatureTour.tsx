@@ -1,4 +1,4 @@
-import { Check, Flag, Headphones, Mic, Search, UsersRound, type LucideIcon } from "lucide-react";
+import { Check, Flag, Headphones, Highlighter, Mic, Search, UsersRound, type LucideIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useCountUp, usePrefersReducedMotion } from "../lib/hooks";
 import { useI18n, type Key } from "../lib/i18n";
@@ -15,6 +15,7 @@ type Tone = "violet" | "coral" | "peach";
 const ITEMS: { key: string; icon: LucideIcon; tone: Tone }[] = [
   { key: "dict", icon: Search, tone: "violet" },
   { key: "voice", icon: Mic, tone: "coral" },
+  { key: "highlight", icon: Highlighter, tone: "peach" },
   { key: "listen", icon: Headphones, tone: "peach" },
   { key: "clubs", icon: UsersRound, tone: "violet" },
   { key: "missions", icon: Flag, tone: "coral" },
@@ -62,6 +63,24 @@ function VoicePreview() {
           <span key={k} style={{ ["--i" as string]: i, ["--w" as string]: `${(Number(v) / 9) * 100}%` }}><em>{k}</em><i /><b>{v}</b></span>
         ))}
       </div>
+    </div>
+  );
+}
+
+function HighlightPreview() {
+  const { t } = useI18n();
+  const kinds = [["grammar", "Grammar"], ["collocation", "Collocation"], ["linking", "Linking"], ["idiom", "Idiom"]] as const;
+  const mark = (k: string, i: number, text: string) => <mark className={`ftp-mk ftp-mk-${k}`} style={{ ["--i" as string]: i }}>{text}</mark>;
+  return (
+    <div className="ftp ftp-hl en">
+      <div className="ftp-pens">
+        {kinds.map(([k, label], i) => <span key={k} className={`ftp-pen ftp-pen-${k}`} style={{ ["--i" as string]: i }}><i />{label}</span>)}
+      </div>
+      <div className="ftp-paper">
+        <span className="ftp-paper-k">{t("landing.more.highlight.k")}</span>
+        <p>{mark("grammar", 0, "If the lighting is warm")}, I can easily {mark("collocation", 1, "lose track of time")}. {mark("linking", 2, "On top of that")}, friendly staff {mark("idiom", 3, "make a huge difference")}.</p>
+      </div>
+      <div className="ftp-hl-saved"><Check />{t("landing.more.highlight.saved")}</div>
     </div>
   );
 }
@@ -114,6 +133,7 @@ function Preview({ k, on }: { k: string; on: boolean }) {
   switch (k) {
     case "dict": return <DictPreview />;
     case "voice": return <VoicePreview />;
+    case "highlight": return <HighlightPreview />;
     case "listen": return <ListenPreview />;
     case "clubs": return <ClubsPreview />;
     default: return <MissionsPreview on={on} />;

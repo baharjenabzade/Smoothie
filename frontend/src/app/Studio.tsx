@@ -1,16 +1,17 @@
 import { AlertTriangle, Download, FileUp, Pencil, Plus, Search, Trash2, Upload } from "lucide-react";
-import { useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Navigate, useSearchParams } from "react-router-dom";
 import { Illo } from "../components/Illustrations";
+import { Stars } from "../components/Reviews";
 import { ConfirmDialog, ErrorState, Field, Modal, PageHeader, PartTag, Skeleton, useToast } from "../components/ui";
 import { api, ApiError } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { useDebounced, useDocumentTitle, useQuery } from "../lib/hooks";
 import { useI18n, type Key } from "../lib/i18n";
-import type { CuratedWord, ImportResult, StudioContent, StudioDoc, StudioQuestion } from "../lib/types";
+import type { CuratedWord, ImportResult, PublicReview, StudioContent, StudioDoc, StudioQuestion } from "../lib/types";
 
-type Tab = "overview" | "questions" | "words" | "content" | "docs";
-const TABS: Tab[] = ["overview", "questions", "words", "content", "docs"];
+type Tab = "overview" | "questions" | "words" | "content" | "docs" | "reviews" | "news";
+const TABS: Tab[] = ["overview", "questions", "words", "content", "docs", "reviews", "news"];
 const lines = (s: string) => s.split("\n").map((x) => x.trim()).filter(Boolean);
 const commas = (s: string) => s.split(/[,،]/).map((x) => x.trim()).filter(Boolean);
 
@@ -474,6 +475,66 @@ function DocsTab() {
 }
 
 /* ------------------------------------------------------------------ overview */
+function ReviewsTab() {
+  const { t, fmt } = useI18n();
+  const [rows, setRows] = useState<PublicReview[] | null>(null);
+  useEffect(() => { api.studioReviews().then(setRows).catch(() => setRows([])); }, []);
+  async function toggle(r: PublicReview) {
+    const u = await api.moderateReview(r.id, !r.hidden);
+    setRows((xs) => xs && xs.map((x) => (x.id === r.id ? u : x)));
+  }
+  if (rows === null) return <p className="muted">…</p>;
+  if (!rows.length) return <p className="muted">{t("reviews.studioEmpty")}</p>;
+  return (
+    <ul className="stack" style={{ listStyle: "none", padding: 0 }}>
+      {rows.map((r) => (
+        <li key={r.id} className={`rv-mod ${r.hidden ? "is-hidden" : ""}`}>
+          <div className="rv-mod-top"><b>{r.name}</b><Stars value={r.rating} /><span className="subtle">{fmt.dateShort(r.updated_at)}</span>
+            {r.hidden && <span className="chip">{t("reviews.hiddenChip")}</span>}</div>
+          <p dir="auto">{r.text}</p>
+          <button type="button" className="btn btn-secondary btn-sm" onClick={() => toggle(r)}>{r.hidden ? t("reviews.show") : t("reviews.hide")}</button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function NewsTab() {
+  const { t, errorText } = useI18n();
+  const toast = useToast();
+  const [title, setTitle] = useState("");
+  const [body, setBody] = useState("");
+  const [link, setLink] = useState("");
+  const [confirm, setConfirm] = useState(false);
+  const [busy, setBusy] = useState(false);
+  async function send() {
+    setBusy(true);
+    try {
+      const r = await api.sendNews({ title: title.trim(), body: body.trim(), link: link.trim() });
+      toast(t("studio.news.sent", { n: r.sent }));
+      setTitle(""); setBody(""); setLink("");
+    } catch (e) { toast(errorText(e)); }
+    finally { setBusy(false); setConfirm(false); }
+  }
+  return (
+    <form className="stack" style={{ maxWidth: 640 }} onSubmit={(e) => { e.preventDefault(); if (title.trim()) setConfirm(true); }}>
+      <p className="muted">{t("studio.news.intro")}</p>
+      <Field label={t("studio.news.title")}>
+        {({ id }) => <input id={id} className="input" required maxLength={200} value={title} onChange={(e) => setTitle(e.target.value)} />}
+      </Field>
+      <Field label={t("studio.news.body")}>
+        {({ id }) => <textarea id={id} className="input" rows={5} maxLength={2000} value={body} onChange={(e) => setBody(e.target.value)} />}
+      </Field>
+      <Field label={t("studio.news.link")} hint={t("studio.news.linkHint")}>
+        {({ id, describedBy }) => <input id={id} aria-describedby={describedBy} className="input" maxLength={300} dir="ltr" placeholder="/app/plans" value={link} onChange={(e) => setLink(e.target.value)} />}
+      </Field>
+      <div><button type="submit" className="btn btn-primary" disabled={!title.trim()}>{t("studio.news.send")}</button></div>
+      <ConfirmDialog open={confirm} danger={false} busy={busy} title={t("studio.news.confirmTitle")} body={t("studio.news.confirmBody")}
+        confirmLabel={t("studio.news.send")} onCancel={() => setConfirm(false)} onConfirm={send} />
+    </form>
+  );
+}
+
 function OverviewTab({ go }: { go: (t: Tab) => void }) {
   const { t, fmt } = useI18n();
   const ov = useQuery(() => api.studio.overview(), []);
@@ -527,7 +588,7 @@ export default function Studio() {
       <div className="seg" role="tablist" aria-label={t("studio.title")} style={{ marginBottom: 24, flexWrap: "wrap" }}>
         {TABS.map((k) => <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => go(k)}>{t(`studio.tabs.${k}` as Key)}</button>)}
       </div>
-      {tab === "overview" ? <OverviewTab go={go} /> : tab === "questions" ? <QuestionsTab /> : tab === "words" ? <WordsTab /> : tab === "content" ? <ContentTab /> : <DocsTab />}
+      {tab === "overview" ? <OverviewTab go={go} /> : tab === "questions" ? <QuestionsTab /> : tab === "words" ? <WordsTab /> : tab === "content" ? <ContentTab /> : tab === "docs" ? <DocsTab /> : tab === "reviews" ? <ReviewsTab /> : <NewsTab />}
     </>
   );
 }

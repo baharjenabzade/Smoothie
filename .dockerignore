@@ -1,0 +1,14 @@
+**/node_modules
+**/.venv
+**/__pycache__
+**/.pytest_cache
+frontend/dist
+frontend/ds-dist
+backend/*.db
+backend/uploads
+backend/tests
+**/.env
+.git
+assets
+*.pdf
+forum.py

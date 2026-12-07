@@ -1,6 +1,6 @@
 import { Check, Sparkles } from "lucide-react";
 import { useState, type FormEvent } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { ErrorState, Meter, PageHeader, PageSkeleton } from "../components/ui";
 import { api, ApiError } from "../lib/api";
 import { useDocumentTitle, useQuery } from "../lib/hooks";
@@ -9,8 +9,8 @@ import type { Checkout, QuotaKind } from "../lib/types";
 import { money } from "../lib/format";
 
 const QUOTA_LABEL: Record<QuotaKind, Key> = {
-  text_evaluation: "plans.f.text", voice_evaluation: "plans.f.voice", story_adapt: "plans.f.adapt",
-  vocab_generate: "plans.f.vocab", dictionary_ai: "plans.f.dict",
+  text_evaluation: "plans.f.text", voice_evaluation: "plans.f.voice", story_adapt: "plans.f.adapt", sample_answer: "plans.f.samples",
+  vocab_generate: "plans.f.vocab", dictionary_ai: "plans.f.dict", writing_evaluation: "plans.f.writing",
 };
 
 export default function Plans() {
@@ -24,6 +24,9 @@ export default function Plans() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<unknown>(null);
   const locale = lang === "fa" ? "fa-IR" : "en-GB";
+  // back from the gateway: /app/plans?payment=success|cancelled|failed|pending
+  const [params, setParams] = useSearchParams();
+  const returned = params.get("payment") as "success" | "cancelled" | "failed" | "pending" | null;
 
   if (b.loading && !b.data) return <PageSkeleton />;
   if (b.error) return <ErrorState error={b.error} onRetry={b.reload} />;
@@ -31,6 +34,22 @@ export default function Plans() {
   const premium = d.plan === "premium";
   const save = Math.round((1 - d.prices.yearly / (d.prices.monthly * 12)) * 100);
   const limits = d.limits;
+
+  async function pay() {
+    setBusy(true); setCodeErr(null); setErr(null);
+    try {
+      const q = quote ?? await api.checkout(interval, code.trim() || undefined);
+      setQuote(q);
+      if (!q.payments_connected) return;
+      const { redirect_url } = await api.pay(interval, code.trim() || undefined);
+      window.location.assign(redirect_url);  // to the gateway's own page; it sends the learner back to the callback
+      return;
+    } catch (x) {
+      if (x instanceof ApiError && x.code === "invalid_code") setCodeErr(t("error.invalid_code"));
+      else setErr(x);
+    }
+    setBusy(false);
+  }
 
   async function price(e?: FormEvent) {
     e?.preventDefault();
@@ -45,6 +64,15 @@ export default function Plans() {
   return (
     <>
       <PageHeader title={t("plans.title")} sub={t("plans.sub")} />
+      {d.open_beta && <div className="alert alert-info" role="status" style={{ marginBottom: 20 }}>{t("plans.beta")}</div>}
+      {returned && (
+        <div className={`alert ${returned === "success" ? "alert-success" : returned === "cancelled" ? "alert-info" : "alert-error"}`} role="status" style={{ marginBottom: 20 }}>
+          <div className="alert-body">
+            <span>{t(`pay.${returned}` as Key)}</span>
+            <button type="button" className="btn btn-quiet btn-sm" onClick={() => setParams({}, { replace: true })}>{t("action.close")}</button>
+          </div>
+        </div>
+      )}
 
       <div className="plans">
         <section className={`plan-card ${!premium ? "is-current" : ""}`} aria-labelledby="free-h">
@@ -57,6 +85,7 @@ export default function Plans() {
             {(Object.keys(QUOTA_LABEL) as QuotaKind[]).map((k) => (
               <li key={k}><Check aria-hidden="true" />{t(QUOTA_LABEL[k], { n: (limits ?? {})[k] ?? 0 })}</li>
             ))}
+            {d.mock_tests_per_week != null && <li><Check aria-hidden="true" />{t("plans.f.mock", { n: d.mock_tests_per_week })}</li>}
           </ul>
           {!premium && limits && (
             <div className="usage">
@@ -90,6 +119,7 @@ export default function Plans() {
           <ul className="plan-list">
             <li><Check aria-hidden="true" />{t("plans.f.unlimited")}</li>
             <li><Check aria-hidden="true" />{t("plans.f.unlimitedAI")}</li>
+            <li><Check aria-hidden="true" />{t("plans.f.unlimitedMock")}</li>
           </ul>
 
           {premium ? (
@@ -111,7 +141,10 @@ export default function Plans() {
                   <div className="quote-total"><dt>{t("plans.total")}</dt><dd>{money(quote.total, quote.currency, locale)}</dd></div>
                 </dl>
               )}
-              <button type="button" className="btn btn-primary btn-lg btn-block" disabled={busy} onClick={() => price()}>{t("plans.checkout")}</button>
+              <button type="button" className="btn btn-primary btn-lg btn-block" disabled={busy} onClick={pay}>
+                {busy && <span className="spinner" aria-hidden="true" />}{t("plans.checkout")}
+              </button>
+              {d.payments_connected && <p className="subtle pay-note">{t("pay.via")}</p>}
               {quote && !quote.payments_connected && <p className="alert alert-info">{t("plans.notConnected")}</p>}
               <Link to="/app/missions" className="subtle">{t("plans.earnPoints")}</Link>
             </form>

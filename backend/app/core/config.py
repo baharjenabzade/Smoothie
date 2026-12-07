@@ -1,6 +1,7 @@
 from functools import lru_cache
 from pathlib import Path
 
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -26,11 +27,25 @@ class Settings(BaseSettings):
     cookie_name: str = "smoothie_session"
     cookie_secure: bool = False  # set True in production (HTTPS)
 
+    # Licensed Cambridge IELTS content (JSON, audio, chart images). Kept out of git; see app/seed/papers.py
+    cambridge_dir: str = str(BACKEND_DIR / "content" / "cambridge")
+    cambridge_free_test: str = "cambridge-1-1"
+
     # AI provider: "gemini" (default). Keys stay on the server, never in the frontend.
     llm_provider: str = "gemini"
     gemini_api_key: str = ""
     gemini_model: str = "gemini-3.5-flash-lite"
     llm_timeout_seconds: int = 60
+
+    # Sign in with Google: the OAuth "Web application" client id from Google Cloud Console. Empty: no Google button.
+    google_client_id: str = ""
+    # Password-reset emails go out from the owner's Gmail through a small Google Apps Script web app
+    # (deploy/mail-relay/Code.gs): HTTPS only, so blocked SMTP ports don't matter, and it works from Iran.
+    # Empty URL: in development the reset link is written to the server log; in production resets are off.
+    mail_relay_url: str = ""       # the web app's https://script.google.com/macros/s/.../exec address
+    mail_relay_secret: str = ""    # the same random secret as SECRET in Code.gs
+    mail_from_name: str = "Smoothie"
+    password_reset_minutes: int = 60
 
     # Rate limits
     auth_rate_per_minute: int = 10
@@ -42,23 +57,46 @@ class Settings(BaseSettings):
     dictionary_api_url: str = "https://api.dictionaryapi.dev/api/v2/entries/en/"
     dictionary_cache_days: int = 30
 
-    # Plans. Prices are placeholders: set your real prices here. No payment provider is connected yet.
-    price_currency: str = "USD"
-    price_monthly: float = 8.0
-    price_yearly: float = 64.0
-    payments_provider: str = "none"  # none | stripe | zarinpal (not implemented yet)
+    # Plans. Prices are in Toman (IRT) for the Iranian gateway.
+    price_currency: str = "IRT"
+    price_monthly: float = 99000
+    price_yearly: float = 790000
+    payments_provider: str = "none"  # none | zarinpal  (stripe later)
+    # Zarinpal: merchant id from your Zarinpal panel. Sandbox takes no real money; set false when you go live.
+    zarinpal_merchant_id: str = ""
+    zarinpal_sandbox: bool = True
+    # Public address of the site, used for the gateway's return link, e.g. https://smoothie.ir (no trailing slash).
+    # Empty: taken from the incoming request.
+    public_base_url: str = ""
 
     # Free-plan daily quotas (Premium has no daily quota, only the rate limit above)
+    # testing phase: every account gets every feature with no limits. Set OPEN_BETA=false to bring plans back.
+    open_beta: bool = False
+    # comma-separated emails that become admins when they register or log in (for hosts without a shell)
+    admin_emails: str = ""
     free_text_evaluations_per_day: int = 5
     free_voice_evaluations_per_day: int = 1
     free_story_adaptations_per_day: int = 2
+    free_sample_answers_per_day: int = 3
     free_vocab_generations_per_day: int = 2
     free_dictionary_ai_per_day: int = 10
+    free_writing_evaluations_per_day: int = 2  # one full writing test (Task 1 + Task 2)
+    free_mock_tests_per_week: int = 1
 
     # Uploaded voice notes (club sessions)
     upload_dir: Path = BACKEND_DIR / "uploads"
     max_voice_note_bytes: int = 3 * 1024 * 1024
     max_voice_answer_bytes: int = 12 * 1024 * 1024
+    max_mock_test_bytes: int = 15 * 1024 * 1024  # all answers of one test together (12 kHz WAV)
+
+    @field_validator("database_url")
+    @classmethod
+    def psycopg_driver(cls, v: str) -> str:
+        # hosts (Render, Railway, Heroku) hand out postgres:// URLs; SQLAlchemy needs the psycopg 3 driver named
+        for prefix in ("postgres://", "postgresql://"):
+            if v.startswith(prefix):
+                return "postgresql+psycopg://" + v[len(prefix):]
+        return v
 
     @property
     def is_production(self) -> bool:

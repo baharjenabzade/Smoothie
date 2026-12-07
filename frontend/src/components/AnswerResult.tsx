@@ -1,24 +1,44 @@
-import { AlertTriangle, Bookmark, BookmarkCheck, Check, CircleAlert, Info, Mic, Volume2 } from "lucide-react";
+import { AlertTriangle, ArrowRight, AudioLines, Bookmark, BookmarkCheck, Check, CircleAlert, Info, Mic, Volume2 } from "lucide-react";
 import { speak, ttsSupported } from "../lib/speech";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { api, ApiError } from "../lib/api";
-import { useI18n, type Key } from "../lib/i18n";
-import type { AnswerOut, Criterion } from "../lib/types";
-import { Meter, useToast } from "./ui";
-
-const CRITS: Criterion[] = ["fluency_coherence", "lexical_resource", "grammar"];
+import { useI18n } from "../lib/i18n";
+import type { AnswerOut } from "../lib/types";
+import { useToast } from "./ui";
+import { CriteriaBoard } from "./CriteriaBoard";
+import { AutoCardsNote, CompareCard, SpeakingStats } from "./AnswerProgress";
+import { ModelHighlighter } from "./Highlighter";
+import { ShadowWithProgress } from "./Shadowing";
+import { MemorableSample } from "./MemorableSample";
+import { BandSelect, CheckBadge, snapBand } from "./SampleBand";
 
 export function AnswerResult({ answer, actions, showAnswer = false, headingLevel = 2 }: {
   answer: AnswerOut; actions?: React.ReactNode; showAnswer?: boolean; headingLevel?: 2 | 3;
 }) {
-  const { t, fmt, topicName } = useI18n();
+  const { t, fmt, topicName, lang, errorText } = useI18n();
   const toast = useToast();
   const f = answer.feedback;
   const voice = answer.input_mode === "voice";
-  const pron = f.criteria.pronunciation;
   const H = (headingLevel === 2 ? "h2" : "h3") as "h2";
   const [saved, setSaved] = useState<Record<number, "saving" | "saved">>({});
+  const [shadowing, setShadowing] = useState(false);
+  const [model, setModel] = useState({ text: f.model_answer, band: f.model_band ?? answer.target_band, check: f.model_check,
+    criteria: f.model_criteria, highlights: answer.highlights ?? [] });
+  const [pick, setPick] = useState(snapBand(model.band));
+  const [rewriting, setRewriting] = useState(false);
+
+  async function rewrite() {
+    if (model.highlights.length && !window.confirm(t("sample.clearHl"))) return;
+    setRewriting(true);
+    try {
+      const a = await api.modelAnswer(answer.id, pick, lang);
+      setModel({ text: a.feedback.model_answer, band: a.feedback.model_band ?? pick, check: a.feedback.model_check,
+        criteria: a.feedback.model_criteria, highlights: [] });
+      setShadowing(false);
+    } catch (e) { toast(errorText(e)); }
+    finally { setRewriting(false); }
+  }
 
   async function saveUpgrade(i: number) {
     const u = f.vocabulary_upgrades[i];
@@ -39,34 +59,13 @@ export function AnswerResult({ answer, actions, showAnswer = false, headingLevel
   return (
     <div className="result lookup-scope">
       <section className="result-head" aria-label={t("result.title")}>
-        <div className="result-band">
-          {voice && <span className="voice-badge"><Mic aria-hidden="true" />{t("result.voiceBadge")}</span>}
-          <span className="subtle">{t("band.aiEstimate")}</span>
-          <span className="band">{fmt.band(answer.overall_band)}</span>
-          <span className="subtle">{t("band.target")} {fmt.band(answer.target_band)}</span>
-        </div>
-        <ul className="crit-list">
-          {CRITS.map((c) => (
-            <li key={c} className="crit">
-              <div className="crit-top"><span>{t(`crit.${c}` as Key)}</span><b>{fmt.band(f.criteria[c].band)}</b></div>
-              <Meter value={f.criteria[c].band} label={`${t(`crit.${c}` as Key)} ${fmt.band(f.criteria[c].band)}`} />
-              {f.criteria[c].comment && <p>{f.criteria[c].comment}</p>}
-            </li>
-          ))}
-          {pron.assessed ? (
-            <li className="crit">
-              <div className="crit-top"><span>{t("crit.pronunciation")}</span><b>{fmt.band(pron.band)}</b></div>
-              <Meter value={pron.band} label={`${t("crit.pronunciation")} ${fmt.band(pron.band)}`} />
-              {pron.comment && <p>{pron.comment}</p>}
-            </li>
-          ) : (
-            <li className="crit is-off">
-              <div className="crit-top"><span>{t("crit.pronunciation")}</span><span className="subtle">{t("crit.notAssessed")}</span></div>
-            </li>
-          )}
-        </ul>
+        {voice && <span className="voice-badge"><Mic aria-hidden="true" />{t("result.voiceBadge")}</span>}
+        <CriteriaBoard answer={answer} />
         <p className="result-note"><Info size={13} style={{ display: "inline", verticalAlign: "-2px" }} aria-hidden="true" /> {t("result.estimateNote")} {voice ? t("result.pronNoteVoice") : t("result.pronNote")}</p>
       </section>
+
+      {f.compare && <CompareCard c={f.compare} />}
+      {voice && answer.metrics && <SpeakingStats m={answer.metrics} />}
 
       {!f.is_relevant && (
         <div className="alert alert-warning"><AlertTriangle aria-hidden="true" /><span>{t("result.offTopic")}</span></div>
@@ -127,6 +126,8 @@ export function AnswerResult({ answer, actions, showAnswer = false, headingLevel
         )}
       </section>
 
+      <AutoCardsNote n={f.auto_cards} />
+
       {f.vocabulary_upgrades.length > 0 && (
         <section>
           <H className="h-sec">{t("result.upgrades")}</H>
@@ -147,13 +148,29 @@ export function AnswerResult({ answer, actions, showAnswer = false, headingLevel
         </section>
       )}
 
-      {f.model_answer && (
-        <section className="model">
-          <H className="h-sec" style={{ margin: 0 }}>{t("result.model", { band: fmt.band(answer.target_band) })}</H>
-          <p className="en">{f.model_answer}</p>
+      {model.text && (
+        <section className="model" aria-busy={rewriting}>
+          <H className="h-sec" style={{ margin: 0 }}>{t("result.model", { band: fmt.band(model.band) })}</H>
           <p className="subtle">{t("result.modelNote")}</p>
+          <div className="model-band">
+            <BandSelect id={`mb-${answer.id}`} value={pick} onChange={setPick} />
+            <button type="button" className="btn btn-secondary btn-sm" onClick={rewrite} disabled={rewriting}>
+              {rewriting ? t("sample.rewriting") : t("sample.rewrite")}
+            </button>
+          </div>
+          <CheckBadge check={model.check} target={model.band} criteria={model.criteria} />
+          <ModelHighlighter key={model.text} answerId={answer.id} text={model.text} initial={model.highlights} />
+          <div className="model-foot">
+            <button type="button" className="btn btn-secondary btn-sm" aria-expanded={shadowing} onClick={() => setShadowing((v) => !v)}>
+              <AudioLines />{shadowing ? t("shadow.close") : t("shadow.open")}
+            </button>
+            <Link className="model-all" to="/app/highlights">{t("hl.viewAll")}<ArrowRight className="flip" aria-hidden="true" /></Link>
+          </div>
+          {shadowing && <ShadowWithProgress text={model.text} />}
         </section>
       )}
+
+      {answer.question.part === 2 && <MemorableSample questionId={answer.question.id} answerId={answer.id} />}
 
       {f.follow_up_questions.length > 0 && (
         <section>

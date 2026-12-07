@@ -8,10 +8,14 @@ import { Landing } from "./pages/Landing";
 
 // The authenticated app is code-split so the landing page stays light.
 const AuthPage = lazy(() => import("./pages/Auth"));
+const Recovery = lazy(() => import("./pages/Recovery"));
 const Privacy = lazy(() => import("./pages/Privacy"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 const AppLayout = lazy(() => import("./app/AppLayout"));
 const Dashboard = lazy(() => import("./app/Dashboard"));
+const MockTest = lazy(() => import("./app/MockTest"));
+const Drill = lazy(() => import("./app/Drill"));
+const Shadow = lazy(() => import("./app/Shadow"));
 const Practice = lazy(() => import("./app/Practice"));
 const Library = lazy(() => import("./app/Library"));
 const Stories = lazy(() => import("./app/Stories"));
@@ -19,15 +23,21 @@ const StoryDetail = lazy(() => import("./app/StoryDetail"));
 const Vocabulary = lazy(() => import("./app/Vocabulary"));
 const Insights = lazy(() => import("./app/Insights"));
 const History = lazy(() => import("./app/History"));
+const Highlights = lazy(() => import("./app/Highlights"));
 const SessionDetail = lazy(() => import("./app/SessionDetail"));
 const Account = lazy(() => import("./app/Account"));
 const ListenItem = lazy(() => import("./app/Listen"));
 const Plans = lazy(() => import("./app/Plans"));
 const Missions = lazy(() => import("./app/Missions"));
+const Notifications = lazy(() => import("./app/Notifications"));
 const Clubs = lazy(() => import("./app/Clubs"));
 const ClubDetail = lazy(() => import("./app/ClubDetail"));
 const Room = lazy(() => import("./app/Room"));
 const Studio = lazy(() => import("./app/Studio"));
+const Writing = lazy(() => import("./app/Writing"));
+const Simulator = lazy(() => import("./app/Simulator"));
+const Exam = lazy(() => import("./app/Exam"));
+const SimPaper = lazy(() => import("./app/SimPaper"));
 
 function RequireAuth({ children }: { children: ReactNode }) {
   const { user, status } = useAuth();
@@ -55,26 +65,40 @@ export function App() {
                 <Route path="/" element={<Landing />} />
                 <Route path="/login" element={<GuestOnly><AuthPage mode="login" /></GuestOnly>} />
                 <Route path="/register" element={<GuestOnly><AuthPage mode="register" /></GuestOnly>} />
+                <Route path="/forgot-password" element={<GuestOnly><Recovery mode="forgot" /></GuestOnly>} />
+                <Route path="/reset-password" element={<Recovery mode="reset" />} />
                 <Route path="/privacy" element={<Privacy />} />
                 <Route path="/app" element={<RequireAuth><AppLayout /></RequireAuth>}>
                   <Route index element={<Suspense fallback={<PageSkeleton />}><Dashboard /></Suspense>} />
                   <Route path="practice" element={<Suspense fallback={<PageSkeleton />}><Practice /></Suspense>} />
+                  <Route path="mock" element={<Suspense fallback={<PageSkeleton />}><MockTest /></Suspense>} />
+                  <Route path="mock/:id" element={<Suspense fallback={<PageSkeleton />}><MockTest /></Suspense>} />
+                  <Route path="shadow" element={<Suspense fallback={<PageSkeleton />}><Shadow /></Suspense>} />
+                  <Route path="drill" element={<Suspense fallback={<PageSkeleton />}><Drill /></Suspense>} />
                   <Route path="library" element={<Suspense fallback={<PageSkeleton />}><Library /></Suspense>} />
                   <Route path="stories" element={<Suspense fallback={<PageSkeleton />}><Stories /></Suspense>} />
                   <Route path="stories/:id" element={<Suspense fallback={<PageSkeleton />}><StoryDetail /></Suspense>} />
                   <Route path="vocabulary" element={<Suspense fallback={<PageSkeleton />}><Vocabulary /></Suspense>} />
                   <Route path="insights" element={<Suspense fallback={<PageSkeleton />}><Insights /></Suspense>} />
                   <Route path="history" element={<Suspense fallback={<PageSkeleton />}><History /></Suspense>} />
+                  <Route path="highlights" element={<Suspense fallback={<PageSkeleton />}><Highlights /></Suspense>} />
                   <Route path="history/:id" element={<Suspense fallback={<PageSkeleton />}><SessionDetail /></Suspense>} />
                   <Route path="account" element={<Suspense fallback={<PageSkeleton />}><Account /></Suspense>} />
                   <Route path="listen/:slug" element={<Suspense fallback={<PageSkeleton />}><ListenItem /></Suspense>} />
                   <Route path="plans" element={<Suspense fallback={<PageSkeleton />}><Plans /></Suspense>} />
                   <Route path="missions" element={<Suspense fallback={<PageSkeleton />}><Missions /></Suspense>} />
+                  <Route path="notifications" element={<Suspense fallback={<PageSkeleton />}><Notifications /></Suspense>} />
                   <Route path="clubs" element={<Suspense fallback={<PageSkeleton />}><Clubs /></Suspense>} />
                   <Route path="clubs/:id" element={<Suspense fallback={<PageSkeleton />}><ClubDetail /></Suspense>} />
                   <Route path="sessions/:id" element={<Suspense fallback={<PageSkeleton />}><Room /></Suspense>} />
                   <Route path="studio" element={<Suspense fallback={<PageSkeleton />}><Studio /></Suspense>} />
+                  <Route path="writing" element={<Suspense fallback={<PageSkeleton />}><Writing /></Suspense>} />
+                  <Route path="writing/answers/:answerId" element={<Suspense fallback={<PageSkeleton />}><Writing /></Suspense>} />
+                  <Route path="writing/:promptId" element={<Suspense fallback={<PageSkeleton />}><Writing /></Suspense>} />
+                  <Route path="simulator" element={<Suspense fallback={<PageSkeleton />}><Simulator /></Suspense>} />
+                  <Route path="simulator/:paperId" element={<Suspense fallback={<PageSkeleton />}><SimPaper /></Suspense>} />
                 </Route>
+                <Route path="/exam/:slug" element={<RequireAuth><Suspense fallback={<PageSkeleton />}><Exam /></Suspense></RequireAuth>} />
                 <Route path="*" element={<NotFound />} />
               </Routes>
             </Suspense>

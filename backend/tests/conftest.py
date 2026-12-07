@@ -6,8 +6,10 @@ from sqlalchemy.pool import StaticPool
 
 from app.ai.provider import AIError, get_provider
 from app.ai.schemas import (
+    KeyPhrase, MemorableSampleOutput, BandCheckOutput, CriterionHow, ModelAnswerOutput,
     CriterionFeedback, Correction, DictionaryEnrichment, EvaluationOutput, GeneratedVocabItem, GrammarIssueOut, TermLevel, TermLevelsOutput,
-    PronunciationIssue, StoryAdaptationOutput, VocabularyGenerationOutput, VocabularyUpgrade, VoiceEvaluationOutput,
+    MockTestOutput, PartComment, PronunciationIssue, StoryAdaptationOutput, VocabularyGenerationOutput, VocabularyUpgrade, VoiceEvaluationOutput,
+    ParagraphNote, WritingEvaluationOutput, CoachOutput, CoachFocus,
 )
 from app.services.dictionary import get_fetcher
 from app.core.ratelimit import limiter
@@ -24,11 +26,35 @@ class FakeProvider:
         self.fail: AIError | None = None
         self.bands = (6.5, 6.0, 5.5)
         self.calls: list[dict] = []
+        self.checked = [7.0]  # bands the examiner pass returns, in order (last one repeats)
 
-    async def generate(self, *, system, prompt, schema, temperature=0.3, audio=None):
-        self.calls.append({"schema": schema.__name__, "prompt": prompt, "audio": audio})
+    async def generate(self, *, system, prompt, schema, temperature=0.3, audio=None, audio_parts=None,
+                       timeout_seconds=None):
+        self.calls.append({"schema": schema.__name__, "prompt": prompt, "audio": audio, "audio_parts": audio_parts})
         if self.fail:
             raise self.fail
+        if schema is MockTestOutput:
+            n = len(audio_parts or [])
+            return MockTestOutput(
+                is_relevant=True, transcripts=["Um I live in Shiraz, you know, near the old bazaar"] * n,
+                fluency_coherence=CriterionFeedback(band=6.5, comment="f"), lexical_resource=CriterionFeedback(band=6.0, comment="l"),
+                grammar=CriterionFeedback(band=6.0, comment="g"), pronunciation=CriterionFeedback(band=7.0, comment="p"),
+                part_comments=[PartComment(part=1, comment="p1"), PartComment(part=2, comment="p2"), PartComment(part=3, comment="p3")],
+                examiner_summary="Summary.", strengths=["s"], priorities=["p"],
+                corrections=[Correction(original="I go", corrected="I went", explanation="tense", natural_alternative="")],
+                vocabulary_upgrades=[], pronunciation_issues=[], limitations="")
+        if schema is WritingEvaluationOutput:
+            return WritingEvaluationOutput(
+                is_relevant=True, task_response=CriterionFeedback(band=6.5, comment="tr"),
+                coherence_cohesion=CriterionFeedback(band=6.0, comment="cc"), lexical_resource=CriterionFeedback(band=6.0, comment="lr"),
+                grammar=CriterionFeedback(band=5.5, comment="gr"), examiner_summary="Summary.", strengths=["s"], priorities=["p"],
+                corrections=[Correction(original="peoples", corrected="people", explanation="plural", natural_alternative="")],
+                grammar_issues=[GrammarIssueOut(category="subject_verb_agreement", original="employees feels", correction="employees feel", explanation="plural subject")],
+                paragraph_notes=[ParagraphNote(paragraph=1, comment="Clear position.")], vocabulary_upgrades=[],
+                model_answer="Model.", limitations="")
+        if schema is CoachOutput:
+            return CoachOutput(summary="You mostly lose marks on agreement.", focus=[
+                CoachFocus(skill="writing", title="Plural subjects", why="Seen 3 times.", practice="Do the agreement drill.")] * 3)
         if schema is DictionaryEnrichment:
             return DictionaryEnrichment(level="B2", entry_type="word", is_collocation=False, meaning="m",
                                         collocations=["make a decision"], speaking_example="e", usage_register="neutral")
@@ -53,6 +79,18 @@ class FakeProvider:
         if schema is StoryAdaptationOutput:
             return StoryAdaptationOutput(adapted_answer="Adapted.", details_used=["café"], details_not_fitting=[],
                                          missing_information_questions=["When was it?"], tips=[])
+        if schema is BandCheckOutput:
+            b = self.checked.pop(0) if len(self.checked) > 1 else self.checked[0]
+            return BandCheckOutput(fluency_coherence=b, lexical_resource=b, grammar=b, note="n")
+        if schema is ModelAnswerOutput:
+            return ModelAnswerOutput(model_answer=f"Sample {len(self.calls)}.",
+                                     criteria=[CriterionHow(criterion="grammar", how="h")])
+        if schema is MemorableSampleOutput:
+            import re as _re
+            cues = _re.findall(r"^- (Describe .+)$", prompt.split("choose also_fits from:")[-1], _re.M)
+            return MemorableSampleOutput(answer="I **kept my composure** [[like a statue]].", memory_hook="The printer jam.",
+                                         key_phrases=[KeyPhrase(phrase="kept my composure", meaning="stayed calm")],
+                                         also_fits=cues[:2] + ["Describe an invented cue card"], gaps=[])
         if schema is VocabularyGenerationOutput:
             return VocabularyGenerationOutput(items=[
                 GeneratedVocabItem(term=f"term {i}", type="collocation", level="B1", meaning="m", example="e",

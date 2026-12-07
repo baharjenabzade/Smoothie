@@ -3,6 +3,7 @@ import { useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { NewSessionForm, PersonCard } from "../components/Community";
 import { Cover, Illo } from "../components/Illustrations";
+import { ClubsCrowd } from "../components/ClubsCrowd";
 import { ConfirmDialog, EmptyState, ErrorState, Field, Modal, PageHeader, PageSkeleton, Skeleton, useToast } from "../components/ui";
 import { api } from "../lib/api";
 import { useAuth } from "../lib/auth";
@@ -80,7 +81,7 @@ function ClubsTab() {
       <div className="club-grid">
         {clubs.data.map((c) => (
           <article key={c.id} className="club">
-            <Cover seed={c.slug} height={64} className="club-cover" />
+            <Cover seed={c.slug} story={c.name} height={104} className="club-cover" />
             <div className="club-top">
               {c.is_official && <span className="club-official"><ShieldCheck aria-hidden="true" />{t("clubs.official")}</span>}
               <span className="subtle">{t("clubs.bands", { min: fmt.band(c.band_min), max: fmt.band(c.band_max) })}</span>
@@ -268,7 +269,10 @@ export default function Clubs() {
   if (!tabs.includes(tab)) return <PageSkeleton />;
   return (
     <>
-      <PageHeader title={t("clubs.title")} sub={t("clubs.sub")} />
+      <div className="clubs-hero">
+        <ClubsCrowd />
+        <PageHeader title={t("clubs.title")} sub={t("clubs.sub")} />
+      </div>
       <div className="seg" role="tablist" aria-label={t("clubs.title")} style={{ marginBottom: 24 }}>
         {tabs.map((k) => (
           <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setParams(k === "clubs" ? {} : { tab: k }, { replace: true })}>

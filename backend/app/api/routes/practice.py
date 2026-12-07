@@ -1,17 +1,26 @@
+import json
+from datetime import datetime, timedelta, timezone
+from typing import Literal
+
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
+from pydantic import BaseModel
 
 from app.ai import prompts
 from app.ai.provider import LLMProvider, get_provider
 from app.core.deps import ai_rate_limit, get_current_user
 from app.db import get_db
-from app.models import Answer, PracticeSession, Question, Story, TopicGroup, User
-from app.schemas import AnswerIn, AnswerOut, HighlightedAnswer, HighlightsIn, SessionDetail, SessionPage
+from app.models import Answer, CoachReport, PracticeSession, Question, Story, TopicGroup, User
+from app.schemas import AnswerIn, AnswerOut, HighlightedAnswer, HighlightsIn, ModelAnswerIn, SessionDetail, SessionPage
 from app.services import insights as insight_svc
 from app.core.config import get_settings
 from app.services.evaluation import find_references, run_evaluation, run_voice_evaluation, save_answer
-from app.services.plans import check_quota
+from app.services.metrics import speaking_metrics
+from app.services.highlights import clean_highlights
+from app.services.plans import check_quota, record_usage
+from app.services.sample_answers import write_checked
+from app.ai.schemas import CoachOutput, ModelAnswerOutput
 
 router = APIRouter(tags=["practice"])
 
@@ -25,6 +34,19 @@ def _owned_session(db: Session, user: User, session_id: int) -> PracticeSession:
     if not s or s.user_id != user.id:
         raise _not_found("Session")
     return s
+
+
+def _retry_target(db: Session, user: User, retry_of: int | None, question: Question) -> Answer | None:
+    """The earlier answer a retry improves on. It must be the learner's own and to the same question."""
+    if not retry_of:
+        return None
+    prev = db.get(Answer, retry_of)
+    if not prev or prev.session.user_id != user.id:
+        raise _not_found("Answer")
+    if prev.question_id != question.id:
+        raise HTTPException(422, detail={"code": "retry_mismatch",
+                                         "message": "You can only answer the same question again."})
+    return prev
 
 
 def _prepare(db: Session, user: User, question_id: int, session_id: int | None, group_id: int | None,
@@ -53,6 +75,9 @@ async def submit_answer(
     provider: LLMProvider = Depends(get_provider),
 ):
     question, session = _prepare(db, user, data.question_id, data.session_id, data.group_id, data.story_id)
+    prev = _retry_target(db, user, data.retry_of, question)
+    if prev is not None:
+        session = prev.session  # a retry stays next to the answer it improves on
     check_quota(db, user, "text_evaluation")
     target = user.target_band
     refs = find_references(db, question)
@@ -63,7 +88,7 @@ async def submit_answer(
     return save_answer(db, user=user, question=question, session=session, group_id=data.group_id,
                        story_id=data.story_id, text=data.text, out=out,
                        feedback_language=data.feedback_language, provider=provider,
-                       prompt_version=prompts.EVALUATION_PROMPT_VERSION, references=refs)
+                       prompt_version=prompts.EVALUATION_PROMPT_VERSION, references=refs, retry_of=prev)
 
 
 AUDIO_TYPES = {"audio/wav", "audio/x-wav", "audio/wave", "audio/webm", "audio/ogg", "audio/mpeg", "audio/mp4",
@@ -77,6 +102,10 @@ async def submit_voice_answer(
     session_id: int | None = Form(None),
     group_id: int | None = Form(None),
     story_id: int | None = Form(None),
+    retry_of: int | None = Form(None),
+    duration_seconds: float | None = Form(None),
+    pauses: int | None = Form(None),
+    long_pauses: int | None = Form(None),
     audio: UploadFile = File(...),
     user: User = Depends(ai_rate_limit),
     db: Session = Depends(get_db),
@@ -93,6 +122,9 @@ async def submit_voice_answer(
         raise HTTPException(422, detail={"code": "audio_too_short", "message": "The recording is too short."})
     lang = feedback_language if feedback_language in ("en", "fa") else "en"
     question, session = _prepare(db, user, question_id, session_id, group_id, story_id)
+    prev = _retry_target(db, user, retry_of, question)
+    if prev is not None:
+        session = prev.session
     check_quota(db, user, "voice_evaluation")
     target = user.target_band
     refs = find_references(db, question)
@@ -102,7 +134,8 @@ async def submit_voice_answer(
                                      feedback_language=lang, references=refs)
     return save_answer(db, user=user, question=question, session=session, group_id=group_id, story_id=story_id,
                        text="", out=out, feedback_language=lang, provider=provider,
-                       prompt_version=prompts.EVALUATION_PROMPT_VERSION + "-voice", references=refs)
+                       prompt_version=prompts.EVALUATION_PROMPT_VERSION + "-voice", references=refs, retry_of=prev,
+                       metrics=speaking_metrics(out.transcript, duration_seconds, pauses, long_pauses))
 
 
 @router.get("/answers/{answer_id}", response_model=AnswerOut)
@@ -113,6 +146,38 @@ def get_answer(answer_id: int, user: User = Depends(get_current_user), db: Sessi
     return a
 
 
+@router.post("/answers/{answer_id}/model-answer", response_model=AnswerOut)
+async def model_answer_at_band(answer_id: int, data: ModelAnswerIn, user: User = Depends(ai_rate_limit),
+                               db: Session = Depends(get_db), provider: LLMProvider = Depends(get_provider)):
+    """Rewrite this answer's model answer at the band the learner picks, checked by a separate examiner pass.
+    Highlights on the old model answer no longer line up with the new text, so they are cleared."""
+    a = db.get(Answer, answer_id)
+    if not a or a.session.user_id != user.id:
+        raise _not_found("Answer")
+    check_quota(db, user, "sample_answer")
+    q = a.question
+    part, qtext, cue, learner = q.part, q.text, list(q.cue_points or []), a.text
+    refs = find_references(db, q)
+    db.commit()
+
+    async def write(note: str):
+        return await provider.generate(
+            system=prompts.MODEL_ANSWER_SYSTEM, schema=ModelAnswerOutput, temperature=0.5,
+            prompt=prompts.model_answer_prompt(part=part, question=qtext, cue_points=cue, band=data.band,
+                                               feedback_language=data.feedback_language, learner_answer=learner,
+                                               references=refs, retry_note=note))
+
+    out, check = await write_checked(provider, data.band, write, part=part, question=qtext,
+                                     text_of=lambda o: o.model_answer)
+    record_usage(db, user, "sample_answer")
+    a.feedback = {**a.feedback, "model_answer": out.model_answer, "model_band": data.band,
+                  "model_criteria": [c.model_dump() for c in out.criteria], "model_check": check}
+    a.highlights = []
+    db.commit()
+    db.refresh(a)
+    return a
+
+
 @router.put("/answers/{answer_id}/highlights", response_model=list)
 def save_highlights(answer_id: int, data: HighlightsIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     """Replace the learner's highlights on this answer's model answer. Ranges are clipped to the text,
@@ -120,23 +185,7 @@ def save_highlights(answer_id: int, data: HighlightsIn, user: User = Depends(get
     a = db.get(Answer, answer_id)
     if not a or a.session.user_id != user.id:
         raise _not_found("Answer")
-    n = len((a.feedback or {}).get("model_answer") or "")
-    clean: list[dict] = []
-    for h in data.highlights:
-        start, end = min(h.start, n), min(h.end, n)
-        if end <= start:
-            continue
-        kept = []
-        for c in clean:                          # trim earlier ranges that the new one covers
-            if c["end"] <= start or c["start"] >= end:
-                kept.append(c)
-                continue
-            if c["start"] < start:
-                kept.append({**c, "end": start})
-            if c["end"] > end:
-                kept.append({**c, "start": end})
-        clean = kept + [{"start": start, "end": end, "kind": h.kind}]
-    a.highlights = sorted(clean, key=lambda x: x["start"])
+    a.highlights = clean_highlights(data.highlights, len((a.feedback or {}).get("model_answer") or ""))
     db.commit()
     return a.highlights
 
@@ -193,3 +242,73 @@ def get_dashboard(user: User = Depends(get_current_user), db: Session = Depends(
 @router.get("/insights")
 def get_insights(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     return insight_svc.insights(db, user)
+
+
+COACH_EVERY = timedelta(days=7)
+
+
+def _coach_out(r: CoachReport | None) -> dict:
+    if not r:
+        return {"report": None, "next_at": None}
+    created = r.created_at if r.created_at.tzinfo else r.created_at.replace(tzinfo=timezone.utc)
+    return {"report": {**r.content, "language": r.language, "created_at": created}, "next_at": created + COACH_EVERY}
+
+
+@router.get("/insights/coach")
+def get_coach(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """The latest AI coach report, when the next one can be made, and whether there is enough history yet."""
+    r = db.scalars(select(CoachReport).where(CoachReport.user_id == user.id).order_by(CoachReport.created_at.desc()).limit(1)).first()
+    return {**_coach_out(r), "ready": insight_svc.coach_ready(insight_svc.coach_data(db, user))}
+
+
+class CoachIn(BaseModel):
+    feedback_language: Literal["en", "fa"] = "en"
+
+
+@router.post("/insights/coach", status_code=status.HTTP_201_CREATED)
+async def make_coach(body: CoachIn, user: User = Depends(ai_rate_limit), db: Session = Depends(get_db),
+                     provider: LLMProvider = Depends(get_provider)):
+    """Asks the AI coach to read the learner's own aggregated mistakes and results. Once a week at most."""
+    last = db.scalars(select(CoachReport).where(CoachReport.user_id == user.id).order_by(CoachReport.created_at.desc()).limit(1)).first()
+    if last:
+        nxt = _coach_out(last)["next_at"]
+        if datetime.now(timezone.utc) < nxt:
+            raise HTTPException(429, detail={"code": "coach_recent", "message": "Your coach report updates once a week.", "next_at": nxt.isoformat()})
+    data = insight_svc.coach_data(db, user)
+    if not insight_svc.coach_ready(data):
+        raise HTTPException(422, detail={"code": "coach_not_enough", "message": "Practise a little more first: the coach needs a few marked answers or a test."})
+    db.commit()  # don't hold the connection while the AI works
+    out = await provider.generate(system=prompts.COACH_SYSTEM,
+                                  prompt=prompts.coach_prompt(data=json.dumps(data, default=str, ensure_ascii=False),
+                                                              feedback_language=body.feedback_language),
+                                  schema=CoachOutput, temperature=0.3, timeout_seconds=60)
+    content = {"summary": out.summary.strip(), "prompt_version": prompts.COACH_PROMPT_VERSION,
+               "focus": [f.model_dump() for f in out.focus[:3]]}
+    r = CoachReport(user_id=user.id, content=content, language=body.feedback_language)
+    db.add(r)
+    db.commit()
+    db.refresh(r)
+    return {**_coach_out(r), "ready": True}
+
+
+@router.get("/insights/drill")
+def get_drill(category: str | None = Query(None, max_length=40), user: User = Depends(get_current_user),
+              db: Session = Depends(get_db)):
+    """Practice items built from the learner's own corrected mistakes."""
+    return {"category": category, "items": insight_svc.drill_items(db, user, category)}
+
+
+@router.post("/insights/drill/done", status_code=status.HTTP_204_NO_CONTENT)
+def drill_done(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Marks today's drill as done (for the daily plan)."""
+    from app.models import UsageEvent
+    db.add(UsageEvent(user_id=user.id, kind="drill_done"))
+    db.commit()
+
+
+@router.post("/insights/shadow/done", status_code=status.HTTP_204_NO_CONTENT)
+def shadow_done(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Marks today's shadowing as done (for the daily plan)."""
+    from app.models import UsageEvent
+    db.add(UsageEvent(user_id=user.id, kind="shadow_done"))
+    db.commit()

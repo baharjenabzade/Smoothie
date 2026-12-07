@@ -8,12 +8,14 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
-from app.models import Answer, PracticeSession, UsageEvent, User
+from app.models import Answer, PracticeSession, UsageEvent, User, WritingAnswer
 
-QUOTA_KINDS = ("text_evaluation", "voice_evaluation", "story_adapt", "vocab_generate", "dictionary_ai")
+QUOTA_KINDS = ("text_evaluation", "voice_evaluation", "story_adapt", "sample_answer", "vocab_generate", "dictionary_ai", "writing_evaluation")
 
 
 def is_premium(user: User) -> bool:
+    if get_settings().open_beta:
+        return True
     if user.plan != "premium":
         return False
     if user.premium_until is None:
@@ -32,8 +34,10 @@ def limits() -> dict[str, int]:
         "text_evaluation": s.free_text_evaluations_per_day,
         "voice_evaluation": s.free_voice_evaluations_per_day,
         "story_adapt": s.free_story_adaptations_per_day,
+        "sample_answer": s.free_sample_answers_per_day,
         "vocab_generate": s.free_vocab_generations_per_day,
         "dictionary_ai": s.free_dictionary_ai_per_day,
+        "writing_evaluation": s.free_writing_evaluations_per_day,
     }
 
 
@@ -43,6 +47,9 @@ def usage_today(db: Session, user: User, kind: str) -> int:
         mode = "text" if kind == "text_evaluation" else "voice"
         return db.scalar(select(func.count()).select_from(Answer).join(PracticeSession).where(
             PracticeSession.user_id == user.id, Answer.input_mode == mode, Answer.created_at >= start)) or 0
+    if kind == "writing_evaluation":
+        return db.scalar(select(func.count()).select_from(WritingAnswer).where(
+            WritingAnswer.user_id == user.id, WritingAnswer.created_at >= start)) or 0
     return db.scalar(select(func.count()).select_from(UsageEvent).where(
         UsageEvent.user_id == user.id, UsageEvent.kind == kind, UsageEvent.created_at >= start)) or 0
 
@@ -68,9 +75,11 @@ def plan_summary(db: Session, user: User) -> dict:
         "plan": "premium" if premium else "free",
         "premium_until": user.premium_until if premium else None,
         "limits": None if premium else limits(),
+        "mock_tests_per_week": None if premium else s.free_mock_tests_per_week,
         "usage": {k: usage_today(db, user, k) for k in QUOTA_KINDS},
         "prices": {"currency": s.price_currency, "monthly": s.price_monthly, "yearly": s.price_yearly},
-        "payments_connected": s.payments_provider != "none",
+        "open_beta": s.open_beta,
+        "payments_connected": s.payments_provider != "none" and bool(s.zarinpal_merchant_id),
     }
 
 

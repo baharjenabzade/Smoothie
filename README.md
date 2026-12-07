@@ -1,13 +1,26 @@
+# Smoothie — IELTS preparation
+
+Practise IELTS Speaking with instant AI feedback, get Writing Task 1 and Task 2 marked on the four official criteria, and sit complete Listening, Reading and Writing tests on a screen laid out like the computer-delivered exam. One dashboard turns every answer, essay and test into an overall band and a band per skill. English and Persian (RTL), light and dark themes.
+
+Live beta: https://baharjbz-smoothie.hf.space
+
 ## Preview
+
+![A tour of Smoothie: the landing page, the skill dashboard, speaking practice, writing feedback, insights with the AI coach, the exam simulator catalogue, a test page and the exam screen](assets/smoothie-tour.gif)
 
 | Landing Page | Speaking Parts | Practice Features |
 | :---: | :---: | :---: |
 | <img src="assets/hero.png" width="300" alt="Landing Page"> | <img src="assets/speaking-parts.png" width="300" alt="Speaking Parts"> | <img src="assets/practice-features.png" width="300" alt="Practice Features"> |
 
+## What it does
 
-# Smoothie — IELTS Speaking practice
-
-Practise IELTS Speaking Parts 1–3, get structured AI feedback (Gemini), track recurring mistakes, build a vocabulary notebook, group related topics and reuse personal stories. English and Persian (RTL), light and dark themes.
+| Area | What the learner gets |
+|---|---|
+| Speaking | Parts 1–3 typed or recorded, a band per criterion, corrected sentences, a model answer, mock tests, shadowing and a fix-it drill built from their own mistakes |
+| Writing | Task 1 (charts drawn like the printed paper) and Task 2 in practice or timed mode; a band per criterion, notes on every paragraph, corrections and a band 8 model answer to highlight |
+| Exam simulator | Cambridge IELTS 1–21 (four tests per book, used under licence) plus an original Smoothie test. Take the full test (Listening → Reading → Writing) or one skill in practice mode (no timer, check each part) or exam mode (timed, audio once). One test is free; the rest need Premium |
+| Dashboard | Overall band and one band per skill (Speaking, Writing, Reading, Listening) with trends, plus recent work across all skills |
+| Insights | Recurring grammar mistakes from both speaking and writing, accuracy by Reading/Listening question type, writing criteria averages, and a weekly AI coach report naming the three things that cost the most |
 
 ## Stack
 
@@ -65,6 +78,27 @@ cd ..\backend; .\.venv\Scripts\python -m uvicorn app.main:app --port 8010
 
 FastAPI serves the built frontend from `frontend/dist` on the same origin. For production set `ENVIRONMENT=production`, a strong `JWT_SECRET`, `COOKIE_SECURE=true`, and serve over HTTPS.
 
+## Deploy
+
+The live beta runs on a free Hugging Face Space. Redeploy steps and the Space secrets are in `deploy/huggingface/HOWTO.md`. Every start runs the migrations and the seed. The Space's SQLite file resets whenever the Space rebuilds.
+
+### Render (alternative)
+
+The repo ships a `Dockerfile` (builds the frontend, then serves everything from FastAPI) and a `render.yaml` Blueprint set up for Render's free plan.
+
+1. Push the repo to GitHub.
+2. On render.com: **New → Blueprint**, pick the repo and branch. It creates the `smoothie` web service and a free Postgres, both in Frankfurt. When asked, paste your `GEMINI_API_KEY` and put your own email in `ADMIN_EMAILS`. `JWT_SECRET` is generated for you.
+3. Every start runs `alembic upgrade head` and the seed (questions, library, sample answers), so there is nothing to run by hand.
+4. Register on the live site with the `ADMIN_EMAILS` address straight away: that account gets the Studio.
+
+Free-plan limits: the service sleeps after ~15 minutes idle (first visit then takes about a minute), club voice notes are lost on restart (no disk), and the free Postgres is deleted after 30 days. `OPEN_BETA=true` unlocks every feature for everyone; set it to `false` to bring back Free/Premium limits.
+
+### Payments (Zarinpal)
+
+Premium is sold in Toman through Zarinpal. Set `PAYMENTS_PROVIDER=zarinpal`, your `ZARINPAL_MERCHANT_ID` and `PUBLIC_BASE_URL`. Keep `ZARINPAL_SANDBOX=true` until Zarinpal approves the merchant account, then set it to `false`. A payment only grants Premium after the server verifies it with Zarinpal for the exact amount; the callback is `/api/billing/zarinpal/callback`.
+
+Production refuses to start without a strong `JWT_SECRET` (32+ characters) and `COOKIE_SECURE=true`. Run a single instance: rate limits and live chat are kept in memory.
+
 ## Tests
 
 ```powershell
@@ -83,14 +117,15 @@ backend/
   app/core/              settings, security (hashing/JWT), auth deps, rate limiter
   app/models/            SQLAlchemy models (questions shared, everything else user-owned)
   app/schemas/           request/response schemas
-  app/api/routes/        auth, account, content, practice, groups, stories, vocabulary
-  app/services/          evaluation (band validation), insights (weaknesses, recommendations)
+  app/api/routes/        auth, account, content, practice, groups, stories, vocabulary, writing, simulator
+  app/services/          evaluation (band validation), insights (skill bands, mistakes, question types, coach data)
   app/ai/                provider interface + Gemini, versioned prompts, output schemas
-  app/seed/              original IELTS-style question bank (107 questions, 25 topics)
+  app/seed/              original question bank, writing tasks, simulator tests, papers.py (test catalogue + licensed content loader)
+  content/cambridge/     licensed Cambridge IELTS files (JSON, audio, chart images): gitignored, never committed
   alembic/               migrations
 frontend/src/
   pages/                 landing (hero animation), auth, privacy
-  app/                   dashboard, practice, library, stories, vocabulary, insights, history, account
+  app/                   dashboard, practice, writing, simulator (catalogue, test page, exam screen), insights, library, stories, vocabulary, history, account
   components/            UI kit, hero animation, band chart, results view
   i18n/                  en.ts, fa.ts (type-checked to have the same keys)
   styles/                tokens.css (palette, light/dark), components, pages
@@ -113,6 +148,13 @@ frontend/src/
 
 Microphone access needs a real browser (Chrome, Edge, Firefox, Safari) on `localhost` or HTTPS. The in-app preview pane blocks it.
 
+## Writing, exam simulator and AI coach
+
+- **Writing**: `POST /api/writing/evaluate` marks one task with Gemini (prompt version `writing-1.1`). Bands are validated and rounded on the server: Task 2 counts twice as much as Task 1. Grammar mistakes found in essays are stored with the speaking ones, so Insights and the fix-it drill use both. Free accounts get `FREE_WRITING_EVALUATIONS_PER_DAY` marked answers (default 2, one full Writing test).
+- **Exam simulator**: tests are `test -> parts -> groups -> questions` (see `app/seed/simulator.py`). The answer key never leaves the server before grading. Reading and Listening raw scores convert to bands with the practice tables in the same file. Listening uses the original recording when a test has one, otherwise the browser's voice.
+- **Cambridge IELTS 1–21**: each test is one file, `backend/content/cambridge/<book>-<test>.json`, next to its audio and chart images (format in `app/seed/papers.py`). A test without a file shows as "Coming soon". `CAMBRIDGE_FREE_TEST` (default `cambridge-1-1`) is free and the rest need Premium. Audio and images are served only through `/api/simulator/papers/{id}/assets/{name}` to learners who may open the test. The content is licensed: keep it out of git and out of any public deploy (the GitHub repo and the Space are public). Deploy it from a private store instead.
+- **AI coach**: `POST /api/insights/coach` sends the learner's aggregated mistakes and scores (no name or email) to Gemini and stores a three-point report. One report a week per learner, and only once there is enough history.
+
 ## Content studio (admins)
 
 Make your account an admin, then open **Content studio** in the sidebar:
@@ -134,5 +176,5 @@ Templates for every import are in `content-templates/` (also downloadable inside
 
 - Band scores are AI estimates, computed server-side from the criteria: three for typed answers (pronunciation is never scored from text), four for spoken answers.
 - Evaluation prompts are versioned (`app/ai/prompts.py`) and stored with every answer.
-- The question bank is original, written for Smoothie, not copied from official papers.
-- Not built yet: flashcards/spaced repetition, live voice calls (WebRTC), real payment checkout.
+- The speaking question bank, writing tasks and the Smoothie practice test are original, written for Smoothie. Cambridge IELTS tests are used under licence and are not stored in this repository.
+- Not built yet: live voice calls (WebRTC).

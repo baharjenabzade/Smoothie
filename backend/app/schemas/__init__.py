@@ -1,7 +1,7 @@
 from datetime import date, datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, computed_field, field_validator
 
 Lang = Literal["en", "fa"]
 VocabTypeIn = Literal["word", "collocation", "idiom", "phrasal_verb", "expression"]
@@ -54,6 +54,13 @@ class UserOut(ORM):
     discoverable: bool = False
     show_band: bool = False
     is_admin: bool = False
+    has_password: bool = True
+
+    @computed_field
+    @property
+    def open_beta(self) -> bool:
+        from app.core.config import get_settings
+        return get_settings().open_beta
 
 
 class AccountUpdate(BaseModel):
@@ -72,12 +79,26 @@ class AccountUpdate(BaseModel):
 
 
 class PasswordChange(BaseModel):
-    current_password: str = Field(min_length=1, max_length=128)
+    current_password: str = Field(default="", max_length=128)  # not needed when the account has no password yet
     new_password: str = Field(min_length=8, max_length=128)
 
 
 class DeleteAccountIn(BaseModel):
-    password: str = Field(min_length=1, max_length=128)
+    password: str = Field(default="", max_length=128)  # Google-only accounts have none to give
+
+
+class ForgotIn(BaseModel):
+    email: EmailStr
+
+
+class ResetIn(BaseModel):
+    token: str = Field(min_length=10, max_length=2000)
+    new_password: str = Field(min_length=8, max_length=128)
+
+
+class GoogleIn(BaseModel):
+    credential: str = Field(min_length=10, max_length=4000)
+    ref: str | None = Field(default=None, max_length=16)
 
 
 # ---- topics / questions -----------------------------------------------------
@@ -134,6 +155,7 @@ class AnswerIn(BaseModel):
     group_id: int | None = None
     story_id: int | None = None
     feedback_language: Lang = "en"
+    retry_of: int | None = None  # answering the same question again, improving on this answer
 
     @field_validator("text")
     @classmethod
@@ -157,6 +179,8 @@ class AnswerOut(ORM):
     pronunciation: float | None = None
     feedback: dict
     highlights: list = []
+    retry_of_id: int | None = None
+    metrics: dict | None = None
     provider: str
     model: str
     prompt_version: str
@@ -171,6 +195,11 @@ class HighlightIn(BaseModel):
     start: int = Field(ge=0)
     end: int = Field(gt=0)
     kind: HighlightKind
+
+
+class ModelAnswerIn(BaseModel):
+    band: float = Field(ge=5.0, le=9.0, multiple_of=0.5)
+    feedback_language: Lang = "en"
 
 
 class HighlightsIn(BaseModel):
@@ -261,6 +290,32 @@ class AdaptOut(BaseModel):
     details_not_fitting: list[str]
     missing_information_questions: list[str]
     tips: list[str]
+
+
+class MemorableIn(BaseModel):
+    question_id: int
+    story_id: int | None = None
+    answer_id: int | None = None
+    level: Literal["realistic", "vivid", "wild"] = "vivid"
+    band: float | None = Field(default=None, ge=5.0, le=9.0, multiple_of=0.5)
+    feedback_language: Lang = "en"
+
+
+class KeyPhraseOut(BaseModel):
+    phrase: str
+    meaning: str
+
+
+class MemorableOut(BaseModel):
+    answer: str
+    memory_hook: str
+    key_phrases: list[KeyPhraseOut]
+    also_fits: list[str]
+    gaps: list[str]
+    references: list[str] = []
+    invented: bool = False
+    band: float
+    check: dict = {}
 
 
 # ---- vocabulary -------------------------------------------------------------

@@ -1,11 +1,12 @@
-import { AlertCircle } from "lucide-react";
+import { AlertCircle, ArrowRight } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import { Illo } from "../components/Illustrations";
-import { Field, LangToggle, Logo, PasswordInput, ThemeToggle } from "../components/ui";
+import { Field, PasswordInput } from "../components/ui";
 import { api, ApiError } from "../lib/api";
 import { useAuth } from "../lib/auth";
-import { useDocumentTitle } from "../lib/hooks";
+import { useDocumentTitle, useQuery } from "../lib/hooks";
+import { AuthShell } from "../components/AuthShell";
+import { GoogleButton } from "../components/GoogleButton";
 import { useI18n, type Key } from "../lib/i18n";
 import "../styles/auth.css";
 
@@ -29,6 +30,16 @@ export default function AuthPage({ mode }: { mode: "login" | "register" }) {
   const [errors, setErrors] = useState<Errors>({});
   const [formError, setFormError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
+  const providers = useQuery(() => api.authProviders(), []);
+
+  async function google(credential: string) {
+    setFormError(null);
+    setBusy(true);
+    try {
+      setUser(await api.googleSignIn(credential, ref));
+      nav(from, { replace: true });
+    } catch (err) { setFormError(err); } finally { setBusy(false); }
+  }
 
   function validate(): Errors {
     const e: Errors = {};
@@ -71,14 +82,8 @@ export default function AuthPage({ mode }: { mode: "login" | "register" }) {
   }
 
   return (
-    <div className="auth">
-      <header className="auth-top">
-        <Logo size={28} />
-        <div className="row"><LangToggle compact /><ThemeToggle /></div>
-      </header>
-      <main className="auth-main">
-        <div className="auth-art" aria-hidden="true"><Illo name={isReg ? "community" : "speaking"} size={320} /></div>
-        <form className="auth-card" onSubmit={submit} noValidate>
+    <AuthShell>
+        <form key={mode} className="auth-form" onSubmit={submit} noValidate>
           <div className="auth-head">
             <h1>{isReg ? t("auth.register.title") : t("auth.login.title")}</h1>
             <p className="muted">{isReg ? t("auth.register.sub") : t("auth.login.sub")}</p>
@@ -110,12 +115,23 @@ export default function AuthPage({ mode }: { mode: "login" | "register" }) {
                 value={password} onChange={(e) => setPassword(e.target.value)} aria-invalid={invalid} aria-describedby={describedBy} />
             )}
           </Field>
+          {!isReg && providers.data?.password_reset && (
+            <Link className="auth-forgot" to="/forgot-password">{t("auth.forgot.link")}</Link>
+          )}
 
           <button className="btn btn-primary btn-lg btn-block" type="submit" disabled={busy}>
             {busy && <span className="spinner" aria-hidden="true" />}
             {isReg ? (busy ? t("auth.register.submitting") : t("auth.register.submit"))
               : (busy ? t("auth.login.submitting") : t("auth.login.submit"))}
+            {!busy && <ArrowRight className="flip" aria-hidden="true" />}
           </button>
+
+          {providers.data?.google_client_id && (
+            <>
+              <div className="auth-or" role="separator"><span>{t("auth.or")}</span></div>
+              <GoogleButton clientId={providers.data.google_client_id} register={isReg} onCredential={google} />
+            </>
+          )}
 
           {isReg && <p className="subtle">{t("auth.privacyNote")} <Link to="/privacy">{t("landing.footer.privacy")}</Link></p>}
 
@@ -124,7 +140,6 @@ export default function AuthPage({ mode }: { mode: "login" | "register" }) {
             <Link to={isReg ? "/login" : "/register"} state={loc.state}>{isReg ? t("auth.toLoginLink") : t("auth.toRegisterLink")}</Link>
           </p>
         </form>
-      </main>
-    </div>
+    </AuthShell>
   );
 }

@@ -12,16 +12,16 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
-from app.core.deps import get_current_user
+from app.core.deps import get_current_user, session_user
 from app.core.ratelimit import limiter
-from app.core.security import decode_access_token
 from app.db import get_db
 from app.models import (
     Answer, Block, Club, ClubMember, ClubPost, PartnerRequest, PracticeSession, Question, Report, RoomMember,
     RoomMessage, SpeakingRoom, User,
 )
 from app.schemas import QuestionOut
-from app.services.community import blocked_ids, estimate, hub, partner_ids, public_user
+from app.services.community import blocked_ids, delete_voice_files, display_name, estimate, hub, partner_ids, public_user
+from app.services.notifications import forget_actor, notify, notify_once
 
 router = APIRouter(tags=["community"])
 
@@ -121,6 +121,7 @@ def delete_club(club_id: int, user: User = Depends(get_current_user), db: Sessio
     m = _member(db, club_id, user.id) if c else None
     if not c or not m or m.role != "owner" or c.is_official:
         raise _403()
+    delete_voice_files(db, club_id=c.id)
     db.delete(c)
     db.commit()
 
@@ -240,6 +241,9 @@ def create_room(data: RoomIn, user: User = Depends(get_current_user), db: Sessio
     db.flush()
     for uid in {user.id} | invites:
         db.add(RoomMember(room_id=r.id, user_id=uid))
+    for uid in invites:
+        notify(db, uid, "room_invite", actor_id=user.id, data={"name": display_name(user), "title": r.title, "room_id": r.id},
+               link=f"/app/sessions/{r.id}")
     db.add(RoomMessage(room_id=r.id, user_id=None, kind="system", body="room_created"))
     db.commit()
     return room_summary(db, r, user)
@@ -329,6 +333,13 @@ class MessageIn(BaseModel):
 
 async def _publish(db: Session, room: SpeakingRoom, msg: RoomMessage, user: User) -> dict:
     out = message_out(db, msg, user)
+    away = set(db.scalars(select(RoomMember.user_id).where(RoomMember.room_id == room.id)))         - set(hub.online(room.id)) - {user.id} - blocked_ids(db, user.id)
+    for uid in away:
+        notify_once(db, uid, "room_message", "room_id", room.id, actor_id=user.id,
+                    data={"room_id": room.id, "title": room.title, "name": display_name(user)},
+                    link=f"/app/sessions/{room.id}")
+    if away:
+        db.commit()
     # Recipients compare author.id with their own id; people blocked with the sender don't receive it.
     await hub.broadcast(room.id, {"type": "message", "message": {**out, "mine": False}},
                         skip_user_ids=blocked_ids(db, user.id))
@@ -389,8 +400,12 @@ def voice_file(message_id: int, user: User = Depends(get_current_user), db: Sess
 
 @router.websocket("/ws/rooms/{room_id}")
 async def room_socket(ws: WebSocket, room_id: int, db: Session = Depends(get_db)):
-    token = ws.cookies.get(get_settings().cookie_name)
-    user_id = decode_access_token(token) if token else None
+    origin = ws.headers.get("origin")
+    if origin and origin.split("://", 1)[-1] != ws.headers.get("host") and origin not in get_settings().cors_origins:
+        await ws.close(code=4403)  # another site's page can't listen in with the learner's cookie
+        return
+    user = session_user(db, ws.cookies.get(get_settings().cookie_name))
+    user_id = user.id if user else None
     ok = bool(user_id and db.get(SpeakingRoom, room_id) and _room_member(db, room_id, user_id))
     db.close()  # don't hold a DB connection for the life of the socket
     if not ok:
@@ -482,6 +497,8 @@ def send_request(data: PartnerRequestIn, user: User = Depends(get_current_user),
         raise HTTPException(409, detail={"code": "request_exists", "message": "You already have a request or partnership with this learner."})
     r = PartnerRequest(from_id=user.id, to_id=target.id, message=data.message.strip())
     db.add(r)
+    notify(db, target.id, "partner_request", actor_id=user.id, data={"name": display_name(user), "message": r.message},
+           link="/app/clubs?tab=partners")
     db.commit()
     return {"request_id": r.id}
 
@@ -496,6 +513,8 @@ def _respond(db: Session, user: User, request_id: int, action: str) -> None:
         raise _404("Request not found.")
     r.status = {"accept": "accepted", "decline": "declined", "withdraw": "withdrawn"}[action]
     r.responded_at = datetime.now(timezone.utc)
+    if action == "accept":
+        notify(db, r.from_id, "partner_accepted", actor_id=user.id, data={"name": display_name(user)}, link="/app/clubs?tab=partners")
     db.commit()
 
 
@@ -527,6 +546,7 @@ def block(data: BlockIn, user: User = Depends(get_current_user), db: Session = D
     r = _open_request(db, user.id, data.user_id)
     if r:
         r.status = "ended" if r.status == "accepted" else "declined"
+    forget_actor(db, user.id, data.user_id)
     try:
         db.commit()
     except IntegrityError:

@@ -1,23 +1,93 @@
-.auth { min-height: 100dvh; display: grid; grid-template-rows: auto 1fr; }
-.auth-top { display: flex; align-items: center; justify-content: space-between; padding: var(--s-4) clamp(20px, 4vw, 40px); }
-.auth-main { display: grid; place-items: center; padding: var(--s-6) 20px var(--s-16); position: relative; }
-.auth-main::before {
-  /* a single quiet nod to the brand blend, behind the card */
-  content: ""; position: absolute; inset-inline: 10%; top: 50%; height: 2px; background: var(--blend); opacity: 0.35;
-}
-.auth-card {
-  position: relative; width: min(420px, 100%); display: grid; gap: var(--s-5);
-  background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg);
-  padding: clamp(24px, 5vw, 40px); box-shadow: var(--shadow-2);
-}
-.auth-head { display: grid; gap: var(--s-2); }
-.auth-head h1 { font-size: var(--fs-2xl); }
-.auth-switch { font-size: var(--fs-sm); color: var(--ink-2); text-align: center; }
+/* Split layout: smoke on a stack of paper (left), the form on the page itself (right).
+   Adapted from "Smoke Login" by Aakash Mehra, in the brand palette. */
+.auth { min-height: 100dvh; display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); background: var(--bg); }
 .boot { min-height: 100dvh; }
-.auth-main { grid-template-columns: auto; }
-.auth-art { display: none; }
-@media (min-width: 1000px) {
-  .auth-main { grid-template-columns: minmax(0, 360px) minmax(0, 420px); justify-content: center; gap: var(--s-16); align-items: center; }
-  .auth-art { display: block; position: relative; z-index: 1; }
-  .auth-art .illo { --illo-cut: var(--bg); }
+
+.auth-panel { position: relative; padding: var(--s-6); isolation: isolate; }
+.auth-sheet, .auth-paper { position: absolute; inset: var(--s-6); border-radius: 28px; }
+.auth-sheet { background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow-1); }
+.auth-sheet-2 { transform: rotate(-2.4deg) translate(-6px, 8px); opacity: 0.55; }
+.auth-sheet-1 { transform: rotate(1.3deg) translate(4px, 4px); opacity: 0.8; }
+.auth-paper {
+  overflow: hidden; display: flex; flex-direction: column; justify-content: space-between;
+  padding: clamp(24px, 3.5vw, 44px); box-shadow: var(--shadow-2);
+  /* shows until WebGL draws, and stays if it can't */
+  background: radial-gradient(120% 90% at 20% 110%, color-mix(in oklab, var(--coral) 22%, transparent), transparent 60%),
+              radial-gradient(90% 80% at 100% 0%, color-mix(in oklab, var(--violet) 26%, transparent), transparent 60%), var(--surface);
 }
+.smoke-canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 900ms var(--ease); }
+.smoke-canvas[data-ready] { opacity: 1; }
+.auth-grain {
+  position: absolute; inset: 0; pointer-events: none; opacity: 0.18; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.auth-paper-top, .auth-paper-copy { position: relative; }
+.auth-paper-top { display: inline-flex; align-self: flex-start; padding: 8px 14px; border-radius: 999px;
+  background: color-mix(in oklab, var(--bg) 78%, transparent); backdrop-filter: blur(8px); }
+.auth-paper-copy { max-width: 26ch; padding: var(--s-4) var(--s-5); border-radius: var(--r-lg);
+  background: color-mix(in oklab, var(--bg) 72%, transparent); backdrop-filter: blur(10px); }
+.auth-paper-title { font-family: var(--font-display); font-size: var(--fs-2xl); line-height: 1.15; color: var(--ink); text-wrap: balance; }
+.auth-paper-sub { margin-top: var(--s-2); color: var(--ink-2); font-size: var(--fs-sm); }
+
+.auth-side { display: grid; grid-template-rows: auto 1fr; padding: var(--s-6) clamp(20px, 5vw, 64px) var(--s-10); }
+.auth-tools { display: flex; justify-content: flex-end; gap: var(--s-2); }
+.auth-col { display: grid; align-content: center; justify-items: center; }
+.auth-form { width: min(380px, 100%); display: grid; gap: var(--s-5); padding-block: var(--s-8); }
+.auth-head { display: grid; gap: var(--s-2); }
+.auth-head h1 { font-size: var(--fs-3xl); letter-spacing: -0.02em; line-height: 1.1; }
+.auth-switch { font-size: var(--fs-sm); color: var(--ink-2); text-align: center; }
+
+/* slightly roomier fields and buttons than the app's own */
+.auth-form .input { height: 48px; border-radius: var(--r-md); }
+.auth-form .btn-lg { border-radius: var(--r-md); }
+.auth-form .btn-primary svg { transition: transform 200ms var(--ease); }
+.auth-form .btn-primary:hover:not(:disabled) svg { transform: translateX(3px); }
+:dir(rtl) .auth-form .btn-primary:hover:not(:disabled) svg { transform: translateX(-3px) scaleX(-1); }
+
+/* staggered blur-rise entrance */
+@keyframes auth-rise { from { opacity: 0; transform: translateY(10px); filter: blur(6px); } }
+@keyframes auth-fade { from { opacity: 0; } }
+.auth-form > * { animation: auth-rise 620ms var(--ease) both; }
+.auth-form > :nth-child(2) { animation-delay: 60ms; } .auth-form > :nth-child(3) { animation-delay: 120ms; }
+.auth-form > :nth-child(4) { animation-delay: 180ms; } .auth-form > :nth-child(5) { animation-delay: 240ms; }
+.auth-form > :nth-child(6) { animation-delay: 300ms; } .auth-form > :nth-child(7) { animation-delay: 360ms; }
+.auth-form > :nth-child(n+8) { animation-delay: 420ms; }
+.auth-paper-copy { animation: auth-rise 800ms var(--ease) 250ms both; }
+@media (prefers-reduced-motion: reduce) {
+  .auth-form > *, .auth-paper-copy { animation-name: auth-fade; animation-duration: 200ms; }
+}
+
+/* narrow screens: the paper becomes a short band above the form */
+@media (max-width: 899px) {
+  .auth { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+  .auth-panel { height: 30dvh; min-height: 180px; padding: var(--s-3); }
+  .auth-sheet, .auth-paper { inset: var(--s-3); border-radius: var(--r-lg); }
+  .auth-sheet { display: none; }
+  .auth-paper { padding: var(--s-4); }
+  .auth-paper-copy { display: none; }
+  .auth-side { padding-top: var(--s-2); }
+  .auth-tools { position: absolute; top: calc(var(--s-3) + var(--s-3)); inset-inline-end: calc(var(--s-3) + var(--s-3)); padding: 2px; border-radius: 999px;
+    background: color-mix(in oklab, var(--bg) 78%, transparent); backdrop-filter: blur(8px); }
+  .auth-form { padding-block: var(--s-4); }
+  .auth-head h1 { font-size: var(--fs-2xl); }
+}
+
+/* forgot-password link and the Google button */
+.auth-forgot { justify-self: end; margin-top: calc(var(--s-3) * -1); font-size: var(--fs-sm); color: var(--ink-2); }
+.auth-forgot:hover { color: var(--ink); }
+.auth-or { display: flex; align-items: center; gap: var(--s-3); color: var(--ink-3); font-size: var(--fs-xs); margin-block: calc(var(--s-1) * -1); }
+.auth-or::before, .auth-or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+/* Google draws its button in an iframe. Its page is light, and a cross-origin iframe whose color scheme differs from
+   the page's gets an opaque white backdrop: that was the white box in dark mode. Matching the scheme keeps it clear. */
+.google-btn { position: relative; display: grid; min-height: 44px; color-scheme: light; }
+.google-real { display: flex; justify-content: center; align-items: center; }
+.google-btn.is-custom .google-real { position: absolute; inset: 0; opacity: 0.001; }
+.google-face {
+  display: flex; align-items: center; justify-content: center; gap: var(--s-3); height: 48px; border-radius: var(--r-md);
+  background: var(--coral); color: #231f42; font-size: var(--fs-sm); font-weight: 600; transition: background 150ms var(--ease);
+}
+.google-btn.is-custom:hover .google-face { background: color-mix(in oklab, var(--coral) 85%, var(--peach)); }
+.google-btn.is-custom:focus-within .google-face { outline: 2px solid var(--focus); outline-offset: 2px; }
+.google-g { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #fff; }
+.google-btn iframe { color-scheme: light; border-radius: var(--r-sm); }
+:lang(fa) .auth-paper-title { font-weight: 750; line-height: 1.45; }

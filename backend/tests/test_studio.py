@@ -29,10 +29,11 @@ def test_studio_is_admin_only(client):
 
 def test_question_import_dry_run_then_save(client):
     make_admin(client)
+    before = client.get("/api/studio/overview").json()["questions"]
     r = client.post("/api/studio/questions/import", json={"format": "csv", "data": CSV, "dry_run": True}).json()
     assert r["valid"] == 2 and len(r["errors"]) == 2
     assert {e["row"] for e in r["errors"]} == {3, 4}  # missing cue points, bad part
-    assert client.get("/api/studio/overview").json()["questions"] == 107  # nothing saved
+    assert client.get("/api/studio/overview").json()["questions"] == before  # nothing saved
     # saving requires the rights confirmation
     assert client.post("/api/studio/questions/import", json={"format": "csv", "data": CSV, "dry_run": False}).status_code == 422
     r = client.post("/api/studio/questions/import", json={"format": "csv", "data": CSV, "dry_run": False, "rights_confirmed": True}).json()
@@ -122,3 +123,15 @@ def test_chunking_and_tokens():
     assert len(chunks) > 3 and all(len(c) <= 1100 for c in chunks)
     assert tokens("The Hometown's bazaar is VERY busy") == ["hometown", "bazaar", "busy"]
     assert "بازار" in tokens("بازار شهر من")
+
+
+def test_exam_bank_is_seeded_with_valid_topics(client):
+    import json
+    from pathlib import Path
+    from app.seed.content import TOPICS
+    bank = json.loads((Path(__file__).parents[1] / "app/seed/exam_bank.json").read_text(encoding="utf8"))
+    assert all(set(q["topics"]) <= TOPICS.keys() and q["topics"] for q in bank)
+    assert all(q["cue_points"] for q in bank if q["part"] == 2)
+    register(client)
+    r = client.get("/api/questions", params={"part": 3, "limit": 200, "offset": 200}).json()
+    assert r["total"] > 400 and len(r["items"]) == 200

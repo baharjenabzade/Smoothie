@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="en" dir="ltr">
+<html lang="fa" dir="rtl">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Smoothie — IELTS Speaking practice with honest feedback</title>
-    <meta name="description" content="Practise IELTS Speaking Parts 1, 2 and 3, get structured AI feedback, track recurring mistakes and build reusable stories." />
+    <title>Smoothie — IELTS Speaking, Writing and exam practice with honest feedback</title>
+    <meta name="description" content="Practise IELTS Speaking with AI feedback, get Writing Task 1 and 2 marked on the four official criteria, and sit full Listening, Reading and Writing exams in a real test layout." />
     <link rel="icon" type="image/png" href="/favicon.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="theme-color" content="#FAF8FF" media="(prefers-color-scheme: light)" />
@@ -16,7 +16,8 @@
           var p = JSON.parse(localStorage.getItem("smoothie:prefs") || "{}");
           var dark = p.theme ? p.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
           document.documentElement.dataset.theme = dark ? "dark" : "light";
-          if (p.lang === "fa") { document.documentElement.lang = "fa"; document.documentElement.dir = "rtl"; }
+          // Persian is the default; only a saved choice of English switches it
+          if (p.lang === "en") { document.documentElement.lang = "en"; document.documentElement.dir = "ltr"; }
           // First visit of this tab on the homepage: hold the page under the intro curtain from the first frame.
           if (location.pathname === "/" && !sessionStorage.getItem("smoothie:intro-seen")) document.documentElement.classList.add("intro-on");
         } catch (e) {}

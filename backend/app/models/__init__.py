@@ -61,6 +61,11 @@ class User(Base):
     name: Mapped[str] = mapped_column(String(120))
     email: Mapped[str] = mapped_column(String(255), unique=True, index=True)
     password_hash: Mapped[str] = mapped_column(String(255))
+    session_version: Mapped[int] = mapped_column(Integer, default=0, server_default="0")  # bump to revoke all sessions
+    # Google sign-in: the account's stable Google id ("sub"); email_verified once Google or a reset link proved the inbox
+    google_sub: Mapped[str | None] = mapped_column(String(64), unique=True, nullable=True)
+    email_verified: Mapped[bool] = mapped_column(default=False, server_default="0")
+    has_password: Mapped[bool] = mapped_column(default=True, server_default="1")  # False for Google-only accounts
     target_band: Mapped[float] = mapped_column(Float, default=7.0)
     exam_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
@@ -162,6 +167,11 @@ class Answer(Base):
     feedback: Mapped[dict] = mapped_column(JSON)
     # learner's own highlights on the model answer: [{start, end, kind}] as character offsets
     highlights: Mapped[list] = mapped_column(JSON, default=list, server_default="[]")
+    # "answer again": the earlier answer to the same question this one improves on
+    retry_of_id: Mapped[int | None] = mapped_column(
+        ForeignKey("answers.id", ondelete="SET NULL"), nullable=True, index=True)
+    # measured speaking numbers for voice answers: duration, words per minute, pauses, fillers
+    metrics: Mapped[dict | None] = mapped_column(JSON, nullable=True)
 
     # evaluation metadata
     provider: Mapped[str] = mapped_column(String(40))
@@ -179,7 +189,10 @@ class GrammarIssue(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
-    answer_id: Mapped[int] = mapped_column(ForeignKey("answers.id", ondelete="CASCADE"), index=True)
+    # a mistake comes from a Speaking answer or a Writing answer; exactly one of the two ids is set
+    answer_id: Mapped[int | None] = mapped_column(ForeignKey("answers.id", ondelete="CASCADE"), index=True, nullable=True)
+    writing_answer_id: Mapped[int | None] = mapped_column(ForeignKey("writing_answers.id", ondelete="CASCADE"), index=True, nullable=True)
+    source: Mapped[str] = mapped_column(String(10), default="speaking", server_default="speaking")
     category: Mapped[str] = mapped_column(String(40), index=True)
     original: Mapped[str] = mapped_column(Text)
     correction: Mapped[str] = mapped_column(Text)
@@ -223,6 +236,46 @@ class Review(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
     user: Mapped[User] = relationship(lazy="selectin")
+
+
+class Payment(Base):
+    """One Premium purchase attempt through a payment gateway. Only marked paid after the gateway's server-side
+    verification succeeds for the exact amount; the browser's return to the site proves nothing on its own."""
+    __tablename__ = "payments"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    provider: Mapped[str] = mapped_column(String(20))                 # zarinpal (stripe later)
+    interval: Mapped[str] = mapped_column(String(10))                 # monthly | yearly
+    amount: Mapped[int] = mapped_column(Integer)                      # what is charged, in the currency below
+    currency: Mapped[str] = mapped_column(String(8))                  # IRT (Toman)
+    discount_code_id: Mapped[int | None] = mapped_column(ForeignKey("discount_codes.id", ondelete="SET NULL"), nullable=True)
+    authority: Mapped[str] = mapped_column(String(64), unique=True, index=True)  # the gateway's id for this payment
+    status: Mapped[str] = mapped_column(String(12), default="pending")  # pending | paid | failed | cancelled
+    ref_id: Mapped[str] = mapped_column(String(64), default="", server_default="")  # bank reference after success
+    card_pan: Mapped[str] = mapped_column(String(32), default="", server_default="")  # masked, e.g. 6037-99**-****-1234
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
+    paid_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class MockTest(Base):
+    """A full speaking test in one sitting: Part 1 (4 questions), Part 2 (cue card), Part 3 (3 questions).
+    Every answer is recorded and the whole test is graded at once, like a real examiner. Audio is never stored."""
+    __tablename__ = "mock_tests"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    status: Mapped[str] = mapped_column(String(20), default="in_progress")  # in_progress | done
+    # [{question_id, part, text, cue_points}] in the order they are asked
+    questions: Mapped[list] = mapped_column(JSON, default=list)
+    overall_band: Mapped[float | None] = mapped_column(Float, nullable=True)
+    bands: Mapped[dict | None] = mapped_column(JSON, nullable=True)      # per criterion
+    feedback: Mapped[dict | None] = mapped_column(JSON, nullable=True)   # report, transcripts, part comments
+    metrics: Mapped[dict | None] = mapped_column(JSON, nullable=True)    # measured numbers per answer and in total
+    provider: Mapped[str] = mapped_column(String(40), default="", server_default="")
+    model: Mapped[str] = mapped_column(String(80), default="", server_default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True, index=True)
 
 
 class FlashcardDeck(Base):
@@ -512,3 +565,73 @@ class KnowledgeChunk(Base):
     text: Mapped[str] = mapped_column(Text)
 
     doc: Mapped[KnowledgeDoc] = relationship(back_populates="chunks")
+
+
+class Notification(Base):
+    """One item in a learner's notification list. `kind` + `data` are rendered in the learner's language by the app;
+    `title`/`body` hold admin-written text (news). `link` is an in-app path or an https URL."""
+    __tablename__ = "notifications"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    # the learner who caused it: their notifications go when they delete their account or get blocked
+    actor_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=True, index=True)
+    kind: Mapped[str] = mapped_column(String(30))
+    data: Mapped[dict] = mapped_column(JSON, default=dict)
+    title: Mapped[str] = mapped_column(String(200), default="")
+    body: Mapped[str] = mapped_column(Text, default="")
+    link: Mapped[str] = mapped_column(String(300), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
+    read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class WritingAnswer(Base):
+    """One marked IELTS Academic Writing task (Task 1 report or Task 2 essay). Prompts are static content in
+    app.seed.writing, referred to by id. `mode` is practice (untimed, criteria panel) or exam (timed)."""
+    __tablename__ = "writing_answers"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    prompt_id: Mapped[str] = mapped_column(String(60), index=True)
+    task: Mapped[int] = mapped_column(Integer)  # 1 or 2
+    mode: Mapped[str] = mapped_column(String(10), default="practice")
+    text: Mapped[str] = mapped_column(Text)
+    word_count: Mapped[int] = mapped_column(Integer, default=0)
+    seconds: Mapped[int] = mapped_column(Integer, default=0)
+    overall_band: Mapped[float] = mapped_column(Float)
+    bands: Mapped[dict] = mapped_column(JSON, default=dict)      # per criterion
+    feedback: Mapped[dict] = mapped_column(JSON, default=dict)
+    # learner's own highlights on the model answer: [{start, end, kind}] as character offsets
+    highlights: Mapped[list] = mapped_column(JSON, default=list, server_default="[]")
+    provider: Mapped[str] = mapped_column(String(40), default="")
+    model: Mapped[str] = mapped_column(String(80), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
+
+
+class SimAttempt(Base):
+    """A finished Reading or Listening test in the exam simulator. Tests are static content in app.seed.simulator;
+    answers are graded on the server so the answer key never reaches the browser before the end."""
+    __tablename__ = "sim_attempts"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    test_slug: Mapped[str] = mapped_column(String(60), index=True)
+    skill: Mapped[str] = mapped_column(String(20))  # reading | listening
+    mode: Mapped[str] = mapped_column(String(10), default="exam")
+    answers: Mapped[dict] = mapped_column(JSON, default=dict)
+    score: Mapped[int] = mapped_column(Integer, default=0)
+    total: Mapped[int] = mapped_column(Integer, default=40)
+    band: Mapped[float] = mapped_column(Float, default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
+
+
+class CoachReport(Base):
+    """The AI coach's reading of a learner's stored mistakes and results: a short summary and three things to work on.
+    Generated on request at most once a week, so the cost stays bounded."""
+    __tablename__ = "coach_reports"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    content: Mapped[dict] = mapped_column(JSON, default=dict)
+    language: Mapped[str] = mapped_column(String(5), default="en")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)

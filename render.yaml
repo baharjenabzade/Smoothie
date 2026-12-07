@@ -1,0 +1,48 @@
+# Render Blueprint, FREE beta setup: New > Blueprint > pick this repo and branch. Creates the web service and a Postgres.
+# Every start runs the migrations and the (idempotent) seed (see the Dockerfile's CMD): free instances have no shell.
+#
+# Free-tier limits to know:
+# - the service sleeps after ~15 minutes without visitors; the first visit after that takes about a minute
+# - no persistent disk: voice notes in club rooms are lost on each restart or deploy (everything else is in Postgres)
+# - the free Postgres is deleted 30 days after creation; move to a paid plan (or another Postgres) before then
+#
+# OPEN_BETA=true unlocks every feature for every account. Set it to "false" to bring back the Free/Premium limits,
+# then add PAYMENTS_PROVIDER=zarinpal, ZARINPAL_MERCHANT_ID, ZARINPAL_SANDBOX and PUBLIC_BASE_URL.
+services:
+  - type: web
+    name: smoothie
+    runtime: docker
+    plan: free
+    region: frankfurt        # Gemini is not served in every country; keep the server in a supported region
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: UPLOAD_DIR
+        value: /tmp/uploads
+      - key: OPEN_BETA
+        value: "true"
+      - key: ADMIN_EMAILS
+        sync: false          # your email; that account becomes admin. Register it right after the first deploy
+      - key: GEMINI_API_KEY
+        sync: false          # Render asks for it when you create the Blueprint
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite
+      - key: PAYMENTS_PROVIDER
+        value: none
+      - key: DATABASE_URL
+        fromDatabase:
+          name: smoothie-db
+          property: connectionString
+
+databases:
+  - name: smoothie-db
+    plan: free
+    region: frankfurt
+    databaseName: smoothie
+    user: smoothie

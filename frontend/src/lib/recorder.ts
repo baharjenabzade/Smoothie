@@ -37,8 +37,14 @@ export async function toWav(blob: Blob, sampleRate = 16000): Promise<Blob> {
   return new Blob([out], { type: "audio/wav" });
 }
 
-/** Microphone recorder with a live input level, elapsed time and an automatic time limit. */
-export function useRecorder(maxSeconds: number, opts: { wav?: boolean } = {}) {
+export type PauseStats = { pauses: number; longPauses: number };
+
+/** Silences inside the answer (not before the first word or after the last one).
+ *  A pause is 0.7 s or more of quiet; a long pause is 2 s or more. Quiet is relative to the room's own noise floor. */
+const PAUSE_S = 0.7, LONG_PAUSE_S = 2;
+
+/** Microphone recorder with a live input level, elapsed time, pause counting and an automatic time limit. */
+export function useRecorder(maxSeconds: number, opts: { wav?: boolean; sampleRate?: number } = {}) {
   const [state, setState] = useState<RecState>(() => (recordingSupported() ? "idle" : "unsupported"));
   const [elapsed, setElapsed] = useState(0);
   const [level, setLevel] = useState(0);
@@ -51,6 +57,7 @@ export function useRecorder(maxSeconds: number, opts: { wav?: boolean } = {}) {
   const raf = useRef(0);
   const started = useRef(0);
   const ctxRef = useRef<AudioContext | null>(null);
+  const pauseRef = useRef<PauseStats>({ pauses: 0, longPauses: 0 });
 
   const cleanupStream = useCallback(() => {
     cancelAnimationFrame(raf.current);
@@ -84,7 +91,7 @@ export function useRecorder(maxSeconds: number, opts: { wav?: boolean } = {}) {
         const raw = new Blob(chunks.current, { type: r.mimeType || mime || "audio/webm" });
         setState("processing");
         try {
-          const final = opts.wav ? await toWav(raw) : raw;
+          const final = opts.wav ? await toWav(raw, opts.sampleRate) : raw;
           setBlob(final);
           setUrl(URL.createObjectURL(raw));
           setState("done");
@@ -100,12 +107,28 @@ export function useRecorder(maxSeconds: number, opts: { wav?: boolean } = {}) {
       ctx.createMediaStreamSource(s).connect(analyser);
       const buf = new Uint8Array(analyser.fftSize);
       started.current = performance.now();
+      pauseRef.current = { pauses: 0, longPauses: 0 };
+      let floor = 1, spoke = false, quietSince = -1;
       const tick = () => {
         analyser.getByteTimeDomainData(buf);
         let sum = 0;
         for (const v of buf) sum += ((v - 128) / 128) ** 2;
-        setLevel(Math.min(1, Math.sqrt(sum / buf.length) * 3.2));
+        const rms = Math.sqrt(sum / buf.length);
+        setLevel(Math.min(1, rms * 3.2));
         const secs = (performance.now() - started.current) / 1000;
+        // pause detection: learn the room's noise floor in the first half second, then time the quiet stretches
+        if (secs < 0.5) floor = Math.min(floor, rms);
+        else {
+          const quiet = rms < Math.max(0.012, floor * 2.5);
+          if (!quiet) {
+            if (spoke && quietSince >= 0) {
+              const gap = secs - quietSince;
+              if (gap >= PAUSE_S) pauseRef.current.pauses++;
+              if (gap >= LONG_PAUSE_S) pauseRef.current.longPauses++;
+            }
+            spoke = true; quietSince = -1;
+          } else if (spoke && quietSince < 0) quietSince = secs;
+        }
         setElapsed(secs);
         if (secs >= maxSeconds) { setHitLimit(true); stop(); return; }
         raf.current = requestAnimationFrame(tick);
@@ -117,7 +140,7 @@ export function useRecorder(maxSeconds: number, opts: { wav?: boolean } = {}) {
       cleanupStream();
       setState((e as Error).name === "NotAllowedError" || (e as Error).name === "SecurityError" ? "denied" : "error");
     }
-  }, [maxSeconds, opts.wav, url, cleanupStream, stop]);
+  }, [maxSeconds, opts.wav, opts.sampleRate, url, cleanupStream, stop]);
 
   const reset = useCallback(() => {
     stop();
@@ -129,5 +152,5 @@ export function useRecorder(maxSeconds: number, opts: { wav?: boolean } = {}) {
 
   useEffect(() => () => { cancelAnimationFrame(raf.current); stream.current?.getTracks().forEach((t) => t.stop()); }, []);
 
-  return { state, elapsed, level, blob, url, hitLimit, start, stop, reset };
+  return { state, elapsed, level, blob, url, hitLimit, start, stop, reset, pauses: pauseRef };
 }

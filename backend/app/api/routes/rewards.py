@@ -1,8 +1,9 @@
 """Plans (Free/Premium), missions, points, referrals and discount codes."""
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -10,9 +11,11 @@ from sqlalchemy.orm import Session
 from app.core.config import get_settings
 from app.core.deps import get_current_user
 from app.db import get_db
-from app.models import DiscountCode, User
+from app.models import DiscountCode, Payment, User
 from app.services import missions as ms
-from app.services.plans import ensure_referral_code, limits, plan_summary
+from app.services.payments import PaymentError, get_gateway
+from app.services.plans import ensure_referral_code, is_premium, limits, plan_summary
+from app.services.notifications import notify
 
 router = APIRouter(tags=["rewards"])
 
@@ -22,7 +25,7 @@ def public_plans():
     """Public: prices and the free-plan limits, for the pricing section."""
     s = get_settings()
     return {"currency": s.price_currency, "monthly": s.price_monthly, "yearly": s.price_yearly,
-            "free_limits": limits(), "payments_connected": s.payments_provider != "none"}
+            "free_limits": limits(), "payments_connected": get_gateway() is not None}
 
 
 @router.get("/billing")
@@ -35,23 +38,112 @@ class CheckoutIn(BaseModel):
     code: str | None = Field(default=None, max_length=24)
 
 
-@router.post("/billing/checkout")
-def checkout(data: CheckoutIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    """Prices the purchase (with an optional points discount code). Real payment is not connected yet."""
+def _quote(db: Session, user: User, interval: str, code: str | None) -> tuple[float, int, float, DiscountCode | None]:
+    """(price, discount percent, total, the discount code) for one Premium purchase."""
     s = get_settings()
-    price = s.price_monthly if data.interval == "monthly" else s.price_yearly
-    percent = 0
-    if data.code:
-        c = db.scalar(select(DiscountCode).where(DiscountCode.code == data.code.strip().upper()))
+    price = s.price_monthly if interval == "monthly" else s.price_yearly
+    c = None
+    if code:
+        c = db.scalar(select(DiscountCode).where(DiscountCode.code == code.strip().upper()))
         exp = c.expires_at if c and c.expires_at.tzinfo else (c.expires_at.replace(tzinfo=timezone.utc) if c else None)
         if not c or c.user_id != user.id or c.used_at is not None or exp < datetime.now(timezone.utc):
             raise HTTPException(400, detail={"code": "invalid_code", "message": "This code isn't valid.",
                                              "fields": {"code": "invalid_code"}})
-        percent = c.percent
-    total = round(price * (100 - percent) / 100, 2)
+    percent = c.percent if c else 0
+    return price, percent, round(price * (100 - percent) / 100, 2), c
+
+
+@router.post("/billing/checkout")
+def checkout(data: CheckoutIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Prices the purchase (with an optional points discount code), before paying."""
+    s = get_settings()
+    price, percent, total, _ = _quote(db, user, data.interval, data.code)
+    connected = get_gateway() is not None
     return {"interval": data.interval, "currency": s.price_currency, "price": price, "discount_percent": percent,
-            "total": total, "payments_connected": s.payments_provider != "none",
-            "status": "ready" if s.payments_provider != "none" else "payments_not_connected"}
+            "total": total, "payments_connected": connected, "provider": s.payments_provider if connected else None,
+            "status": "ready" if connected else "payments_not_connected"}
+
+
+@router.post("/billing/pay")
+async def pay(data: CheckoutIn, request: Request, user: User = Depends(get_current_user), db: Session = Depends(get_db),
+              gateway=Depends(get_gateway)):
+    """Starts a payment: registers it with the gateway and returns the gateway page to send the learner to."""
+    if gateway is None:
+        raise HTTPException(503, detail={"code": "payments_not_connected", "message": "Payments aren't set up yet.",
+                                         "retryable": False})
+    s = get_settings()
+    _, _, total, code = _quote(db, user, data.interval, data.code)
+    amount = int(round(total))
+    base = (s.public_base_url or str(request.base_url)).rstrip("/")
+    db.commit()  # don't hold the connection while the gateway answers
+    try:
+        authority, url = await gateway.request(
+            amount=amount, currency=s.price_currency, callback_url=f"{base}/api/billing/{gateway.name}/callback",
+            description=f"Smoothie Premium ({data.interval})", email=user.email)
+    except PaymentError as e:
+        raise HTTPException(502, detail={"code": e.code, "message": e.message})
+    db.add(Payment(user_id=user.id, provider=gateway.name, interval=data.interval, amount=amount,
+                   currency=s.price_currency, discount_code_id=code.id if code else None, authority=authority))
+    db.commit()
+    return {"redirect_url": url}
+
+
+def grant_premium(user: User, interval: str) -> None:
+    """Adds a month or a year of Premium, on top of any Premium time still left."""
+    now = datetime.now(timezone.utc)
+    until = user.premium_until.replace(tzinfo=timezone.utc) if user.premium_until and user.premium_until.tzinfo is None else user.premium_until
+    start = until if is_premium(user) and until and until > now else now
+    user.plan = "premium"
+    user.premium_until = start + timedelta(days=365 if interval == "yearly" else 30)
+
+
+@router.get("/billing/zarinpal/callback", include_in_schema=False)
+async def zarinpal_callback(Authority: str = Query("", max_length=64), Status: str = Query("", max_length=8),
+                            db: Session = Depends(get_db), gateway=Depends(get_gateway)):
+    """Where Zarinpal sends the learner back. The payment counts only if our server-side verify succeeds."""
+    p = db.scalar(select(Payment).where(Payment.authority == Authority, Payment.provider == "zarinpal")) if Authority else None
+    if p is None or gateway is None:
+        return RedirectResponse("/app/plans?payment=failed", status_code=303)
+    if p.status == "paid":
+        return RedirectResponse("/app/plans?payment=success", status_code=303)
+    if Status != "OK":
+        p.status = "cancelled"
+        db.commit()
+        return RedirectResponse("/app/plans?payment=cancelled", status_code=303)
+    amount, currency, payment_id = p.amount, p.currency, p.id
+    db.commit()
+    try:
+        v = await gateway.verify(authority=Authority, amount=amount, currency=currency)
+    except PaymentError:
+        return RedirectResponse("/app/plans?payment=pending", status_code=303)  # stays pending; the next return retries
+    p = db.get(Payment, payment_id)
+    if p.status == "paid":  # a parallel callback got there first
+        return RedirectResponse("/app/plans?payment=success", status_code=303)
+    if not v.ok:
+        p.status = "failed"
+        db.commit()
+        return RedirectResponse("/app/plans?payment=failed", status_code=303)
+    p.status, p.ref_id, p.card_pan, p.paid_at = "paid", v.ref_id, v.card_pan, datetime.now(timezone.utc)
+    user = db.get(User, p.user_id)
+    grant_premium(user, p.interval)
+    notify(db, user.id, "premium", data={"interval": p.interval,
+                                         "until": user.premium_until.isoformat() if user.premium_until else None},
+           link="/app/plans")
+    if p.discount_code_id:
+        c = db.get(DiscountCode, p.discount_code_id)
+        if c and c.used_at is None:
+            c.used_at = datetime.now(timezone.utc)
+    db.commit()
+    return RedirectResponse("/app/plans?payment=success", status_code=303)
+
+
+@router.get("/billing/payments")
+def my_payments(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """The learner's own successful payments, newest first (receipt details for support)."""
+    rows = db.scalars(select(Payment).where(Payment.user_id == user.id, Payment.status == "paid")
+                      .order_by(Payment.paid_at.desc()).limit(50))
+    return [{"id": p.id, "interval": p.interval, "amount": p.amount, "currency": p.currency, "ref_id": p.ref_id,
+             "paid_at": p.paid_at} for p in rows]
 
 
 @router.get("/missions")
