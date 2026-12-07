@@ -41,8 +41,8 @@ def test_writing_marking_bands_quota_and_privacy(authed, provider):
 
 
 def test_simulator_hides_key_and_grades(authed):
-    tests = authed.get("/api/simulator/tests").json()["items"]
-    assert {t["skill"] for t in tests} == {"reading", "listening", "writing"}
+    papers = authed.get("/api/simulator/papers").json()["items"]
+    assert set(papers[0]["sections"]) == {"reading", "listening", "writing"}
     t = authed.get("/api/simulator/tests/academic-reading-1").json()
     assert t["total"] == 40
     body = str(t)
@@ -56,7 +56,7 @@ def test_simulator_hides_key_and_grades(authed):
     half = {n: a for n, a in key.items() if int(n) <= 30}
     r = authed.post("/api/simulator/tests/academic-reading-1/submit", json={"answers": half, "mode": "exam"})
     assert r.status_code == 201 and r.json()["score"] == 30 and r.json()["band"] == 7.0
-    assert next(x for x in authed.get("/api/simulator/tests").json()["items"] if x["slug"] == "academic-reading-1")["best_band"] == 7.0
+    assert authed.get("/api/simulator/papers/smoothie-1").json()["sections"]["reading"]["best_band"] == 7.0
 
     lt = authed.get("/api/simulator/tests/academic-listening-1").json()
     assert lt["total"] == 40 and lt["parts"][0]["script"][0]["text"]

@@ -30,6 +30,7 @@ export function TaskPrompt({ p }: { p: WritingPrompt }) {
       <p className="wtask-text">{p.instruction}</p>
       <p className="wtask-min" dir="auto">{t("writing.writeAtLeast", { n: p.min_words })}</p>
       {p.visual && <WritingChart v={p.visual} />}
+      {p.image_url && <img className="wtask-img" src={p.image_url} alt={`Task ${p.task} visual`} />}
     </div>
   );
 }

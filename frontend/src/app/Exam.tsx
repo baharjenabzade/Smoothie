@@ -1,15 +1,15 @@
 import { ArrowLeft, ArrowRight, Check, Eraser, Highlighter, Pause, Play, Settings, Volume2, X } from "lucide-react";
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { ConfirmDialog, ErrorState, PageSkeleton } from "../components/ui";
+import { ConfirmDialog, EmptyState, ErrorState, PageSkeleton } from "../components/ui";
 import { WritingChart } from "../components/WritingChart";
-import { api } from "../lib/api";
+import { api, ApiError } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { useDocumentTitle, useQuery } from "../lib/hooks";
 import { useI18n } from "../lib/i18n";
 import { sentences, speak, stopSpeaking, ttsSupported } from "../lib/speech";
 import { words } from "../lib/writingChecks";
-import type { SimGroup, SimMark, SimPart, SimResult, SimTest, WritingAnswer } from "../lib/types";
+import type { SimGroup, SimMark, SimPaper as SimPaperT, SimPart, SimResult, SimTest, WritingAnswer } from "../lib/types";
 import "../styles/exam.css";
 
 /*
@@ -169,6 +169,15 @@ function Group({ g, answers, set, marks, current, onFocus }: {
 function useListening(parts: SimPart[], mode: Mode, onPart: (i: number) => void) {
   const [playing, setPlaying] = useState<number | null>(null);
   const run = useRef(0);
+  const file = useRef<HTMLAudioElement | null>(null);
+  // a licensed recording (Cambridge) plays as it is: it carries its own announcements and reading time
+  const playFile = (url: string) => new Promise<void>((done) => {
+    const a = file.current ?? (file.current = new Audio());
+    a.onended = a.onerror = a.onpause = () => done();
+    a.src = url;
+    a.play().catch(() => done());
+  });
+  const halt = () => { file.current?.pause(); stopSpeaking(); };
   const say = (text: string, voice: number) => new Promise<void>((done) => { if (!speak(text, { voiceIndex: voice, onEnd: done, rate: 0.95 })) done(); });
   const wait = (ms: number, id: number) => new Promise<void>((done) => { const h = setInterval(() => { if (run.current !== id) { clearInterval(h); done(); } }, 200); setTimeout(() => { clearInterval(h); done(); }, ms); });
 
@@ -177,6 +186,10 @@ function useListening(parts: SimPart[], mode: Mode, onPart: (i: number) => void)
     const nums = partNumbers(p);
     setPlaying(i);
     onPart(i);
+    if (p.audio_url) {
+      await playFile(p.audio_url);
+      return run.current === id;
+    }
     if (intro) {
       await say(`${p.title}. You will now hear part ${i + 1}. First, you have some time to look at questions ${nums[0]} to ${nums[nums.length - 1]}.`, 1);
       await wait(mode === "exam" ? 20000 : 3000, id);
@@ -195,18 +208,21 @@ function useListening(parts: SimPart[], mode: Mode, onPart: (i: number) => void)
       if (!(await playPart(i, id, true)) || run.current !== id) return;
       await wait(5000, id);
     }
-    if (run.current === id) { await say("That is the end of the listening test. You now have two minutes to check your answers.", 1); setPlaying(null); }
+    if (run.current === id) {
+      if (!parts.some((p) => p.audio_url)) await say("That is the end of the listening test. You now have two minutes to check your answers.", 1);
+      setPlaying(null);
+    }
   }, [parts, playPart]);
 
   const playOne = useCallback(async (i: number) => {
-    stopSpeaking();
+    halt();
     const id = ++run.current;
     await playPart(i, id, false);
     if (run.current === id) setPlaying(null);
   }, [playPart]);
 
-  const stop = useCallback(() => { run.current++; stopSpeaking(); setPlaying(null); }, []);
-  useEffect(() => () => { run.current++; stopSpeaking(); }, []);
+  const stop = useCallback(() => { run.current++; halt(); setPlaying(null); }, []);
+  useEffect(() => () => { run.current++; halt(); }, []);
   return { playing, playAll, playOne, stop };
 }
 
@@ -215,14 +231,35 @@ export default function Exam() {
   const { slug = "" } = useParams();
   const [sp] = useSearchParams();
   const mode: Mode = sp.get("mode") === "practice" ? "practice" : "exam";
+  const paperId = sp.get("paper");
+  const full = sp.get("full") === "1";
   const q = useQuery(() => api.simTest(slug), [slug]);
+  const pq = useQuery(() => (paperId ? api.simPaper(paperId) : Promise.resolve(null)), [paperId]);
   useDocumentTitle(q.data?.title ?? "IELTS");
+  const back = paperId ? `/app/simulator/${paperId}` : "/app/simulator";
+  if (q.error instanceof ApiError && q.error.code === "premium_required") {
+    return (
+      <div className="exam-err">
+        <EmptyState title="This test is part of Premium" body="Upgrade to open every Cambridge test."
+          action={<Link to="/app/plans" className="btn btn-primary">See plans</Link>} />
+      </div>
+    );
+  }
   if (q.error) return <div className="exam-err"><ErrorState error={q.error} onRetry={q.reload} /></div>;
   if (!q.data) return <PageSkeleton />;
-  return <Sitting test={q.data} mode={mode} />;
+  // in a full test the sections follow each other: Listening, Reading, then Writing
+  const order = (["listening", "reading", "writing"] as const).map((s) => pq.data?.sections[s]?.slug).filter(Boolean) as string[];
+  const nextSlug = full ? order[order.indexOf(slug) + 1] : undefined;
+  const next = nextSlug ? { href: `/exam/${nextSlug}?mode=exam&paper=${paperId}&full=1`, skill: content(nextSlug, pq.data) } : undefined;
+  return <Sitting key={slug} test={q.data} mode={mode} back={back} next={next} full={full} />;
 }
 
-function Sitting({ test, mode }: { test: SimTest; mode: Mode }) {
+function content(slug: string, paper: SimPaperT | null | undefined) {
+  const s = (["listening", "reading", "writing"] as const).find((k) => paper?.sections[k]?.slug === slug) ?? "reading";
+  return s[0].toUpperCase() + s.slice(1);
+}
+
+function Sitting({ test, mode, back, next, full }: { test: SimTest; mode: Mode; back: string; next?: { href: string; skill: string }; full: boolean }) {
   const { user } = useAuth();
   const { lang } = useI18n();
   const nav = useNavigate();
@@ -326,12 +363,14 @@ function Sitting({ test, mode }: { test: SimTest; mode: Mode }) {
             </>}
             <li>Use the navigation bar at the bottom of the screen to move between questions.</li>
           </ul>
-          {test.skill === "listening" && !ttsSupported() && <p className="ex-warn">Your browser cannot play the recordings. Try Chrome or Edge.</p>}
+          {test.skill === "listening" && !ttsSupported() && !parts.some((p) => p.audio_url) && <p className="ex-warn">Your browser cannot play the recordings. Try Chrome or Edge.</p>}
           <div className="ex-start-actions">
-            <Link to="/app/simulator" className="ex-btn ex-btn-quiet">Back</Link>
+            <Link to={back} className="ex-btn ex-btn-quiet">Back</Link>
             <button type="button" className="ex-btn" onClick={() => { setStarted(true); if (test.skill === "listening" && mode === "exam") audio.playAll(); }}>Start test</button>
           </div>
-          <p className="ex-fine">Smoothie practice simulation. Original questions in the IELTS format; not an official IELTS test.</p>
+          <p className="ex-fine">{test.slug.startsWith("cambridge-")
+            ? "Cambridge IELTS practice test, used under licence. Bands are estimates, not official IELTS results."
+            : "Smoothie practice simulation. Original questions in the IELTS format; not an official IELTS test."}</p>
         </div>
       </div>
     );
@@ -374,8 +413,13 @@ function Sitting({ test, mode }: { test: SimTest; mode: Mode }) {
             </>;
           })()}
           <div className="ex-start-actions">
-            <button type="button" className="ex-btn ex-btn-quiet" onClick={() => nav(0)}>Try again</button>
-            <Link to="/app/simulator" className="ex-btn">Back to the simulator</Link>
+            {next ? <>
+              <Link to={back} className="ex-btn ex-btn-quiet">Stop here</Link>
+              <Link to={next.href} className="ex-btn">Continue to {next.skill}</Link>
+            </> : <>
+              {!full && <button type="button" className="ex-btn ex-btn-quiet" onClick={() => nav(0)}>Try again</button>}
+              <Link to={back} className="ex-btn">{full ? "Finish the test" : "Back to the test"}</Link>
+            </>}
           </div>
         </div>
       </div>
@@ -433,6 +477,7 @@ function Sitting({ test, mode }: { test: SimTest; mode: Mode }) {
             <p>{task.instruction}</p>
             <p>Write at least {task.min_words} words.</p>
             {task.visual && <WritingChart v={task.visual} />}
+            {task.image_url && <img className="ex-chart" src={task.image_url} alt={`Task ${task.task} visual`} />}
           </div>
         )}
         {test.skill !== "listening" && (

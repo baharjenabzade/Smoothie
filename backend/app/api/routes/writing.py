@@ -16,7 +16,8 @@ from app.seed import writing as content
 from app.schemas import HighlightsIn
 from app.services.bands import clean_band
 from app.services.highlights import clean_highlights
-from app.services.plans import check_quota
+from app.seed import papers
+from app.services.plans import check_quota, is_premium
 
 router = APIRouter(prefix="/writing", tags=["writing"])
 CRITERIA = ("task_response", "coherence_cohesion", "lexical_resource", "grammar")
@@ -59,6 +60,8 @@ async def evaluate(body: WritingIn, user: User = Depends(ai_rate_limit), db: Ses
     p = content.BY_ID.get(body.prompt_id)
     if not p:
         raise HTTPException(404, detail={"code": "not_found", "message": "Writing task not found."})
+    if p.get("paper") and not (papers.BY_ID[p["paper"]]["free"] or is_premium(user)):
+        raise HTTPException(403, detail={"code": "premium_required", "message": "This test is part of Premium."})
     text = body.text.strip()
     n = words(text)
     if n < 20:
@@ -69,7 +72,7 @@ async def evaluate(body: WritingIn, user: User = Depends(ai_rate_limit), db: Ses
 
     out = await provider.generate(
         system=prompts.WRITING_SYSTEM,
-        prompt=prompts.writing_prompt(task=p["task"], prompt=p["prompt"], visual=content.describe_visual(p.get("visual")),
+        prompt=prompts.writing_prompt(task=p["task"], prompt=p["prompt"], visual=content.describe_visual(p.get("visual")) or p.get("image_description", ""),
                                       answer=text, word_count=n, target_band=target,
                                       feedback_language=body.feedback_language),
         schema=WritingEvaluationOutput, temperature=0.2, timeout_seconds=120,

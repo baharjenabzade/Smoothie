@@ -4,7 +4,7 @@ import type {
   CefrLevel, CuratedWord, Deck, Suggestion, Highlight, HighlightedAnswer, PublicReview, ReviewsOut, ImportResult, RagHit, StudioContent, StudioDoc, StudioOverview, StudioQuestion,
   AdaptResult, AnswerOut, Billing, Checkout, Club, ClubDetail, ClubPost, Cluster, ContentDetail, ContentSummary, Dashboard,
   DictResult, GenerateResult, CoachState, Group, Insights, MissionsOverview, PartnersOut, PublicPlans, PublicUser, QuestionDetail,
-  SimMark, SimResult, SimTest, SimTestSummary, WritingAnswer, WritingHighlighted, WritingPrompt,
+  SimMark, SimResult, SimTest, SimPaper, WritingAnswer, WritingHighlighted, WritingPrompt,
   QuestionOut, RoomDetail, RoomMessage, RoomSummary, SessionDetail, SessionSummary, Story, StoryDetail, User, VocabItem, VocabPage,
 } from "./types";
 
@@ -167,7 +167,8 @@ export const api = {
   writingAnswer: (id: number) => get<WritingAnswer>(`/writing/answers/${id}`),
   saveWritingHighlights: (id: number, highlights: Highlight[]) => put<Highlight[]>(`/writing/answers/${id}/highlights`, { highlights }),
   writingHighlights: () => get<WritingHighlighted[]>("/writing/highlights"),
-  simTests: () => get<{ items: SimTestSummary[] }>("/simulator/tests"),
+  simPapers: () => get<{ premium: boolean; items: SimPaper[] }>("/simulator/papers"),
+  simPaper: (id: string) => get<SimPaper & { premium: boolean }>(`/simulator/papers/${id}`),
   simTest: (slug: string) => get<SimTest>(`/simulator/tests/${slug}`),
   simCheck: (slug: string, answers: Record<string, string>) => post<{ items: SimMark[] }>(`/simulator/tests/${slug}/check`, { answers, mode: "practice" }),
   simSubmit: (slug: string, answers: Record<string, string>, mode: "practice" | "exam") =>

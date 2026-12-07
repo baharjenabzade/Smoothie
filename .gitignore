@@ -24,3 +24,5 @@ ielts_preparation_experience_survey_fillable.pdf
 # design tool caches
 .impeccable/
 frontend/.impeccable/
+# licensed Cambridge IELTS content: never in git
+backend/content/
