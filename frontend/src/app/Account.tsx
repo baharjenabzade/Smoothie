@@ -13,6 +13,7 @@ const BANDS = [5, 5.5, 6, 6.5, 7, 7.5, 8, 8.5, 9];
 export default function Account() {
   const { t, fmt, errorText } = useI18n();
   const { user, setUser } = useAuth();
+  const hasPw = user?.has_password !== false; // Google-only accounts have no password yet
   const { theme, setTheme, lang, setLang } = usePrefs();
   const toast = useToast();
   const nav = useNavigate();
@@ -49,7 +50,7 @@ export default function Account() {
     e.preventDefault();
     if (savingPw) return;
     const fe: typeof pwErr = {};
-    if (!pw.current) fe.current = t("field.required");
+    if (hasPw && !pw.current) fe.current = t("field.required");
     if (pw.next.length < 8) fe.next = t("auth.err.password");
     setPwErr(fe);
     if (Object.keys(fe).length) return;
@@ -57,6 +58,7 @@ export default function Account() {
     try {
       await api.changePassword(pw.current, pw.next);
       setPw({ current: "", next: "" });
+      if (user && !hasPw) setUser({ ...user, has_password: true });
       toast(t("account.passwordChanged"));
     } catch (x) {
       if (x instanceof ApiError && x.code === "wrong_password") setPwErr({ current: t("error.wrong_password") });
@@ -67,7 +69,7 @@ export default function Account() {
   async function deleteAccount(e: FormEvent) {
     e.preventDefault();
     if (deleting) return;
-    if (!delPw) { setDelErr(t("field.required")); return; }
+    if (hasPw && !delPw) { setDelErr(t("field.required")); return; }
     setDeleting(true); setDelErr(null);
     try {
       await api.deleteAccount(delPw);
@@ -137,15 +139,17 @@ export default function Account() {
           <h2 id="pw-h">{t("account.password")}</h2>
           <form className="stack" onSubmit={savePassword} noValidate>
             {pwErr.form !== undefined && <div className="alert alert-error" role="alert">{errorText(pwErr.form)}</div>}
-            <Field label={t("account.currentPassword")} error={pwErr.current}>
-              {({ id, describedBy, invalid }) => <PasswordInput id={id} autoComplete="current-password" value={pw.current}
-                onChange={(e) => setPw({ ...pw, current: e.target.value })} aria-invalid={invalid} aria-describedby={describedBy} />}
-            </Field>
+            {hasPw ? (
+              <Field label={t("account.currentPassword")} error={pwErr.current}>
+                {({ id, describedBy, invalid }) => <PasswordInput id={id} autoComplete="current-password" value={pw.current}
+                  onChange={(e) => setPw({ ...pw, current: e.target.value })} aria-invalid={invalid} aria-describedby={describedBy} />}
+              </Field>
+            ) : <p className="muted">{t("account.noPasswordYet")}</p>}
             <Field label={t("account.newPassword")} error={pwErr.next} hint={t("auth.passwordHint")}>
               {({ id, describedBy, invalid }) => <PasswordInput id={id} autoComplete="new-password" value={pw.next}
                 onChange={(e) => setPw({ ...pw, next: e.target.value })} aria-invalid={invalid} aria-describedby={describedBy} />}
             </Field>
-            <div><button type="submit" className="btn btn-secondary" disabled={savingPw}>{savingPw && <span className="spinner" aria-hidden="true" />}{t("account.changePassword")}</button></div>
+            <div><button type="submit" className="btn btn-secondary" disabled={savingPw}>{savingPw && <span className="spinner" aria-hidden="true" />}{hasPw ? t("account.changePassword") : t("account.setPassword")}</button></div>
           </form>
         </section>
 
@@ -169,10 +173,12 @@ export default function Account() {
         <form className="stack" onSubmit={deleteAccount} noValidate>
           <h2 id="del-h">{t("account.deleteTitle")}</h2>
           <p className="muted">{t("account.deleteBody")}</p>
-          <Field label={t("auth.password")} error={delErr ?? undefined}>
-            {({ id, describedBy, invalid }) => <PasswordInput id={id} autoComplete="current-password" value={delPw}
-              onChange={(e) => setDelPw(e.target.value)} aria-invalid={invalid} aria-describedby={describedBy} />}
-          </Field>
+          {hasPw ? (
+            <Field label={t("auth.password")} error={delErr ?? undefined}>
+              {({ id, describedBy, invalid }) => <PasswordInput id={id} autoComplete="current-password" value={delPw}
+                onChange={(e) => setDelPw(e.target.value)} aria-invalid={invalid} aria-describedby={describedBy} />}
+            </Field>
+          ) : delErr && <div className="alert alert-error" role="alert">{delErr}</div>}
           <div className="dialog-actions">
             <button type="button" className="btn btn-secondary" onClick={() => setDelOpen(false)} autoFocus>{t("action.cancel")}</button>
             <button type="submit" className="btn btn-danger" disabled={deleting}>{deleting && <span className="spinner" aria-hidden="true" />}{t("account.deleteConfirm")}</button>

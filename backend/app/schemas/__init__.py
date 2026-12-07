@@ -54,6 +54,7 @@ class UserOut(ORM):
     discoverable: bool = False
     show_band: bool = False
     is_admin: bool = False
+    has_password: bool = True
 
     @computed_field
     @property
@@ -78,12 +79,26 @@ class AccountUpdate(BaseModel):
 
 
 class PasswordChange(BaseModel):
-    current_password: str = Field(min_length=1, max_length=128)
+    current_password: str = Field(default="", max_length=128)  # not needed when the account has no password yet
     new_password: str = Field(min_length=8, max_length=128)
 
 
 class DeleteAccountIn(BaseModel):
-    password: str = Field(min_length=1, max_length=128)
+    password: str = Field(default="", max_length=128)  # Google-only accounts have none to give
+
+
+class ForgotIn(BaseModel):
+    email: EmailStr
+
+
+class ResetIn(BaseModel):
+    token: str = Field(min_length=10, max_length=2000)
+    new_password: str = Field(min_length=8, max_length=128)
+
+
+class GoogleIn(BaseModel):
+    credential: str = Field(min_length=10, max_length=4000)
+    ref: str | None = Field(default=None, max_length=16)
 
 
 # ---- topics / questions -----------------------------------------------------

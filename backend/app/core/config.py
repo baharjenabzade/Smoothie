@@ -33,6 +33,16 @@ class Settings(BaseSettings):
     gemini_model: str = "gemini-3.5-flash-lite"
     llm_timeout_seconds: int = 60
 
+    # Sign in with Google: the OAuth "Web application" client id from Google Cloud Console. Empty: no Google button.
+    google_client_id: str = ""
+    # Password-reset emails go out from the owner's Gmail through a small Google Apps Script web app
+    # (deploy/mail-relay/Code.gs): HTTPS only, so blocked SMTP ports don't matter, and it works from Iran.
+    # Empty URL: in development the reset link is written to the server log; in production resets are off.
+    mail_relay_url: str = ""       # the web app's https://script.google.com/macros/s/.../exec address
+    mail_relay_secret: str = ""    # the same random secret as SECRET in Code.gs
+    mail_from_name: str = "Smoothie"
+    password_reset_minutes: int = 60
+
     # Rate limits
     auth_rate_per_minute: int = 10
     ai_rate_per_10_minutes: int = 20

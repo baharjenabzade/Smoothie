@@ -8,6 +8,7 @@ import { Landing } from "./pages/Landing";
 
 // The authenticated app is code-split so the landing page stays light.
 const AuthPage = lazy(() => import("./pages/Auth"));
+const Recovery = lazy(() => import("./pages/Recovery"));
 const Privacy = lazy(() => import("./pages/Privacy"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 const AppLayout = lazy(() => import("./app/AppLayout"));
@@ -60,6 +61,8 @@ export function App() {
                 <Route path="/" element={<Landing />} />
                 <Route path="/login" element={<GuestOnly><AuthPage mode="login" /></GuestOnly>} />
                 <Route path="/register" element={<GuestOnly><AuthPage mode="register" /></GuestOnly>} />
+                <Route path="/forgot-password" element={<GuestOnly><Recovery mode="forgot" /></GuestOnly>} />
+                <Route path="/reset-password" element={<Recovery mode="reset" />} />
                 <Route path="/privacy" element={<Privacy />} />
                 <Route path="/app" element={<RequireAuth><AppLayout /></RequireAuth>}>
                   <Route index element={<Suspense fallback={<PageSkeleton />}><Dashboard /></Suspense>} />

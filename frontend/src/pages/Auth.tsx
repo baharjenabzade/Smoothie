@@ -4,8 +4,9 @@ import { Link, useLocation, useNavigate, useSearchParams } from "react-router-do
 import { Field, LangToggle, Logo, PasswordInput, ThemeToggle } from "../components/ui";
 import { api, ApiError } from "../lib/api";
 import { useAuth } from "../lib/auth";
-import { useDocumentTitle } from "../lib/hooks";
+import { useDocumentTitle, useQuery } from "../lib/hooks";
 import { AuthArt } from "../components/AuthArt";
+import { GoogleButton } from "../components/GoogleButton";
 import { useI18n, type Key } from "../lib/i18n";
 import "../styles/auth.css";
 
@@ -29,6 +30,16 @@ export default function AuthPage({ mode }: { mode: "login" | "register" }) {
   const [errors, setErrors] = useState<Errors>({});
   const [formError, setFormError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
+  const providers = useQuery(() => api.authProviders(), []);
+
+  async function google(credential: string) {
+    setFormError(null);
+    setBusy(true);
+    try {
+      setUser(await api.googleSignIn(credential, ref));
+      nav(from, { replace: true });
+    } catch (err) { setFormError(err); } finally { setBusy(false); }
+  }
 
   function validate(): Errors {
     const e: Errors = {};
@@ -110,12 +121,22 @@ export default function AuthPage({ mode }: { mode: "login" | "register" }) {
                 value={password} onChange={(e) => setPassword(e.target.value)} aria-invalid={invalid} aria-describedby={describedBy} />
             )}
           </Field>
+          {!isReg && providers.data?.password_reset && (
+            <Link className="auth-forgot" to="/forgot-password">{t("auth.forgot.link")}</Link>
+          )}
 
           <button className="btn btn-primary btn-lg btn-block" type="submit" disabled={busy}>
             {busy && <span className="spinner" aria-hidden="true" />}
             {isReg ? (busy ? t("auth.register.submitting") : t("auth.register.submit"))
               : (busy ? t("auth.login.submitting") : t("auth.login.submit"))}
           </button>
+
+          {providers.data?.google_client_id && (
+            <>
+              <div className="auth-or" role="separator"><span>{t("auth.or")}</span></div>
+              <GoogleButton clientId={providers.data.google_client_id} register={isReg} onCredential={google} />
+            </>
+          )}
 
           {isReg && <p className="subtle">{t("auth.privacyNote")} <Link to="/privacy">{t("landing.footer.privacy")}</Link></p>}
 

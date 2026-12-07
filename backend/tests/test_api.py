@@ -17,7 +17,7 @@ def first_question(client, part=1):
 
 def test_register_login_logout(client):
     user = register(client)
-    assert user["email"] == "learner@example.com" and "password" not in str(user)
+    assert user["email"] == "learner@example.com" and "password" not in user and "hash" not in str(user)
     assert client.get("/api/auth/me").status_code == 200
     client.post("/api/auth/logout")
     assert client.get("/api/auth/me").status_code == 401

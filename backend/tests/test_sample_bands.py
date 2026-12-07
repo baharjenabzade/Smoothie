@@ -55,9 +55,14 @@ def test_open_beta_unlocks_everything(authed, monkeypatch):
     assert authed.get("/api/billing").json()["plan"] == "premium"
 
 
-def test_admin_emails_promote_on_register_and_login(client, monkeypatch):
+def test_admin_emails_promote_only_a_proven_inbox(client, monkeypatch):
     from tests.conftest import register
     monkeypatch.setattr(get_settings(), "admin_emails", "Boss@Example.com, x@example.com")
-    assert register(client, email="boss@example.com")["is_admin"] is True
+    # registering with a password proves nothing about the inbox, so no admin yet
+    assert register(client, email="boss@example.com")["is_admin"] is False
+    from app.api.routes import auth
+    monkeypatch.setattr(get_settings(), "google_client_id", "cid")
+    monkeypatch.setattr(auth, "_verify_google", lambda c: {"sub": "g-boss", "email": "boss@example.com",
+                                                           "email_verified": True, "name": "Boss"})
     client.cookies.clear()
-    assert register(client, email="plain@example.com")["is_admin"] is False
+    assert client.post("/api/auth/google", json={"credential": "x" * 20}).json()["is_admin"] is True
