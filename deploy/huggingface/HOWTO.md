@@ -13,5 +13,6 @@ Redeploy (PowerShell or Git Bash, from the repo root):
    `git lfs track "*.png" "*.webp" "*.jpg" "*.ico" "*.woff" "*.woff2" "*.ttf" "*.mp3" "*.pdf"`, commit,
    then `git push --force https://huggingface.co/spaces/BaharJBZ/smoothie main` (password = a Write token).
 
-Space secrets: GEMINI_API_KEY, JWT_SECRET, ADMIN_EMAILS, OPEN_BETA=true.
+Space secrets: GEMINI_API_KEY, JWT_SECRET, ADMIN_EMAILS, OPEN_BETA=true, and for sign-in extras GOOGLE_CLIENT_ID,
+MAIL_RELAY_URL, MAIL_RELAY_SECRET, PUBLIC_BASE_URL=https://baharjbz-smoothie.hf.space (see ../mail-relay/README.md).
 Data is a SQLite file inside the Space and is reset whenever the Space restarts or rebuilds.

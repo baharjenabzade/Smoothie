@@ -56,3 +56,9 @@
 @keyframes aa-in-right { from { opacity: 0; transform: translateX(28px) rotate(4deg); } }
 @keyframes aa-dot { 0%, 60%, 100% { transform: translateY(0); opacity: .75; } 30% { transform: translateY(-5px); opacity: 1; } }
 .aa-left, .aa-right { transform-box: fill-box; transform-origin: center; }
+
+/* forgot-password link and the Google button */
+.auth-forgot { justify-self: end; margin-top: calc(var(--s-3) * -1); font-size: var(--fs-sm); }
+.auth-or { display: flex; align-items: center; gap: 12px; color: var(--ink-3); font-size: var(--fs-sm); }
+.auth-or::before, .auth-or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.google-btn { display: flex; justify-content: center; min-height: 44px; }

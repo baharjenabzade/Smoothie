@@ -84,6 +84,10 @@ export const api = {
   // auth
   me: () => get<User>("/auth/me"),
   login: (email: string, password: string) => post<User>("/auth/login", { email, password }),
+  authProviders: () => get<{ google_client_id: string | null; password_reset: boolean }>("/auth/providers"),
+  forgotPassword: (email: string) => post<void>("/auth/forgot", { email }),
+  resetPassword: (token: string, new_password: string) => post<User>("/auth/reset", { token, new_password }),
+  googleSignIn: (credential: string, ref?: string | null) => post<User>("/auth/google", { credential, ref: ref || undefined }),
   register: (name: string, email: string, password: string, ref?: string | null) =>
     post<User>("/auth/register", { name, email, password, ref: ref || undefined }),
   logout: () => post<void>("/auth/logout"),

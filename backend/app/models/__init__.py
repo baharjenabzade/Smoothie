@@ -62,6 +62,10 @@ class User(Base):
     email: Mapped[str] = mapped_column(String(255), unique=True, index=True)
     password_hash: Mapped[str] = mapped_column(String(255))
     session_version: Mapped[int] = mapped_column(Integer, default=0, server_default="0")  # bump to revoke all sessions
+    # Google sign-in: the account's stable Google id ("sub"); email_verified once Google or a reset link proved the inbox
+    google_sub: Mapped[str | None] = mapped_column(String(64), unique=True, nullable=True)
+    email_verified: Mapped[bool] = mapped_column(default=False, server_default="0")
+    has_password: Mapped[bool] = mapped_column(default=True, server_default="1")  # False for Google-only accounts
     target_band: Mapped[float] = mapped_column(Float, default=7.0)
     exam_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

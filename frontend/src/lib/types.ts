@@ -12,6 +12,7 @@ export interface User {
   discoverable: boolean;
   show_band: boolean;
   is_admin: boolean;
+  has_password: boolean;
   open_beta?: boolean;
 }
 

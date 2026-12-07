@@ -50,9 +50,11 @@ def _csp() -> str:
     if index.exists():
         for body in re.findall(r"<script>(.*?)</script>", index.read_text(encoding="utf-8"), re.S):
             hashes += " 'sha256-" + base64.b64encode(hashlib.sha256(body.encode()).digest()).decode() + "'"
-    return ("default-src 'self'; script-src 'self'" + hashes + "; style-src 'self' 'unsafe-inline'; "
-            "img-src 'self' data: blob:; media-src 'self' blob: https:; font-src 'self' data:; "
-            "connect-src 'self' wss: ws:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'")
+    gsi = "https://accounts.google.com/gsi/"  # the Sign in with Google button (script, iframe, styles)
+    return ("default-src 'self'; script-src 'self' " + gsi + "client" + hashes + "; style-src 'self' 'unsafe-inline' "
+            + gsi + "style; frame-src " + gsi + "; img-src 'self' data: blob:; media-src 'self' blob: https:; "
+            "font-src 'self' data:; connect-src 'self' wss: ws: " + gsi + "; frame-ancestors 'none'; base-uri 'self'; "
+            "form-action 'self'")
 
 
 CSP = _csp()
