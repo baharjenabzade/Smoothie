@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session, contains_eager, lazyload
 
 from app.models import (Answer, GrammarIssue, MockTest, PracticeSession, SimAttempt, Story, UsageEvent, User, VocabularyItem,
                         WritingAnswer)
-from app.services.bands import mean_or_none, round_half
+from app.services.bands import floor_half, mean_or_none, round_half
 
 CRITERIA = ("fluency_coherence", "lexical_resource", "grammar")
 
@@ -139,13 +139,14 @@ def _writing_band(items: list[WritingAnswer]) -> float | None:
     t1 = [w.overall_band for w in items if w.task == 1][-3:]
     t2 = [w.overall_band for w in items if w.task == 2][-3:]
     if t1 and t2:
-        return round_half((sum(t1) / len(t1) + 2 * sum(t2) / len(t2)) / 3)
+        return floor_half((sum(t1) / len(t1) + 2 * sum(t2) / len(t2)) / 3)
     rest = t1 or t2
-    return round_half(sum(rest) / len(rest)) if rest else None
+    return floor_half(sum(rest) / len(rest)) if rest else None
 
 
 def skill_overview(db: Session, user: User, answers: list[Answer], speaking_now: float | None) -> dict:
-    """A band per skill plus the overall band (mean of the four, rounded to the nearest half as IELTS does).
+    """A band per skill (rounded down, so it is a safe estimate) plus the overall band: the mean of the four skills
+    rounded to the nearest half, quarters going up, as IELTS does (7.25 -> 7.5, 7.75 -> 8).
     With fewer than four skills the overall is an estimate from the skills there are, and says how many."""
     writing = list(db.scalars(select(WritingAnswer).where(WritingAnswer.user_id == user.id)
                               .order_by(WritingAnswer.created_at.asc())))
@@ -161,7 +162,7 @@ def skill_overview(db: Session, user: User, answers: list[Answer], speaking_now:
     for skill in ("reading", "listening"):
         mine = [s for s in sims if s.skill == skill]
         last3 = [s.band for s in mine[-3:]]
-        skills[skill] = {"band": round_half(sum(last3) / len(last3)) if last3 else None, "count": len(mine),
+        skills[skill] = {"band": floor_half(sum(last3) / len(last3)) if last3 else None, "count": len(mine),
                          "history": [s.band for s in mine[-8:]], "last": mine[-1].created_at if mine else None}
     have = [v["band"] for v in skills.values() if v["band"] is not None]
     return {"overall": {"band": round_half(sum(have) / len(have)) if have else None, "from": len(have)}, "skills": skills}
@@ -197,7 +198,7 @@ def dashboard(db: Session, user: User) -> dict:
 
     last5 = [a.overall_band for a in answers[-5:]]
     prev5 = [a.overall_band for a in answers[-10:-5]]
-    current = round_half(sum(last5) / len(last5)) if last5 else None
+    current = floor_half(sum(last5) / len(last5)) if last5 else None
     previous = round_half(sum(prev5) / len(prev5)) if len(prev5) >= 3 else None
 
     parts: dict[int, list[float]] = defaultdict(list)

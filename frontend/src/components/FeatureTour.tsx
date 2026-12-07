@@ -148,26 +148,26 @@ export function FeatureTour() {
   const reduced = usePrefersReducedMotion();
   const tone = ITEMS[active].tone;
 
-  // active item = the one crossing the viewport's middle band
-  useEffect(() => {
-    const items = [...(listRef.current?.querySelectorAll<HTMLElement>(".ft-item") ?? [])];
-    const io = new IntersectionObserver((entries) => {
-      entries.forEach((e) => { if (e.isIntersecting) setActive(Number((e.target as HTMLElement).dataset.i)); });
-    }, { rootMargin: "-45% 0px -45% 0px" });
-    items.forEach((el) => io.observe(el));
-    return () => io.disconnect();
-  }, []);
-
-  // scroll-linked progress rail (transform only, rAF-throttled)
+  // active item = the one whose icon is nearest the viewport's middle, measured on every scroll frame (an IntersectionObserver
+  // on a thin middle band missed items on fast scrolls and stuck when the middle fell in a gap between items),
+  // plus the scroll-linked progress rail (transform only, rAF-throttled)
   useEffect(() => {
     const list = listRef.current, rail = railRef.current;
     if (!list || !rail) return;
+    // the icon is what lights up, so the item whose icon is nearest the middle wins
+    const icons = [...list.querySelectorAll<HTMLElement>(".ft-item .ft-icon")];
     let raf = 0;
     const update = () => {
       raf = 0;
       const r = list.getBoundingClientRect(), mid = window.innerHeight / 2;
       const p = Math.min(1, Math.max(0, (mid - r.top) / r.height));
       rail.style.transform = `scaleY(${p.toFixed(4)})`;
+      let best = 0, bestDist = Infinity;
+      icons.forEach((el, i) => {
+        const b = el.getBoundingClientRect(), dist = Math.abs((b.top + b.bottom) / 2 - mid);
+        if (dist < bestDist) { bestDist = dist; best = i; }
+      });
+      setActive(best);
     };
     const onScroll = () => { if (!raf) raf = requestAnimationFrame(update); };
     update();

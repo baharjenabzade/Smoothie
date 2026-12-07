@@ -69,6 +69,7 @@ export interface Feedback {
   priorities: string[];
   corrections: Correction[];
   vocabulary_upgrades: VocabUpgrade[];
+  lexical_profile?: LexicalProfile;
   model_answer: string;
   model_band?: number;
   model_check?: BandCheck;
@@ -262,6 +263,8 @@ export interface VocabItem {
 }
 
 export type CefrLevel = "A1" | "A2" | "B1" | "B2" | "C1" | "C2";
+/** The CEFR level of the learner's own words, from the AI examiner (answers marked before this have none). */
+export interface LexicalProfile { level: CefrLevel; next_level: CefrLevel; summary: string; words: { word: string; level: CefrLevel }[] }
 export const CEFR_LEVELS: CefrLevel[] = ["A1", "A2", "B1", "B2", "C1", "C2"];
 
 export interface Deck { id: number; name: string; item_ids: number[]; created_at: string; last_studied: string | null }
@@ -428,6 +431,7 @@ export interface WritingFeedback {
   corrections: { original: string; corrected: string; explanation: string; natural_alternative: string }[];
   paragraph_notes: { paragraph: number; comment: string }[];
   vocabulary_upgrades: { original: string; upgrade: string; meaning: string; example: string }[];
+  lexical_profile?: LexicalProfile;
   model_answer: string; limitations: string;
 }
 export interface WritingAnswer {

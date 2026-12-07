@@ -3,12 +3,13 @@ import { speak, ttsSupported } from "../lib/speech";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { api, ApiError } from "../lib/api";
-import { useI18n } from "../lib/i18n";
+import { useI18n, type Key } from "../lib/i18n";
 import type { AnswerOut } from "../lib/types";
 import { useToast } from "./ui";
 import { CriteriaBoard } from "./CriteriaBoard";
 import { AutoCardsNote, CompareCard, SpeakingStats } from "./AnswerProgress";
 import { ModelHighlighter } from "./Highlighter";
+import { LexicalProfilePanel } from "./LexicalProfile";
 import { ShadowWithProgress } from "./Shadowing";
 import { MemorableSample } from "./MemorableSample";
 import { BandSelect, CheckBadge, snapBand } from "./SampleBand";
@@ -74,7 +75,7 @@ export function AnswerResult({ answer, actions, showAnswer = false, headingLevel
         <div className="alert alert-info"><Info aria-hidden="true" /><div className="alert-body"><b>{t("result.limitations")}</b><span>{f.limitations}</span></div></div>
       )}
 
-      {(showAnswer || voice) && (
+      {f.lexical_profile ? <LexicalProfilePanel p={f.lexical_profile} text={answer.text} label={voice ? t("result.transcript") : t("result.yourAnswer")} /> : (showAnswer || voice) && (
         <section className="stack" style={{ gap: 8 }}>
           <H className="h-sec" style={{ margin: 0 }}>{voice ? t("result.transcript") : t("result.yourAnswer")}</H>
           <p className="your-answer en">{answer.text}</p>
@@ -130,10 +131,12 @@ export function AnswerResult({ answer, actions, showAnswer = false, headingLevel
 
       {f.vocabulary_upgrades.length > 0 && (
         <section>
-          <H className="h-sec">{t("result.upgrades")}</H>
+          <H className="h-sec" style={{ marginBottom: 4 }}>{t("result.upgrades")}</H>
+          <p className="subtle upgrades-note">{t("result.upgradesNote")}</p>
           <div className="upgrades">
             {f.vocabulary_upgrades.map((u, i) => (
               <div key={i} className="upgrade">
+                {u.type && <span className={`upgrade-type t-${u.type}`}>{t(`vocab.type.${u.type}` as Key)}</span>}
                 <div className="upgrade-term en"><span className="was">{u.original}</span><b>{u.upgrade}</b></div>
                 {u.meaning && <p>{u.meaning}</p>}
                 {u.example && <p className="en"><i>{u.example}</i></p>}

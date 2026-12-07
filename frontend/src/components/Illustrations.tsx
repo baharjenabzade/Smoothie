@@ -51,15 +51,20 @@ function scene(name: Name, id: string): ReactNode {
         </>
       );
     case "dictionary":
+      // a thick dictionary with thumb-index tabs, and a word card ("Aa") split off by the S gap
       return (
         <>
           {ground}
-          <path d="M26 52c26-10 50-8 74 6v66c-24-14-48-16-74-6z" fill="var(--accent-soft)" stroke="var(--violet)" strokeWidth="3" strokeLinejoin="round" />
-          <path d="M174 52c-26-10-50-8-74 6v66c24-14 48-16 74-6z" fill="var(--peach-soft)" stroke="var(--coral)" strokeWidth="3" strokeLinejoin="round" />
-          {[0, 1, 2, 3].map((i) => <path key={i} d={`M38 ${70 + i * 11}c16-5 32-4 50 3`} stroke="var(--line-strong)" strokeWidth="2.5" fill="none" strokeLinecap="round" />)}
-          <circle cx="132" cy="70" r="25" fill="var(--surface)" stroke={v} strokeWidth="7" />
-          <path d="M150 89l20 20" stroke={c} strokeWidth="10" strokeLinecap="round" />
-          <text x="132" y="78" textAnchor="middle" fontFamily="Young Serif, Georgia, serif" fontSize="22" fill="var(--ink)">Aa</text>
+          <rect x="44" y="24" width="84" height="104" rx="12" fill={v} />
+          <rect x="44" y="24" width="16" height="104" rx="8" fill="#fff" opacity=".14" />
+          <rect x="120" y="32" width="16" height="88" rx="4" fill="var(--surface)" stroke="var(--line)" strokeWidth="1.5" />
+          {[0, 1, 2].map((i) => <rect key={i} x="131" y={38 + i * 14} width="10" height="10" rx="3" fill={["var(--coral)", "var(--peach)", "var(--violet)"][i]} />)}
+          <rect x="70" y="44" width="40" height="8" rx="4" fill="#fff" opacity=".92" />
+          <rect x="70" y="58" width="26" height="6" rx="3" fill="#fff" opacity=".5" />
+          <rect x="92" y="76" width="74" height="50" rx="14" fill={c} stroke={CUT} strokeWidth="5" />
+          <text x="129" y="110" textAnchor="middle" fontFamily="Young Serif, Georgia, serif" fontSize="26" fill="#fff">Aa</text>
+          <path d="M160 40l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="var(--peach)" />
+          <circle cx="174" cy="66" r="3" fill="var(--violet)" opacity=".6" />
         </>
       );
     case "library":

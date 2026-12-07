@@ -6,9 +6,33 @@ from app.ai import prompts
 from app.ai.provider import AIError, LLMProvider
 from app.ai.schemas import EvaluationOutput, VoiceEvaluationOutput
 from app.models import Answer, GrammarIssue, PracticeSession, Question, User
-from app.services.bands import clean_band, round_half
+from app.services.bands import clean_criterion, floor_half
 
 TEXT_CRITERIA = ("fluency_coherence", "lexical_resource", "grammar")
+
+
+# Highest Lexical Resource band the learner's dominant CEFR level supports (mostly B2 words: Band 7 at most).
+LEX_CAP = {"A1": 4.0, "A2": 5.0, "B1": 6.0, "B2": 7.0, "C1": 8.0, "C2": 9.0}
+
+
+def lexical_cap(profile) -> float:
+    """The LR ceiling from the examiner's own CEFR profile: the level most of the learner's words sit at."""
+    return LEX_CAP.get(profile.level, 9.0)
+
+
+def real_corrections(items, limit: int) -> list[dict]:
+    """Corrections that change something: the model sometimes copies a correct sentence back as its own "fix"."""
+    return [c.model_dump() for c in items if _norm(c.original) != _norm(c.corrected)][:limit]
+
+
+def real_issues(items) -> list:
+    """Grammar issues whose correction differs from the learner's words (copied sentences are not mistakes)."""
+    return [g for g in items if _norm(g.original) != _norm(g.correction)][:15]
+
+
+def speaking_upgrades(ups) -> list[dict]:
+    """Suggestions in IELTS Speaking priority: the model orders them; an idiom (optional in IELTS) always goes last."""
+    return [u.model_dump() for u in sorted(ups, key=lambda u: u.type == "idiom")[:6]]
 
 
 async def run_evaluation(provider: LLMProvider, *, question: Question, text: str, target_band: float,
@@ -45,13 +69,15 @@ def build_feedback(out: EvaluationOutput, feedback_language: str) -> tuple[dict,
     keys = TEXT_CRITERIA + (("pronunciation",) if voice else ())
     bands: dict[str, float] = {}
     for key in keys:
-        b = clean_band(getattr(out, key).band)
+        b = clean_criterion(getattr(out, key).band)
         if b is None:
             raise AIError("ai_malformed", "The AI returned an invalid band score. Try again.")
         bands[key] = b
+    # The model tends to over-credit fluent, plain answers; keep LR in line with the vocabulary it actually found.
+    bands["lexical_resource"] = min(bands["lexical_resource"], lexical_cap(out.lexical_profile))
     # Overall is computed here, not taken from the model, so it always agrees with the criteria.
     # Text answers can't show pronunciation, so their estimate uses three criteria; voice answers use all four.
-    bands["overall"] = round_half(sum(bands[k] for k in keys) / len(keys))
+    bands["overall"] = floor_half(sum(bands[k] for k in keys) / len(keys))
 
     feedback = {
         "is_relevant": out.is_relevant,
@@ -64,8 +90,9 @@ def build_feedback(out: EvaluationOutput, feedback_language: str) -> tuple[dict,
         },
         "strengths": out.strengths[:5],
         "priorities": out.priorities[:5],
-        "corrections": [c.model_dump() for c in out.corrections[:12]],
-        "vocabulary_upgrades": [v.model_dump() for v in out.vocabulary_upgrades[:6]],
+        "corrections": real_corrections(out.corrections, 12),
+        "vocabulary_upgrades": speaking_upgrades(out.vocabulary_upgrades),
+        "lexical_profile": out.lexical_profile.model_dump(),
         "model_answer": out.model_answer,
         "follow_up_questions": out.follow_up_questions[:3],
         "limitations": out.limitations,
@@ -138,7 +165,7 @@ def save_answer(db: Session, *, user: User, question: Question, session: Practic
     )
     db.add(answer)
     db.flush()
-    for gi in out.grammar_issues[:15]:
+    for gi in real_issues(out.grammar_issues):
         db.add(GrammarIssue(user_id=user.id, answer_id=answer.id, category=gi.category,
                             original=gi.original, correction=gi.correction, explanation=gi.explanation))
     if out.is_relevant:

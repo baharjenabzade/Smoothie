@@ -25,7 +25,7 @@ def test_mock_test_flow_and_report(authed, provider):
     r = _submit(authed, t)
     assert r.status_code == 200, r.text
     d = r.json()
-    assert d["status"] == "done" and d["overall_band"] == 6.5   # (6.5+6+6+7)/4 = 6.375 -> 6.5
+    assert d["status"] == "done" and d["overall_band"] == 6.0   # whole criteria (6+6+6+7)/4 = 6.25, rounded down
     assert d["feedback"]["part_comments"] == {"1": "p1", "2": "p2", "3": "p3"}
     assert len(d["feedback"]["transcripts"]) == 8
     assert d["metrics"]["total"]["fillers"] == 16          # "um" + "you know" in each of 8 answers
