@@ -92,7 +92,7 @@ async def generate_vocab(data: GenerateIn, user: User = Depends(ai_rate_limit), 
         system=prompts.VOCAB_SYSTEM,
         prompt=prompts.vocab_prompt(topic=data.topic, count=data.count, target_band=target,
                                     feedback_language=data.feedback_language, exclude=list(existing),
-                                    references=refs),
+                                    references=refs, level=data.level),
         schema=VocabularyGenerationOutput, temperature=0.5,
     )
     result = []

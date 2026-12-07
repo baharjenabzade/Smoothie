@@ -156,7 +156,7 @@ export const api = {
   deleteDeck: (id: number) => del(`/vocabulary/decks/${id}`),
   reviewVocab: (b: { deck_id?: number; results: { id: number; known: boolean }[] }) =>
     post<{ items: { id: number; mastery: number }[] }>("/vocabulary/review", b),
-  generateVocab: (b: { topic: string; count: number; save: boolean; feedback_language: string }) =>
+  generateVocab: (b: { topic: string; count: number; level?: CefrLevel | null; save: boolean; feedback_language: string }) =>
     post<GenerateResult>("/vocabulary/generate", b),
   // v2: voice answers, dictionary, library, plans, missions, community
   submitVoiceAnswer: (f: FormData) => form<AnswerOut>("/practice/voice-answers", f),

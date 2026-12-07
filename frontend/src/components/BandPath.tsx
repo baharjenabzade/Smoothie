@@ -5,21 +5,25 @@ import { useI18n } from "../lib/i18n";
  * The "band path": bands 1–9 laid along a rising S-curve (the logo's split S). A marker rides the curve to the
  * learner's estimated band, driven by the same count-up as the big number, and a flag marks their target.
  * Empty state: a faint dashed guide with a softly breathing marker at the start.
- * Kept left-to-right in RTL too, like the other charts. Decorative: the card's text carries the same information.
+ * In Persian the curve is mirrored so the climb reads right to left; the numbers and flag label stay upright.
+ * Decorative: the card's text carries the same information.
  */
 
 const D = "M18 150 C 96 152, 118 112, 160 92 S 232 26, 302 22";
+const D_RTL = "M302 150 C 224 152, 202 112, 160 92 S 88 26, 18 22"; // D mirrored across x = 160
 
 export function BandPath({ value, target, empty }: { value: number | null; target: number; empty?: boolean }) {
-  const { fmt, t } = useI18n();
+  const { fmt, t, dir } = useI18n();
+  const rtl = dir === "rtl";
+  const d = rtl ? D_RTL : D;
   const id = useId().replace(/:/g, "");
   const ref = useRef<SVGPathElement>(null);
   const [len, setLen] = useState(0);
-  useLayoutEffect(() => { if (ref.current) setLen(ref.current.getTotalLength()); }, []);
+  useLayoutEffect(() => { if (ref.current) setLen(ref.current.getTotalLength()); }, [d]);
 
   const at = (band: number) => {
     const p = ref.current && len ? ref.current.getPointAtLength(len * Math.min(1, Math.max(0, (band - 1) / 8))) : null;
-    return p ? { x: p.x, y: p.y } : { x: 18, y: 150 };
+    return p ? { x: p.x, y: p.y } : { x: rtl ? 302 : 18, y: 150 };
   };
   const frac = value === null ? 0 : Math.min(1, Math.max(0, (value - 1) / 8));
   const m = at(value ?? 1);
@@ -28,14 +32,14 @@ export function BandPath({ value, target, empty }: { value: number | null; targe
   return (
     <svg className={`bandpath ${empty ? "is-empty" : ""}`} viewBox="0 0 320 180" aria-hidden="true" focusable="false">
       <defs>
-        <linearGradient id={`${id}g`} x1="0" y1="1" x2="1" y2="0">
+        <linearGradient id={`${id}g`} x1={rtl ? 1 : 0} y1="1" x2={rtl ? 0 : 1} y2="0">
           <stop offset="0" stopColor="var(--coral)" /><stop offset=".5" stopColor="var(--peach)" /><stop offset="1" stopColor="var(--violet)" />
         </linearGradient>
         <radialGradient id={`${id}r`}><stop offset="0" stopColor="#fff" stopOpacity=".55" /><stop offset="1" stopColor="#fff" stopOpacity="0" /></radialGradient>
       </defs>
 
-      <path ref={ref} d={D} className="bp-track" />
-      {!empty && <path d={D} className="bp-fill" stroke={`url(#${id}g)`} pathLength={1} strokeDasharray="1" strokeDashoffset={1 - frac} />}
+      <path ref={ref} d={d} className="bp-track" />
+      {!empty && <path d={d} className="bp-fill" stroke={`url(#${id}g)`} pathLength={1} strokeDasharray="1" strokeDashoffset={1 - frac} />}
 
       {len > 0 && Array.from({ length: 9 }, (_, i) => {
         const b = i + 1, p = at(b), reached = !empty && value !== null && value >= b;
@@ -50,8 +54,8 @@ export function BandPath({ value, target, empty }: { value: number | null; targe
       {len > 0 && (
         <g className="bp-flag" transform={`translate(${tg.x} ${tg.y})`}>
           <path d="M0 0 V-30" />
-          <path d="M0 -30 h22 l-5 6 l5 6 h-22 z" className="bp-flag-cloth" />
-          <text x="-6" y="-36" textAnchor="start">{t("dash.estimate.targetShort", { band: fmt.band(target) })}</text>
+          <path d={rtl ? "M0 -30 h-22 l5 6 l-5 6 h22 z" : "M0 -30 h22 l-5 6 l5 6 h-22 z"} className="bp-flag-cloth" />
+          <text x={rtl ? 6 : -6} y="-36" textAnchor="start" direction={rtl ? "rtl" : "ltr"}>{t("dash.estimate.targetShort", { band: fmt.band(target) })}</text>
         </g>
       )}
 

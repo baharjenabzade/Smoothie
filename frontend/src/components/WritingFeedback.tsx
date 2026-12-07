@@ -2,6 +2,7 @@ import { ArrowRight, BookA, CheckCircle2, Layers, ListChecks, Shapes, Target } f
 import { Link } from "react-router-dom";
 import { api } from "../lib/api";
 import { ModelHighlighter } from "./Highlighter";
+import { CefrText, LexicalProfilePanel } from "./LexicalProfile";
 import { useAuth } from "../lib/auth";
 import { useI18n, type Key } from "../lib/i18n";
 import type { WritingAnswer, WritingCriterion } from "../lib/types";
@@ -44,6 +45,8 @@ export function WritingFeedback({ a }: { a: WritingAnswer }) {
         </div>
       </section>
 
+      {f.lexical_profile && <div className="panel"><LexicalProfilePanel p={f.lexical_profile} /></div>}
+
       {paras.length > 0 && (
         <section className="panel">
           <h3>{t("writing.byParagraph")}</h3>
@@ -52,7 +55,7 @@ export function WritingFeedback({ a }: { a: WritingAnswer }) {
               const note = f.paragraph_notes.find((x) => x.paragraph === i + 1);
               return (
                 <li key={i}>
-                  <p className="wfb-para" dir="ltr" lang="en">{p}</p>
+                  <p className="wfb-para" dir="ltr" lang="en">{f.lexical_profile ? <CefrText text={p} words={f.lexical_profile.words} /> : p}</p>
                   {note && <p className="wfb-note">{note.comment}</p>}
                 </li>
               );

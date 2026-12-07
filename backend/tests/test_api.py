@@ -73,10 +73,13 @@ def test_submit_answer_persists_evaluation(authed, provider):
     r = authed.post("/api/practice/answers", json={"question_id": q["id"], "text": ANSWER, "feedback_language": "fa"})
     assert r.status_code == 201, r.text
     a = r.json()
-    assert a["overall_band"] == 6.0  # mean(6.5, 6.0, 5.5) computed server-side
+    assert a["overall_band"] == 5.5  # criteria are whole bands (6.5->6, 6, 5.5->5); mean 5.67 rounds down
     assert a["feedback"]["criteria"]["pronunciation"] == {"assessed": False}
     assert a["prompt_version"] and a["model"] == "fake-1"
     assert "Persian" in provider.calls[-1]["prompt"]
+    # specific vocabulary feedback: CEFR profile of the learner's own words
+    assert a["feedback"]["lexical_profile"]["level"] == "B1" and a["feedback"]["lexical_profile"]["next_level"] == "C1"
+    assert "45 seconds" in provider.calls[-1]["system"] and "Never tell the learner to speak longer" in provider.calls[-1]["system"]
     # same part reuses the session
     q2 = authed.get("/api/questions", params={"part": 1, "limit": 2}).json()["items"][1]
     r2 = authed.post("/api/practice/answers", json={"question_id": q2["id"], "text": ANSWER, "session_id": a["session_id"]})
@@ -150,7 +153,7 @@ def test_dashboard_and_insights_after_practice(authed):
     for _ in range(2):
         authed.post("/api/practice/answers", json={"question_id": q["id"], "text": ANSWER})
     d = authed.get("/api/dashboard").json()
-    assert d["estimate"]["current"] == 6.0 and d["stats"]["answers"] == 2 and d["stats"]["streak_days"] == 1
+    assert d["estimate"]["current"] == 5.5 and d["stats"]["answers"] == 2 and d["stats"]["streak_days"] == 1
     assert len(d["series"]) == 2
     kinds = [r["kind"] for r in d["recommendations"]]
     assert kinds[0] == "grammar" and "part_untried" in kinds
@@ -226,6 +229,11 @@ def test_account_update_password_and_delete(authed):
 def test_band_helpers():
     assert round_half(6.25) == 6.5 and round_half(6.2) == 6.0 and round_half(5.75) == 6.0
     assert clean_band(9.5) is None and clean_band(-1) is None and clean_band(6.3) == 6.5
+    from app.services.bands import clean_criterion, floor_half
+    # criteria are whole bands (rounded down); a skill band rounds down; the 4-skill overall rounds to nearest half, up
+    assert clean_criterion(7.5) == 7.0 and clean_criterion(8) == 8.0 and clean_criterion(10) is None
+    assert floor_half(6.75) == 6.5 and floor_half(6.5) == 6.5 and floor_half(20 / 3) == 6.5
+    assert round_half(7.75) == 8.0 and round_half(7.25) == 7.5 and round_half(7.125) == 7.0
 
 
 def test_streak():
@@ -234,3 +242,50 @@ def test_streak():
     assert streak_days({date(2026, 11, 28), date(2026, 11, 27)}, today) == 2
     assert streak_days({today, date(2026, 11, 28)}, today) == 2
     assert streak_days({date(2026, 11, 26)}, today) == 0
+
+
+def test_vocab_generate_at_chosen_level(authed, provider):
+    r = authed.post("/api/vocabulary/generate", json={"topic": "Technology", "count": 5, "level": "C1", "save": False})
+    assert r.status_code == 200, r.text
+    assert "every term must be CEFR C1" in provider.calls[-1]["prompt"]
+    authed.post("/api/vocabulary/generate", json={"topic": "Technology", "count": 5, "save": False})
+    assert "target band" in provider.calls[-1]["prompt"] and "CEFR C1" not in provider.calls[-1]["prompt"]
+    assert authed.post("/api/vocabulary/generate", json={"topic": "Technology", "count": 5, "level": "D1"}).status_code == 422
+
+
+def test_speaking_vocab_priority():
+    from app.ai import prompts
+    from app.ai.schemas import VocabularyUpgrade
+    from app.services.evaluation import speaking_upgrades
+    for system in (prompts.EVALUATION_SYSTEM, prompts.VOICE_EVALUATION_SYSTEM, prompts.MOCK_SYSTEM):
+        assert "topic-specific vocabulary and natural collocations, 2) phrasal verbs" in system
+        assert "Idioms are not necessary" in system
+    up = lambda t: VocabularyUpgrade(original="o", upgrade=t, type=t, meaning="m", example="e")
+    got = [u["type"] for u in speaking_upgrades([up("idiom"), up("collocation"), up("phrasal_verb"), up("word")])]
+    assert got == ["collocation", "phrasal_verb", "word", "idiom"]
+
+
+def test_copied_sentences_are_not_corrections():
+    from app.ai import prompts
+    from app.ai.schemas import Correction, GrammarIssueOut
+    from app.services.evaluation import real_corrections, real_issues
+    cs = [Correction(original="I live in Shiraz.", corrected="I live in Shiraz", explanation="", natural_alternative="I'm from Shiraz."),
+          Correction(original="I go there yesterday", corrected="I went there yesterday", explanation="tense", natural_alternative="")]
+    assert [c["corrected"] for c in real_corrections(cs, 10)] == ["I went there yesterday"]
+    gi = [GrammarIssueOut(category="verb_tense", original="It is nice", correction="it is nice.", explanation="")]
+    assert real_issues(gi) == []
+    for system in (prompts.EVALUATION_SYSTEM, prompts.VOICE_EVALUATION_SYSTEM, prompts.MOCK_SYSTEM, prompts.WRITING_SYSTEM):
+        assert "a little stricter than the real test" in system and "give the lower one" in system
+        assert 'Never list a sentence that is already correct' in system
+
+
+def test_lexical_resource_capped_by_cefr_profile():
+    from app.ai import prompts
+    from app.ai.schemas import LexicalProfile, WordLevel
+    from app.services.evaluation import lexical_cap
+    w = lambda *lv: [WordLevel(word=f"w{i}", level=l) for i, l in enumerate(lv)]
+    assert lexical_cap(LexicalProfile(level="B2", next_level="C1", summary="", words=w("C1", "C1", "B2", "B2"))) == 7.0
+    assert lexical_cap(LexicalProfile(level="C1", next_level="C2", summary="", words=w("C1", "C1", "C2", "C1"))) == 8.0
+    assert lexical_cap(LexicalProfile(level="B1", next_level="B2", summary="", words=w("B1"))) == 6.0
+    assert "Two or\n  three C1 words among otherwise B1-B2 vocabulary is Band 7 at most" in prompts.EVALUATION_SYSTEM
+    assert "Band 7 at most" in prompts.MOCK_SYSTEM

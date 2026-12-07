@@ -49,7 +49,7 @@ def test_voice_answer_scores_four_criteria(authed, provider):
     a = r.json()
     assert a["input_mode"] == "voice" and a["text"].startswith("Um")
     assert a["pronunciation"] == 7.0 and a["feedback"]["criteria"]["pronunciation"]["assessed"] is True
-    assert a["overall_band"] == 6.5  # mean(6.5, 6, 5.5, 7) = 6.25 -> 6.5
+    assert a["overall_band"] == 6.0  # whole criteria (6, 6, 5, 7): mean 6.0
     assert provider.calls[-1]["audio"][1] == "audio/wav"
 
 

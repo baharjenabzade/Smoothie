@@ -1,3 +1,8 @@
+import os
+
+# Tests cover the real plans: a local .env with OPEN_BETA=true must not unlock Premium here.
+os.environ["OPEN_BETA"] = "false"
+
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, event
@@ -9,7 +14,7 @@ from app.ai.schemas import (
     KeyPhrase, MemorableSampleOutput, BandCheckOutput, CriterionHow, ModelAnswerOutput,
     CriterionFeedback, Correction, DictionaryEnrichment, EvaluationOutput, GeneratedVocabItem, GrammarIssueOut, TermLevel, TermLevelsOutput,
     MockTestOutput, PartComment, PronunciationIssue, StoryAdaptationOutput, VocabularyGenerationOutput, VocabularyUpgrade, VoiceEvaluationOutput,
-    ParagraphNote, WritingEvaluationOutput, CoachOutput, CoachFocus,
+    ParagraphNote, WritingEvaluationOutput, CoachOutput, CoachFocus, LexicalProfile, WordLevel,
 )
 from app.services.dictionary import get_fetcher
 from app.core.ratelimit import limiter
@@ -30,7 +35,7 @@ class FakeProvider:
 
     async def generate(self, *, system, prompt, schema, temperature=0.3, audio=None, audio_parts=None,
                        timeout_seconds=None):
-        self.calls.append({"schema": schema.__name__, "prompt": prompt, "audio": audio, "audio_parts": audio_parts})
+        self.calls.append({"schema": schema.__name__, "system": system, "prompt": prompt, "audio": audio, "audio_parts": audio_parts})
         if self.fail:
             raise self.fail
         if schema is MockTestOutput:
@@ -51,6 +56,8 @@ class FakeProvider:
                 corrections=[Correction(original="peoples", corrected="people", explanation="plural", natural_alternative="")],
                 grammar_issues=[GrammarIssueOut(category="subject_verb_agreement", original="employees feels", correction="employees feel", explanation="plural subject")],
                 paragraph_notes=[ParagraphNote(paragraph=1, comment="Clear position.")], vocabulary_upgrades=[],
+                lexical_profile=LexicalProfile(level="B1", next_level="C1", summary="Mostly B1 words like 'good'.",
+                                               words=[WordLevel(word="people", level="A1")]),
                 model_answer="Model.", limitations="")
         if schema is CoachOutput:
             return CoachOutput(summary="You mostly lose marks on agreement.", focus=[
@@ -75,6 +82,8 @@ class FakeProvider:
                 vocabulary_upgrades=[VocabularyUpgrade(original="very nice", upgrade="really welcoming",
                                                        type="collocation", meaning="friendly", example="It's a really welcoming place.")],
                 model_answer="Model answer.", follow_up_questions=["Why?"], limitations="",
+                lexical_profile=LexicalProfile(level="B1", next_level="C1", summary="Mostly B1 words like 'grew up'.",
+                                               words=[WordLevel(word="grew up", level="A2")]),
             )
         if schema is StoryAdaptationOutput:
             return StoryAdaptationOutput(adapted_answer="Adapted.", details_used=["café"], details_not_fitting=[],

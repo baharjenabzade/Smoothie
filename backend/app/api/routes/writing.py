@@ -14,7 +14,8 @@ from app.db import get_db
 from app.models import GrammarIssue, User, WritingAnswer
 from app.seed import writing as content
 from app.schemas import HighlightsIn
-from app.services.bands import clean_band
+from app.services.bands import clean_criterion, floor_half
+from app.services.evaluation import lexical_cap, real_corrections, real_issues
 from app.services.highlights import clean_highlights
 from app.seed import papers
 from app.services.plans import check_quota, is_premium
@@ -29,11 +30,6 @@ class WritingIn(BaseModel):
     mode: Literal["practice", "exam"] = "practice"
     seconds: int = Field(0, ge=0, le=6 * 3600)
     feedback_language: Literal["en", "fa"] = "en"
-
-
-def floor_half(x: float) -> float:
-    # writing task bands are rounded down to the half band below the criteria average
-    return math.floor(x * 2 + 1e-9) / 2
 
 
 def words(text: str) -> int:
@@ -79,18 +75,20 @@ async def evaluate(body: WritingIn, user: User = Depends(ai_rate_limit), db: Ses
     )
     bands: dict[str, float] = {}
     for k in CRITERIA:
-        b = clean_band(getattr(out, k).band)
+        b = clean_criterion(getattr(out, k).band)
         if b is None:
             raise AIError("ai_malformed", "The AI returned an invalid band score. Try again.")
         bands[k] = b
+    bands["lexical_resource"] = min(bands["lexical_resource"], lexical_cap(out.lexical_profile))
     overall = floor_half(sum(bands.values()) / 4)
     feedback = {
         "is_relevant": out.is_relevant, "feedback_language": body.feedback_language,
         "criteria": {k: {"band": bands[k], "comment": getattr(out, k).comment} for k in CRITERIA},
         "examiner_summary": out.examiner_summary, "strengths": out.strengths[:5], "priorities": out.priorities[:5],
-        "corrections": [c.model_dump() for c in out.corrections[:10]],
+        "corrections": real_corrections(out.corrections, 10),
         "paragraph_notes": [x.model_dump() for x in out.paragraph_notes[:12]],
         "vocabulary_upgrades": [v.model_dump() for v in out.vocabulary_upgrades[:6]],
+        "lexical_profile": out.lexical_profile.model_dump(),
         "model_answer": out.model_answer, "limitations": out.limitations,
         "prompt_version": prompts.WRITING_PROMPT_VERSION,
     }
@@ -99,7 +97,7 @@ async def evaluate(body: WritingIn, user: User = Depends(ai_rate_limit), db: Ses
                       provider=provider.name, model=provider.model)
     db.add(a)
     db.flush()
-    for gi in out.grammar_issues[:15]:
+    for gi in real_issues(out.grammar_issues):
         db.add(GrammarIssue(user_id=user.id, writing_answer_id=a.id, source="writing", category=gi.category,
                             original=gi.original, correction=gi.correction, explanation=gi.explanation))
     db.commit()

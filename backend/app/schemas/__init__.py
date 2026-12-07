@@ -381,6 +381,7 @@ class ReviewIn(BaseModel):
 class GenerateIn(BaseModel):
     topic: str = Field(min_length=2, max_length=120)
     count: int = Field(default=10, ge=5, le=20)
+    level: Literal["A1", "A2", "B1", "B2", "C1", "C2"] | None = None  # None: pitched at the learner's target band
     save: bool = True
     feedback_language: Lang = "en"
 
