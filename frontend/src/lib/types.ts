@@ -419,7 +419,7 @@ export interface AppNotification {
 /* ---------- writing & exam simulator ---------- */
 export interface WritingVisual { kind: "line" | "bar" | "pie" | "table"; title: string; unit: string; labels: string[]; series: { name: string; values: number[] }[] }
 export interface WritingPrompt {
-  id: string; task: 1 | 2; topic: string; prompt: string; instruction: string; min_words: number; minutes: number; visual?: WritingVisual;
+  id: string; task: 1 | 2; topic: string; prompt: string; instruction: string; min_words: number; minutes: number; visual?: WritingVisual; image_url?: string;
 }
 export type WritingCriterion = "task_response" | "coherence_cohesion" | "lexical_resource" | "grammar";
 export interface WritingFeedback {
@@ -440,6 +440,11 @@ export interface WritingHighlighted {
 }
 export type SimSkill = "reading" | "listening" | "writing";
 export interface SimTestSummary { slug: string; skill: SimSkill; title: string; minutes: number; best_band: number | null }
+export type PaperStatus = "open" | "locked" | "soon";
+export interface SimPaper {
+  id: string; series: "smoothie" | "cambridge"; book: number | null; number: number; title: string; free: boolean; status: PaperStatus;
+  sections: Partial<Record<SimSkill, { slug: string; minutes: number; best_band: number | null }>>;
+}
 export interface SimQuestion { n: number; text: string; options?: string[] }
 export interface SimGroup {
   type: "tfng" | "ynng" | "choice" | "match" | "gap"; range: [number, number]; instructions: string; title?: string;
@@ -447,7 +452,7 @@ export interface SimGroup {
 }
 export interface SimPart {
   title: string; instructions: string; groups: SimGroup[];
-  passage?: { title: string; paragraphs: string[] }; script?: { voice: number; text: string }[];
+  passage?: { title: string; paragraphs: string[] }; script?: { voice: number; text: string }[]; audio_url?: string;
 }
 export interface SimTest {
   slug: string; skill: SimSkill; title: string; minutes: number; total?: number; parts?: SimPart[]; tasks?: WritingPrompt[];

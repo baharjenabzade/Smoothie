@@ -27,6 +27,10 @@ class Settings(BaseSettings):
     cookie_name: str = "smoothie_session"
     cookie_secure: bool = False  # set True in production (HTTPS)
 
+    # Licensed Cambridge IELTS content (JSON, audio, chart images). Kept out of git; see app/seed/papers.py
+    cambridge_dir: str = str(BACKEND_DIR / "content" / "cambridge")
+    cambridge_free_test: str = "cambridge-1-1"
+
     # AI provider: "gemini" (default). Keys stay on the server, never in the frontend.
     llm_provider: str = "gemini"
     gemini_api_key: str = ""

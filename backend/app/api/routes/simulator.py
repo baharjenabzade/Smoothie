@@ -2,6 +2,7 @@ import re
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -10,6 +11,8 @@ from app.core.deps import get_current_user
 from app.core.ratelimit import limiter
 from app.db import get_db
 from app.models import SimAttempt, User
+from app.services.plans import is_premium
+from app.seed import papers
 from app.seed import simulator as content
 from app.seed import writing as writing_content
 
@@ -21,11 +24,26 @@ class AnswersIn(BaseModel):
     mode: str = Field("exam", pattern="^(practice|exam)$")
 
 
-def _test(slug: str) -> dict:
+def can_open(user: User, paper: dict | None) -> bool:
+    return paper is None or paper["free"] or is_premium(user)
+
+
+def _locked() -> HTTPException:
+    return HTTPException(403, detail={"code": "premium_required", "message": "This test is part of Premium."})
+
+
+def _test(slug: str, user: User) -> dict:
     t = content.BY_SLUG.get(slug)
     if not t:
         raise HTTPException(404, detail={"code": "not_found", "message": "Test not found."})
+    if not can_open(user, papers.PAPER_OF_SLUG.get(slug)):
+        raise _locked()
     return t
+
+
+def _asset_url(slug: str, name: str | None) -> str | None:
+    p = papers.PAPER_OF_SLUG.get(slug)
+    return f"/api/simulator/papers/{p['id']}/assets/{name}" if p and name else None
 
 
 def _norm(s: str) -> str:
@@ -61,6 +79,8 @@ def public(t: dict) -> dict:
         p2 = {**part, "groups": groups}
         if "script" in part:
             p2["script"] = [{"voice": v, "text": s} for v, s in part["script"]]
+        if part.get("audio"):
+            p2 = {k: v for k, v in p2.items() if k != "audio"} | {"audio_url": _asset_url(t["slug"], part["audio"])}
         parts.append(p2)
     return {**t, "parts": parts, "total": len(key(t))}
 
@@ -75,25 +95,57 @@ def grade(t: dict, answers: dict[str, str]) -> tuple[int, list[dict]]:
     return score, items
 
 
-@router.get("/tests")
-def list_tests(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    best = {}
+def _paper_out(p: dict, user: User, best: dict[str, float]) -> dict:
+    status_ = "soon" if not p["sections"] else "open" if can_open(user, p) else "locked"
+    return {"id": p["id"], "series": p["series"], "book": p["book"], "number": p["number"], "title": p["title"],
+            "free": p["free"], "status": status_,
+            "sections": {sk: {"slug": slug, "minutes": content.BY_SLUG[slug]["minutes"], "best_band": best.get(slug)}
+                         for sk, slug in p["sections"].items()}}
+
+
+def _best(db: Session, user: User) -> dict[str, float]:
+    best: dict[str, float] = {}
     for a in db.scalars(select(SimAttempt).where(SimAttempt.user_id == user.id)):
         if a.test_slug not in best or a.band > best[a.test_slug]:
             best[a.test_slug] = a.band
-    return {"items": [{"slug": t["slug"], "skill": t["skill"], "title": t["title"], "minutes": t["minutes"],
-                       "best_band": best.get(t["slug"])} for t in content.TESTS]}
+    return best
+
+
+@router.get("/papers")
+def list_papers(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Every paper (complete test) with what this learner may open and their best band per section."""
+    best = _best(db, user)
+    return {"premium": is_premium(user), "items": [_paper_out(p, user, best) for p in papers.PAPERS]}
+
+
+@router.get("/papers/{paper_id}")
+def get_paper(paper_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    p = papers.BY_ID.get(paper_id)
+    if not p:
+        raise HTTPException(404, detail={"code": "not_found", "message": "Test not found."})
+    return {"premium": is_premium(user), **_paper_out(p, user, _best(db, user))}
+
+
+@router.get("/papers/{paper_id}/assets/{name}")
+def paper_asset(paper_id: str, name: str, user: User = Depends(get_current_user)):
+    """Licensed audio and chart images: only for learners who may open the test, never as public static files."""
+    f = papers.asset_path(paper_id, name)
+    if not f:
+        raise HTTPException(404, detail={"code": "not_found", "message": "File not found."})
+    if not can_open(user, papers.BY_ID[paper_id]):
+        raise _locked()
+    return FileResponse(f)
 
 
 @router.get("/tests/{slug}")
 def get_test(slug: str, user: User = Depends(get_current_user)):
-    return public(_test(slug))
+    return public(_test(slug, user))
 
 
 @router.post("/tests/{slug}/check")
 def check(slug: str, body: AnswersIn, user: User = Depends(get_current_user)):
     """Practice mode: mark the questions answered so far, without saving an attempt."""
-    t = _test(slug)
+    t = _test(slug, user)
     if t["skill"] == "writing":
         raise HTTPException(400, detail={"code": "not_gradable", "message": "Writing is marked by the AI examiner."})
     _, items = grade(t, body.answers)
@@ -103,7 +155,7 @@ def check(slug: str, body: AnswersIn, user: User = Depends(get_current_user)):
 @router.post("/tests/{slug}/submit", status_code=status.HTTP_201_CREATED)
 def submit(slug: str, body: AnswersIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     limiter.check(f"sim-submit:{user.id}", 30, 3600)  # each submit stores a row
-    t = _test(slug)
+    t = _test(slug, user)
     if t["skill"] == "writing":
         raise HTTPException(400, detail={"code": "not_gradable", "message": "Writing is marked by the AI examiner."})
     score, items = grade(t, body.answers)

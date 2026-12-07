@@ -126,5 +126,8 @@ def describe_visual(v: dict | None) -> str:
 
 
 def public(p: dict) -> dict:
+    if p.get("paper"):  # a licensed Cambridge task: its chart image is served only to learners who may open it
+        p = {k: v for k, v in p.items() if k not in ("image", "image_description")} | (
+            {"image_url": f"/api/simulator/papers/{p['paper']}/assets/{p['image']}"} if p.get("image") else {})
     return {**p, "instruction": TASK1_INSTRUCTION if p["task"] == 1 else TASK2_INSTRUCTION,
             "min_words": 150 if p["task"] == 1 else 250, "minutes": 20 if p["task"] == 1 else 40}
