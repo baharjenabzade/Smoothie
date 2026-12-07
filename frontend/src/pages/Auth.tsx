@@ -1,11 +1,11 @@
-import { AlertCircle } from "lucide-react";
+import { AlertCircle, ArrowRight } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import { Field, LangToggle, Logo, PasswordInput, ThemeToggle } from "../components/ui";
+import { Field, PasswordInput } from "../components/ui";
 import { api, ApiError } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { useDocumentTitle, useQuery } from "../lib/hooks";
-import { AuthArt } from "../components/AuthArt";
+import { AuthShell } from "../components/AuthShell";
 import { GoogleButton } from "../components/GoogleButton";
 import { useI18n, type Key } from "../lib/i18n";
 import "../styles/auth.css";
@@ -82,14 +82,8 @@ export default function AuthPage({ mode }: { mode: "login" | "register" }) {
   }
 
   return (
-    <div className="auth">
-      <header className="auth-top">
-        <Logo size={28} />
-        <div className="row"><LangToggle compact /><ThemeToggle /></div>
-      </header>
-      <main className="auth-main">
-        <div className="auth-art" aria-hidden="true"><AuthArt key={isReg ? "r" : "l"} variant={isReg ? "register" : "login"} /></div>
-        <form className="auth-card" onSubmit={submit} noValidate>
+    <AuthShell>
+        <form key={mode} className="auth-form" onSubmit={submit} noValidate>
           <div className="auth-head">
             <h1>{isReg ? t("auth.register.title") : t("auth.login.title")}</h1>
             <p className="muted">{isReg ? t("auth.register.sub") : t("auth.login.sub")}</p>
@@ -129,6 +123,7 @@ export default function AuthPage({ mode }: { mode: "login" | "register" }) {
             {busy && <span className="spinner" aria-hidden="true" />}
             {isReg ? (busy ? t("auth.register.submitting") : t("auth.register.submit"))
               : (busy ? t("auth.login.submitting") : t("auth.login.submit"))}
+            {!busy && <ArrowRight className="flip" aria-hidden="true" />}
           </button>
 
           {providers.data?.google_client_id && (
@@ -145,7 +140,6 @@ export default function AuthPage({ mode }: { mode: "login" | "register" }) {
             <Link to={isReg ? "/login" : "/register"} state={loc.state}>{isReg ? t("auth.toLoginLink") : t("auth.toRegisterLink")}</Link>
           </p>
         </form>
-      </main>
-    </div>
+    </AuthShell>
   );
 }
