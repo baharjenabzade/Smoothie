@@ -76,6 +76,7 @@ class Settings(BaseSettings):
     free_sample_answers_per_day: int = 3
     free_vocab_generations_per_day: int = 2
     free_dictionary_ai_per_day: int = 10
+    free_writing_evaluations_per_day: int = 2  # one full writing test (Task 1 + Task 2)
     free_mock_tests_per_week: int = 1
 
     # Uploaded voice notes (club sessions)

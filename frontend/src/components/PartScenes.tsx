@@ -132,3 +132,105 @@ export function SceneDiscussion() {
     </svg>
   );
 }
+
+/** Writing: a Task 1 chart and an essay being marked, a correction drawn in, a band stamped. */
+export function SceneWriting() {
+  const id = useId().replace(/:/g, "");
+  return (
+    <svg className="scene scene-w" viewBox="0 0 400 260" aria-hidden="true" focusable="false">
+      <G id={id} />
+      <g transform="rotate(-3 170 130)">
+        <rect x="52" y="30" width="220" height="206" rx="16" fill="#fff" stroke="#E7E2F6" strokeWidth="2" />
+        {/* Task 1 chart */}
+        <path d="M76 110V52M76 110h120" stroke="#231F42" strokeWidth="2" strokeLinecap="round" opacity=".7" />
+        {[[86, 34], [104, 50], [122, 26], [140, 44], [158, 22]].map(([x, h], i) => (
+          <rect key={x} className="s-grow" style={{ animationDelay: `${150 + i * 90}ms` }} x={x} y={110 - h} width="12" height={h} rx="3"
+            fill={i % 2 ? "#FFA37B" : `url(#${id}v)`} />
+        ))}
+        {/* essay lines */}
+        {[0, 1, 2, 3].map((i) => (
+          <rect key={i} className={`s-line s-l${i + 1}`} x="76" y={132 + i * 20} width={[170, 150, 176, 120][i]} height="8" rx="4" fill="#D2CBEA" />
+        ))}
+        {/* a correction circled in coral */}
+        <path className="s-draw" pathLength="1" d="M150 148c18-10 62-8 70 2s-50 14-70 6-6-12 4-10" fill="none" stroke="#F26D5B" strokeWidth="3" strokeLinecap="round" />
+      </g>
+      <g className="s-pencil">
+        <rect x="216" y="156" width="74" height="12" rx="3" fill={`url(#${id}c)`} transform="rotate(-38 253 162)" />
+        <path d="M216 192l-5 9 10-3z" fill="#231F42" />
+      </g>
+      {/* band stamp */}
+      <g className="s-pop s-d2">
+        <circle cx="318" cy="76" r="44" fill={`url(#${id}v)`} />
+        <circle cx="318" cy="76" r="34" fill="none" stroke="#fff" strokeWidth="2" strokeDasharray="3 5" opacity=".7" />
+        <text x="318" y="88" textAnchor="middle" fontFamily="Young Serif, Georgia, serif" fontSize="32" fill="#fff">7.0</text>
+      </g>
+    </svg>
+  );
+}
+
+/** Reading: a passage on one side with a phrase highlighted, the answer picked on the other. */
+export function SceneReading() {
+  const id = useId().replace(/:/g, "");
+  return (
+    <svg className="scene scene-r" viewBox="0 0 400 260" aria-hidden="true" focusable="false">
+      <G id={id} />
+      <rect x="34" y="34" width="332" height="192" rx="16" fill="#fff" stroke="#E7E2F6" strokeWidth="2" />
+      <rect x="34" y="34" width="332" height="24" rx="12" fill="#231F42" />
+      <rect x="34" y="46" width="332" height="12" fill="#231F42" />
+      <rect x="182" y="40" width="36" height="12" rx="4" fill="#fff" opacity=".2" />
+      <path d="M200 58v168" stroke="#E7E2F6" strokeWidth="2" />
+      {/* passage */}
+      <rect x="54" y="74" width="96" height="9" rx="4.5" fill="#231F42" opacity=".85" />
+      <rect className="s-hl" x="52" y="117" width="110" height="14" rx="3" fill="#FFE27A" />
+      {[0, 1, 2, 3, 4].map((i) => (
+        <rect key={i} x="54" y={98 + i * 22} width={[124, 108, 130, 96, 118][i]} height="7" rx="3.5" fill="#D2CBEA" />
+      ))}
+      {/* questions: TRUE / FALSE / NOT GIVEN */}
+      <rect x="220" y="76" width="120" height="8" rx="4" fill="#D2CBEA" />
+      {["TRUE", "FALSE", "NOT GIVEN"].map((o, i) => (
+        <g key={o} className={i === 0 ? "s-pop s-d2" : undefined}>
+          <rect x="220" y={98 + i * 30} width="124" height="22" rx="11" fill={i === 0 ? `url(#${id}v)` : "#fff"} stroke={i === 0 ? "none" : "#E7E2F6"} strokeWidth="2" />
+          <text x="282" y={113 + i * 30} textAnchor="middle" fontFamily="Arial, sans-serif" fontSize="11" fontWeight="700" fill={i === 0 ? "#fff" : "#6E6890"}>{o}</text>
+        </g>
+      ))}
+      {/* magnifier */}
+      <g className="s-float s-f1">
+        <circle cx="122" cy="200" r="26" fill="#fff" stroke={`url(#${id}c)`} strokeWidth="6" />
+        <rect x="142" y="218" width="30" height="10" rx="5" fill="#F26D5B" transform="rotate(42 157 223)" />
+      </g>
+    </svg>
+  );
+}
+
+/** Listening: headphones, a recording playing, and the form filling in as it plays. */
+export function SceneListening() {
+  const id = useId().replace(/:/g, "");
+  return (
+    <svg className="scene scene-l" viewBox="0 0 400 260" aria-hidden="true" focusable="false">
+      <G id={id} />
+      {/* headphones */}
+      <g className="s-float s-f2">
+        <path d="M58 132v-18a56 56 0 0 1 112 0v18" fill="none" stroke="#231F42" strokeWidth="9" strokeLinecap="round" />
+        <rect x="44" y="122" width="34" height="56" rx="14" fill={`url(#${id}c)`} />
+        <rect x="150" y="122" width="34" height="56" rx="14" fill={`url(#${id}v)`} />
+      </g>
+      {/* the recording */}
+      <g className="s-wave">
+        {[18, 34, 52, 30, 44, 22, 38, 26].map((h, i) => (
+          <rect key={i} x={70 + i * 12} y={214 - h / 2} width="7" height={h} rx="3.5" fill={i % 2 ? "#FFA37B" : "#7A6FF0"}
+            style={{ animationDelay: `${-i * 120}ms` }} />
+        ))}
+      </g>
+      {/* the form */}
+      <rect x="218" y="40" width="148" height="182" rx="16" fill="#fff" stroke="#E7E2F6" strokeWidth="2" />
+      <rect x="236" y="60" width="78" height="9" rx="4.5" fill="#231F42" opacity=".85" />
+      {[0, 1, 2, 3].map((i) => (
+        <g key={i} className={`s-line s-l${i + 1}`}>
+          <rect x="236" y={90 + i * 32} width="44" height="7" rx="3.5" fill="#D2CBEA" />
+          <rect x="288" y={84 + i * 32} width="58" height="18" rx="5" fill="#fff" stroke="#7A6FF0" strokeWidth="2" />
+          <rect x="296" y={90 + i * 32} width={[28, 36, 22, 32][i]} height="6" rx="3" fill={`url(#${id}b)`} />
+        </g>
+      ))}
+    </svg>
+  );
+}

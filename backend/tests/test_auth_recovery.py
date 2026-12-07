@@ -87,6 +87,7 @@ def test_google_takes_over_an_unproven_password_account(client, monkeypatch):
 
 
 def test_google_rejects_bad_or_unverified_tokens(client, monkeypatch):
+    monkeypatch.setattr(get_settings(), "google_client_id", "")  # a local .env may set one
     assert client.post("/api/auth/google", json={"credential": "t" * 20}).status_code == 404  # not configured
     monkeypatch.setattr(get_settings(), "google_client_id", "cid")
 

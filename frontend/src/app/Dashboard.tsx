@@ -1,10 +1,11 @@
-import { ArrowDownRight, ArrowRight, ArrowUpRight, Mic, Minus, Sparkles, TrendingUp } from "lucide-react";
+import { ArrowDownRight, ArrowRight, ArrowUpRight, BookOpen, Headphones, MessagesSquare, Mic, Minus, PenLine, Sparkles, TrendingUp } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { BandChart } from "../components/BandChart";
 import { TodayPlan } from "../components/TodayPlan";
 import { BandPath } from "../components/BandPath";
 import { GoalCard } from "../components/GoalCard";
+import { SkillBoard } from "../components/SkillBoard";
 import { recView } from "../components/recs";
 import { EmptyState, ErrorState, PageHeader, PageSkeleton, PartTag, useToast } from "../components/ui";
 import { api } from "../lib/api";
@@ -12,7 +13,8 @@ import { useAuth } from "../lib/auth";
 import { useCountUp, useDocumentTitle, useQuery } from "../lib/hooks";
 import { Illo } from "../components/Illustrations";
 import { useI18n } from "../lib/i18n";
-import type { Dashboard as D } from "../lib/types";
+import type { Dashboard as D, SkillName } from "../lib/types";
+import type { Key } from "../lib/i18n";
 
 
 function greetingKey() {
@@ -30,6 +32,8 @@ function Stat({ value, label, kind }: { value: number | null; label: string; kin
     <div className="stat"><b>{v === null ? "–" : kind === "band" ? fmt.band(Math.round(v * 10) / 10) : fmt.num(Math.round(v))}</b><span>{label}</span></div>
   );
 }
+
+const WORK_ICON: Record<SkillName, typeof BookOpen> = { speaking: MessagesSquare, writing: PenLine, reading: BookOpen, listening: Headphones };
 
 function daysUntil(date: string) {
   const d = new Date(date + "T00:00:00");
@@ -82,6 +86,8 @@ export default function Dashboard() {
     <>
       <PageHeader title={t(greetingKey(), { name: first })} sub={summary}
         actions={<Link className="btn btn-primary" to="/app/practice">{t("nav.startPractice")}</Link>} />
+
+      <SkillBoard d={d} />
 
       {d.today && <TodayPlan plan={d.today} />}
 
@@ -184,20 +190,27 @@ export default function Dashboard() {
           <h2 className="h-sec" id="recent-h" style={{ margin: 0 }}>{t("dash.recent")}</h2>
           {d.recent_sessions.length > 0 && <Link to="/app/history">{t("action.viewAll")}</Link>}
         </div>
-        {d.recent_sessions.length === 0 ? (
+        {d.recent_work.length === 0 ? (
           <EmptyState title={t("dash.recent.empty")} />
         ) : (
           <div className="list-rows">
-            {d.recent_sessions.map((s) => (
-              <Link key={s.id} to={`/app/history/${s.id}`} className="srow">
-                <PartTag part={s.part} />
-                <div className="grow">
-                  <div className="srow-title">{s.title}</div>
-                  <div className="srow-sub">{fmt.relative(s.created_at)} · {s.answer_count === 1 ? t("history.answer1") : t("history.answers", { n: s.answer_count })}</div>
-                </div>
-                <span className="srow-band">{fmt.band(s.average_band)}</span>
-              </Link>
-            ))}
+            {d.recent_work.map((r) => {
+              const Icon = WORK_ICON[r.kind];
+              const to = r.kind === "speaking" ? `/app/history/${r.id}` : r.kind === "writing" ? `/app/writing/answers/${r.id}` : "/app/simulator";
+              const detail = r.kind === "speaking" ? (r.count === 1 ? t("history.answer1") : t("history.answers", { n: r.count ?? 0 }))
+                : r.kind === "writing" ? t("writing.taskN", { n: r.task ?? 2 })
+                : t("dash.work.score", { score: fmt.num(r.score ?? 0), total: fmt.num(r.total ?? 40) });
+              return (
+                <Link key={`${r.kind}-${r.id}`} to={to} className="srow">
+                  {r.kind === "speaking" && r.part ? <PartTag part={r.part} /> : <span className={`work-tag work-${r.kind}`}><Icon aria-hidden="true" /></span>}
+                  <div className="grow">
+                    <div className="srow-title" dir="auto">{r.title}</div>
+                    <div className="srow-sub">{t(`sim.skill.${r.kind}` as Key)} · {detail} · {fmt.relative(r.created_at)}</div>
+                  </div>
+                  <span className="srow-band">{fmt.band(r.band)}</span>
+                </Link>
+              );
+            })}
           </div>
         )}
       </section>

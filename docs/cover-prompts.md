@@ -1,6 +1,6 @@
 # Canva cover prompts (library items and clubs)
 
-Status: 2 of 23 made (Canva media `MAHdAKtyPkI` lost-on-the-bus, `MAHdAJfWo3Q` two-cities-one-summer).
+Status: 3 of 23 made (Canva media `MAHdAKtyPkI` lost-on-the-bus, `MAHdAJfWo3Q` two-cities-one-summer, `MAHdCyk5VrM` the-lighthouse-notebook).
 The rest stopped on "You have exceeded your credit quota". Resend once Canva credits reset.
 Plan: generate (LANDSCAPE_2_1) -> export full size -> save as `frontend/public/covers/<slug>.webp` -> show on cards.
 
@@ -10,7 +10,6 @@ Every prompt ends with this style line:
 
 | slug | scene (prefix: "Flat vector illustration for a … cover:") |
 |---|---|
-| the-lighthouse-notebook | story: a lighthouse on a rocky coast at dusk, its beam sweeping the sea; in the keeper's window an open notebook and a lantern on a wooden desk. |
 | podcast-talking-about-your-day | podcast: a young person wearing headphones chatting happily with a friend over coffee at a small table, empty rounded speech bubbles floating above, sky changing from morning to evening behind them. |
 | podcast-extend-part-1 | podcast: a smiling speaker at a microphone whose tiny speech bubble unfolds into a long flowing ribbon of colourful shapes stretching across the scene. |
 | podcast-signposting-part-2 | podcast: a confident person holding a small cue card walks along a winding path marked by blank arrow signposts, each sign pointing to the next stop. |

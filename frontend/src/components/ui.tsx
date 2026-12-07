@@ -72,8 +72,9 @@ export function PasswordInput(props: InputHTMLAttributes<HTMLInputElement>) {
   const [show, setShow] = useState(false);
   const { t } = useI18n();
   return (
-    <div className="input-wrap">
-      <input {...props} type={show ? "text" : "password"} className="input" dir="ltr" />
+    // the password is always typed left-to-right, so the eye button sits on the same side as the input's end padding
+    <div className="input-wrap" dir="ltr">
+      <input {...props} type={show ? "text" : "password"} className="input" />
       <button type="button" className="btn btn-quiet btn-icon" onClick={() => setShow((s) => !s)}
         aria-label={show ? t("auth.hidePassword") : t("auth.showPassword")} aria-pressed={show}>
         {show ? <EyeOff /> : <Eye />}

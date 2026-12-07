@@ -1,20 +1,26 @@
+import json
+from datetime import datetime, timedelta, timezone
+from typing import Literal
+
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
+from pydantic import BaseModel
 
 from app.ai import prompts
 from app.ai.provider import LLMProvider, get_provider
 from app.core.deps import ai_rate_limit, get_current_user
 from app.db import get_db
-from app.models import Answer, PracticeSession, Question, Story, TopicGroup, User
+from app.models import Answer, CoachReport, PracticeSession, Question, Story, TopicGroup, User
 from app.schemas import AnswerIn, AnswerOut, HighlightedAnswer, HighlightsIn, ModelAnswerIn, SessionDetail, SessionPage
 from app.services import insights as insight_svc
 from app.core.config import get_settings
 from app.services.evaluation import find_references, run_evaluation, run_voice_evaluation, save_answer
 from app.services.metrics import speaking_metrics
+from app.services.highlights import clean_highlights
 from app.services.plans import check_quota, record_usage
 from app.services.sample_answers import write_checked
-from app.ai.schemas import ModelAnswerOutput
+from app.ai.schemas import CoachOutput, ModelAnswerOutput
 
 router = APIRouter(tags=["practice"])
 
@@ -179,23 +185,7 @@ def save_highlights(answer_id: int, data: HighlightsIn, user: User = Depends(get
     a = db.get(Answer, answer_id)
     if not a or a.session.user_id != user.id:
         raise _not_found("Answer")
-    n = len((a.feedback or {}).get("model_answer") or "")
-    clean: list[dict] = []
-    for h in data.highlights:
-        start, end = min(h.start, n), min(h.end, n)
-        if end <= start:
-            continue
-        kept = []
-        for c in clean:                          # trim earlier ranges that the new one covers
-            if c["end"] <= start or c["start"] >= end:
-                kept.append(c)
-                continue
-            if c["start"] < start:
-                kept.append({**c, "end": start})
-            if c["end"] > end:
-                kept.append({**c, "start": end})
-        clean = kept + [{"start": start, "end": end, "kind": h.kind}]
-    a.highlights = sorted(clean, key=lambda x: x["start"])
+    a.highlights = clean_highlights(data.highlights, len((a.feedback or {}).get("model_answer") or ""))
     db.commit()
     return a.highlights
 
@@ -252,6 +242,53 @@ def get_dashboard(user: User = Depends(get_current_user), db: Session = Depends(
 @router.get("/insights")
 def get_insights(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     return insight_svc.insights(db, user)
+
+
+COACH_EVERY = timedelta(days=7)
+
+
+def _coach_out(r: CoachReport | None) -> dict:
+    if not r:
+        return {"report": None, "next_at": None}
+    created = r.created_at if r.created_at.tzinfo else r.created_at.replace(tzinfo=timezone.utc)
+    return {"report": {**r.content, "language": r.language, "created_at": created}, "next_at": created + COACH_EVERY}
+
+
+@router.get("/insights/coach")
+def get_coach(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """The latest AI coach report, when the next one can be made, and whether there is enough history yet."""
+    r = db.scalars(select(CoachReport).where(CoachReport.user_id == user.id).order_by(CoachReport.created_at.desc()).limit(1)).first()
+    return {**_coach_out(r), "ready": insight_svc.coach_ready(insight_svc.coach_data(db, user))}
+
+
+class CoachIn(BaseModel):
+    feedback_language: Literal["en", "fa"] = "en"
+
+
+@router.post("/insights/coach", status_code=status.HTTP_201_CREATED)
+async def make_coach(body: CoachIn, user: User = Depends(ai_rate_limit), db: Session = Depends(get_db),
+                     provider: LLMProvider = Depends(get_provider)):
+    """Asks the AI coach to read the learner's own aggregated mistakes and results. Once a week at most."""
+    last = db.scalars(select(CoachReport).where(CoachReport.user_id == user.id).order_by(CoachReport.created_at.desc()).limit(1)).first()
+    if last:
+        nxt = _coach_out(last)["next_at"]
+        if datetime.now(timezone.utc) < nxt:
+            raise HTTPException(429, detail={"code": "coach_recent", "message": "Your coach report updates once a week.", "next_at": nxt.isoformat()})
+    data = insight_svc.coach_data(db, user)
+    if not insight_svc.coach_ready(data):
+        raise HTTPException(422, detail={"code": "coach_not_enough", "message": "Practise a little more first: the coach needs a few marked answers or a test."})
+    db.commit()  # don't hold the connection while the AI works
+    out = await provider.generate(system=prompts.COACH_SYSTEM,
+                                  prompt=prompts.coach_prompt(data=json.dumps(data, default=str, ensure_ascii=False),
+                                                              feedback_language=body.feedback_language),
+                                  schema=CoachOutput, temperature=0.3, timeout_seconds=60)
+    content = {"summary": out.summary.strip(), "prompt_version": prompts.COACH_PROMPT_VERSION,
+               "focus": [f.model_dump() for f in out.focus[:3]]}
+    r = CoachReport(user_id=user.id, content=content, language=body.feedback_language)
+    db.add(r)
+    db.commit()
+    db.refresh(r)
+    return {**_coach_out(r), "ready": True}
 
 
 @router.get("/insights/drill")

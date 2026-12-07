@@ -6,7 +6,7 @@ import "../styles/auth.css";
 
 const EN = [
   ["What we store", "Your name, email and a securely hashed password (never the password itself); your target band and optional exam date; the answers you submit with their feedback; and the stories, topic groups and vocabulary you save."],
-  ["AI processing", "To evaluate an answer, adapt a story or generate vocabulary, the relevant text is sent to Google's Gemini API. Google processes it under its API terms. We don't send your name or email with it. Don't include personal information in answers that you wouldn't want processed this way."],
+  ["AI processing", "To evaluate a spoken answer or an essay, adapt a story, generate vocabulary or write your weekly coach report (from your saved mistakes and scores), the relevant text is sent to Google's Gemini API. Google processes it under its API terms. We don't send your name or email with it. Don't include personal information in answers that you wouldn't want processed this way."],
   ["What stays in your browser", "Only non-sensitive preferences (theme and language) and unsent answer drafts are kept in your browser's local storage. Your login is a secure, HTTP-only cookie that page scripts can't read."],
   ["Voice recordings", "When you record a spoken answer, the audio is sent to Google's Gemini API to be transcribed and evaluated. It is not stored by Smoothie; only the transcript and feedback are saved. Voice notes you send in a club session are stored so the other people in that session can play them, and are deleted with the session or your account."],
   ["Dictionary", "Words you look up are sent to the Free Dictionary API (dictionaryapi.dev) without any personal information. Results are cached and shared between learners because they aren't personal."],
@@ -17,7 +17,7 @@ const EN = [
 ];
 const FA = [
   ["چه چیزی ذخیره می‌کنیم", "نام، ایمیل و رمز عبورت به‌صورت هش امن (هرگز خود رمز عبور)؛ نمره هدف و تاریخ آزمون اختیاری؛ پاسخ‌هایی که می‌فرستی همراه با بازخوردشان؛ و داستان‌ها، گروه‌های موضوعی و واژگانی که ذخیره می‌کنی."],
-  ["پردازش با هوش مصنوعی", "برای ارزیابی پاسخ، تطبیق داستان یا ساخت واژگان، متن مربوط به API هوش مصنوعی Gemini گوگل فرستاده می‌شود و گوگل آن را طبق شرایط API خود پردازش می‌کند. نام و ایمیلت همراه آن فرستاده نمی‌شود. اطلاعات شخصی‌ای را که نمی‌خواهی این‌طور پردازش شود در پاسخ‌هایت ننویس."],
+  ["پردازش با هوش مصنوعی", "برای ارزیابی پاسخ گفتاری یا نوشتاری، تطبیق داستان، ساخت واژگان یا نوشتن گزارش هفتگی مربی (از اشتباه‌ها و نمره‌های ذخیره‌شده‌ات)، متن مربوط به API هوش مصنوعی Gemini گوگل فرستاده می‌شود و گوگل آن را طبق شرایط API خود پردازش می‌کند. نام و ایمیلت همراه آن فرستاده نمی‌شود. اطلاعات شخصی‌ای را که نمی‌خواهی این‌طور پردازش شود در پاسخ‌هایت ننویس."],
   ["چه چیزی در مرورگرت می‌ماند", "فقط تنظیمات غیرحساس (پوسته و زبان) و پیش‌نویس پاسخ‌های ارسال‌نشده در حافظه محلی مرورگرت نگه داشته می‌شوند. ورودت با یک کوکی امن HTTP-only انجام می‌شود که اسکریپت‌های صفحه نمی‌توانند آن را بخوانند."],
   ["صدای ضبط‌شده", "وقتی پاسخ گفتاری ضبط می‌کنی، صدا برای پیاده‌سازی و ارزیابی به API هوش مصنوعی Gemini گوگل فرستاده می‌شود و اسموتی آن را ذخیره نمی‌کند؛ فقط متن پیاده‌شده و بازخورد ذخیره می‌شوند. پیام‌های صوتی که در جلسه‌های باشگاه می‌فرستی ذخیره می‌شوند تا افراد همان جلسه بتوانند گوششان دهند، و با حذف جلسه یا حسابت پاک می‌شوند."],
   ["دیکشنری", "واژه‌هایی که جستجو می‌کنی بدون هیچ اطلاعات شخصی به Free Dictionary API فرستاده می‌شوند. نتیجه‌ها ذخیره و بین زبان‌آموزان مشترک می‌شوند چون شخصی نیستند."],

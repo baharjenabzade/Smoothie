@@ -3,7 +3,8 @@ import type {
   DrillItem,  MockAllowance, MockDetail, MockSummary,
   CefrLevel, CuratedWord, Deck, Suggestion, Highlight, HighlightedAnswer, PublicReview, ReviewsOut, ImportResult, RagHit, StudioContent, StudioDoc, StudioOverview, StudioQuestion,
   AdaptResult, AnswerOut, Billing, Checkout, Club, ClubDetail, ClubPost, Cluster, ContentDetail, ContentSummary, Dashboard,
-  DictResult, GenerateResult, Group, Insights, MissionsOverview, PartnersOut, PublicPlans, PublicUser, QuestionDetail,
+  DictResult, GenerateResult, CoachState, Group, Insights, MissionsOverview, PartnersOut, PublicPlans, PublicUser, QuestionDetail,
+  SimMark, SimResult, SimTest, SimTestSummary, WritingAnswer, WritingHighlighted, WritingPrompt,
   QuestionOut, RoomDetail, RoomMessage, RoomSummary, SessionDetail, SessionSummary, Story, StoryDetail, User, VocabItem, VocabPage,
 } from "./types";
 
@@ -125,6 +126,8 @@ export const api = {
   deleteSession: (id: number) => del(`/sessions/${id}`),
   dashboard: () => get<Dashboard>("/dashboard"),
   insights: () => get<Insights>("/insights"),
+  coach: () => get<CoachState>("/insights/coach"),
+  makeCoach: (feedback_language: string) => post<CoachState>("/insights/coach", { feedback_language }),
   drillDone: () => post<void>("/insights/drill/done"),
   shadowDone: () => post<void>("/insights/shadow/done"),
   drill: (category?: string) => get<{ category: string | null; items: DrillItem[] }>("/insights/drill", category ? { category } : undefined),
@@ -157,6 +160,18 @@ export const api = {
     post<GenerateResult>("/vocabulary/generate", b),
   // v2: voice answers, dictionary, library, plans, missions, community
   submitVoiceAnswer: (f: FormData) => form<AnswerOut>("/practice/voice-answers", f),
+  writingPrompts: () => get<{ items: WritingPrompt[] }>("/writing/prompts"),
+  evaluateWriting: (body: { prompt_id: string; text: string; mode: "practice" | "exam"; seconds: number; feedback_language: string }) =>
+    post<WritingAnswer>("/writing/evaluate", body),
+  writingAnswers: () => get<{ items: WritingAnswer[] }>("/writing/answers"),
+  writingAnswer: (id: number) => get<WritingAnswer>(`/writing/answers/${id}`),
+  saveWritingHighlights: (id: number, highlights: Highlight[]) => put<Highlight[]>(`/writing/answers/${id}/highlights`, { highlights }),
+  writingHighlights: () => get<WritingHighlighted[]>("/writing/highlights"),
+  simTests: () => get<{ items: SimTestSummary[] }>("/simulator/tests"),
+  simTest: (slug: string) => get<SimTest>(`/simulator/tests/${slug}`),
+  simCheck: (slug: string, answers: Record<string, string>) => post<{ items: SimMark[] }>(`/simulator/tests/${slug}/check`, { answers, mode: "practice" }),
+  simSubmit: (slug: string, answers: Record<string, string>, mode: "practice" | "exam") =>
+    post<SimResult>(`/simulator/tests/${slug}/submit`, { answers, mode }),
   mockTests: () => get<{ items: MockSummary[]; allowance: MockAllowance }>("/mock-tests"),
   startMock: () => post<MockDetail>("/mock-tests"),
   mockTest: (id: number) => get<MockDetail>(`/mock-tests/${id}`),

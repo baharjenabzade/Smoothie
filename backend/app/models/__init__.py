@@ -189,7 +189,10 @@ class GrammarIssue(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
-    answer_id: Mapped[int] = mapped_column(ForeignKey("answers.id", ondelete="CASCADE"), index=True)
+    # a mistake comes from a Speaking answer or a Writing answer; exactly one of the two ids is set
+    answer_id: Mapped[int | None] = mapped_column(ForeignKey("answers.id", ondelete="CASCADE"), index=True, nullable=True)
+    writing_answer_id: Mapped[int | None] = mapped_column(ForeignKey("writing_answers.id", ondelete="CASCADE"), index=True, nullable=True)
+    source: Mapped[str] = mapped_column(String(10), default="speaking", server_default="speaking")
     category: Mapped[str] = mapped_column(String(40), index=True)
     original: Mapped[str] = mapped_column(Text)
     correction: Mapped[str] = mapped_column(Text)
@@ -580,3 +583,55 @@ class Notification(Base):
     link: Mapped[str] = mapped_column(String(300), default="")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
     read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class WritingAnswer(Base):
+    """One marked IELTS Academic Writing task (Task 1 report or Task 2 essay). Prompts are static content in
+    app.seed.writing, referred to by id. `mode` is practice (untimed, criteria panel) or exam (timed)."""
+    __tablename__ = "writing_answers"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    prompt_id: Mapped[str] = mapped_column(String(60), index=True)
+    task: Mapped[int] = mapped_column(Integer)  # 1 or 2
+    mode: Mapped[str] = mapped_column(String(10), default="practice")
+    text: Mapped[str] = mapped_column(Text)
+    word_count: Mapped[int] = mapped_column(Integer, default=0)
+    seconds: Mapped[int] = mapped_column(Integer, default=0)
+    overall_band: Mapped[float] = mapped_column(Float)
+    bands: Mapped[dict] = mapped_column(JSON, default=dict)      # per criterion
+    feedback: Mapped[dict] = mapped_column(JSON, default=dict)
+    # learner's own highlights on the model answer: [{start, end, kind}] as character offsets
+    highlights: Mapped[list] = mapped_column(JSON, default=list, server_default="[]")
+    provider: Mapped[str] = mapped_column(String(40), default="")
+    model: Mapped[str] = mapped_column(String(80), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
+
+
+class SimAttempt(Base):
+    """A finished Reading or Listening test in the exam simulator. Tests are static content in app.seed.simulator;
+    answers are graded on the server so the answer key never reaches the browser before the end."""
+    __tablename__ = "sim_attempts"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    test_slug: Mapped[str] = mapped_column(String(60), index=True)
+    skill: Mapped[str] = mapped_column(String(20))  # reading | listening
+    mode: Mapped[str] = mapped_column(String(10), default="exam")
+    answers: Mapped[dict] = mapped_column(JSON, default=dict)
+    score: Mapped[int] = mapped_column(Integer, default=0)
+    total: Mapped[int] = mapped_column(Integer, default=40)
+    band: Mapped[float] = mapped_column(Float, default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
+
+
+class CoachReport(Base):
+    """The AI coach's reading of a learner's stored mistakes and results: a short summary and three things to work on.
+    Generated on request at most once a week, so the cost stays bounded."""
+    __tablename__ = "coach_reports"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    content: Mapped[dict] = mapped_column(JSON, default=dict)
+    language: Mapped[str] = mapped_column(String(5), default="en")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
