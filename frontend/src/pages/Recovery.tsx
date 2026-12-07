@@ -1,8 +1,8 @@
-import { AlertCircle, MailCheck } from "lucide-react";
+import { AlertCircle, ArrowRight, MailCheck } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { AuthArt } from "../components/AuthArt";
-import { Field, LangToggle, Logo, PasswordInput, ThemeToggle } from "../components/ui";
+import { AuthShell } from "../components/AuthShell";
+import { Field, PasswordInput } from "../components/ui";
 import { api, ApiError } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { useDocumentTitle } from "../lib/hooks";
@@ -49,14 +49,8 @@ export default function Recovery({ mode }: { mode: "forgot" | "reset" }) {
 
   const noToken = mode === "reset" && !token;
   return (
-    <div className="auth">
-      <header className="auth-top">
-        <Logo size={28} />
-        <div className="row"><LangToggle compact /><ThemeToggle /></div>
-      </header>
-      <main className="auth-main">
-        <div className="auth-art" aria-hidden="true"><AuthArt variant="login" /></div>
-        <form className="auth-card" onSubmit={submit} noValidate>
+    <AuthShell>
+        <form key={mode} className="auth-form" onSubmit={submit} noValidate>
           <div className="auth-head">
             <h1>{mode === "forgot" ? t("auth.forgot.title") : t("auth.reset.title")}</h1>
             <p className="muted">{mode === "forgot" ? t("auth.forgot.sub") : t("auth.reset.sub")}</p>
@@ -87,6 +81,7 @@ export default function Recovery({ mode }: { mode: "forgot" | "reset" }) {
               <button className="btn btn-primary btn-lg btn-block" type="submit" disabled={busy}>
                 {busy && <span className="spinner" aria-hidden="true" />}
                 {mode === "forgot" ? t("auth.forgot.submit") : t("auth.reset.submit")}
+                {!busy && <ArrowRight className="flip" aria-hidden="true" />}
               </button>
             </>
           )}
@@ -95,7 +90,6 @@ export default function Recovery({ mode }: { mode: "forgot" | "reset" }) {
             {noToken ? <Link to="/forgot-password">{t("auth.forgot.again")}</Link> : <Link to="/login">{t("auth.forgot.back")}</Link>}
           </p>
         </form>
-      </main>
-    </div>
+    </AuthShell>
   );
 }

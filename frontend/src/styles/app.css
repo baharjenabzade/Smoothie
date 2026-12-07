@@ -1448,3 +1448,51 @@ a.srow:hover .srow-title { color: var(--link); text-decoration: underline; text-
   .notif { grid-template-columns: auto 1fr; }
   .notif-time { grid-column: 2; padding: 0; }
 }
+
+/* ---------- library cards: 3D flip (adapted from "Perspective Flip Card", card-14) ---------- */
+.lcard-body { display: grid; gap: var(--s-3); }
+.lcard-back, .lcard-hint { display: none; }
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .lcard-3d { display: block; height: 360px; padding: 0; background: none; border: 0; overflow: visible; perspective: 1600px; }
+  .lcard-3d, .lcard-3d:hover, .lcard-3d:active { transform: none; box-shadow: none; }
+  .lcard-3d::after { display: none; }
+  .lcard-inner { position: relative; height: 100%; transform-style: preserve-3d; transition: transform 700ms var(--ease); }
+  .lcard-3d:hover .lcard-inner { transform: rotateY(180deg); }
+  :dir(rtl) .lcard-3d:hover .lcard-inner { transform: rotateY(-180deg); }
+  .lcard-face {
+    position: absolute; inset: 0; display: flex; flex-direction: column; border-radius: var(--r-lg);
+    background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow-1);
+    transform-style: preserve-3d; backface-visibility: hidden; -webkit-backface-visibility: hidden;
+  }
+  /* raised layers must hide their own backs too, or they show through mirrored once the card turns */
+  .lcard-face [class*="lz-"] { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+  .lcard-front { padding: var(--s-3); gap: var(--s-4); }
+  .lcard-3d .lcard-cover { flex-shrink: 0; margin: 0; border-radius: var(--r-md); overflow: hidden; }
+  .lcard-3d .lcard-body { padding-inline: var(--s-2); }
+  .lcard-sum-flat { display: none; }
+  .lcard-hint { display: flex; align-items: center; justify-content: space-between; margin-top: auto; padding: 0 var(--s-2) var(--s-2);
+    font-size: var(--fs-xs); font-weight: 600; color: var(--ink-3); transition: color var(--dur); }
+  .lcard-hint svg { width: 16px; height: 16px; }
+  .lcard-3d:hover .lcard-hint, .lcard-3d:hover .lcard-front h3 a { color: var(--coral-ink); }
+  .lz-cover { transform: translateZ(40px); }
+  .lz-body { transform: translateZ(30px); }
+  .lz-hint { transform: translateZ(20px); }
+
+  .lcard-back { display: flex; transform: rotateY(180deg); align-items: center; justify-content: center; gap: var(--s-3);
+    padding: var(--s-6); text-align: center; }
+  .lcard-tiles { display: flex; justify-content: center; gap: var(--s-3); margin-bottom: var(--s-3); transform-style: preserve-3d; }
+  .lcard-tile { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 76px; padding: var(--s-3);
+    border-radius: var(--r-md); background: var(--surface-2); border: 1px solid var(--line); font-size: var(--fs-xs); font-weight: 600; }
+  .lcard-tile i { display: grid; place-items: center; padding: 6px; border-radius: var(--r-sm); background: var(--surface);
+    border: 1px solid var(--line); color: var(--coral); }
+  .lcard-tile svg { width: 20px; height: 20px; }
+  .lcard-back-title { font-family: var(--font-display); font-size: var(--fs-lg); line-height: 1.25; }
+  .lcard-back .lcard-sum { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+  .lcard-cta { width: 100%; margin-top: var(--s-2); border-radius: var(--r-md); }
+  .lz-t1 { transform: translateZ(70px); }
+  .lz-t2 { transform: translateZ(95px); }
+  .lz-title { transform: translateZ(55px); }
+  .lz-sum { transform: translateZ(30px); }
+  .lz-cta { transform: translateZ(60px); }
+}
+:lang(fa) .lcard-back-title { font-weight: 750; line-height: 1.5; }

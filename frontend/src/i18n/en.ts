@@ -1364,4 +1364,10 @@ export const en = {
   "error.google_failed": "Google sign-in didn't work. Please try again.",
   "error.google_mismatch": "This email is linked to a different Google account.",
   "error.reset_link_invalid": "This reset link has expired or was already used. Ask for a new one.",
+  "auth.panel.title": "Breathe in. Then speak.",
+  "auth.panel.sub": "Your IELTS Speaking practice is waiting.",
+  "auth.google.signin": "Sign in with Google",
+  "auth.google.signup": "Sign up with Google",
+  "listen.flipHint": "Hover to see more",
+  "listen.start": "Start",
 };

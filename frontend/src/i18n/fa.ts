@@ -1366,4 +1366,10 @@ export const fa: Record<keyof typeof en, string> = {
   "error.google_failed": "ورود با گوگل انجام نشد. دوباره تلاش کن.",
   "error.google_mismatch": "این ایمیل به حساب گوگل دیگری متصل است.",
   "error.reset_link_invalid": "این لینک بازیابی منقضی شده یا قبلاً استفاده شده است. یک لینک تازه درخواست کن.",
+  "auth.panel.title": "نفس عمیق. حالا صحبت کن.",
+  "auth.panel.sub": "تمرین اسپیکینگ آیلتس منتظر توست.",
+  "auth.google.signin": "ورود با گوگل",
+  "auth.google.signup": "ثبت‌نام با گوگل",
+  "listen.flipHint": "برای دیدن جزئیات، نشانگر را نگه دار",
+  "listen.start": "شروع کن",
 };

@@ -26,4 +26,3 @@ export { BandPath } from "../components/BandPath";
 export { GoalCard } from "../components/GoalCard";
 export { LiquidMetalButton } from "../components/LiquidMetalButton";
 export { HeroTitle } from "../components/HeroTitle";
-export { AuthArt } from "../components/AuthArt";
