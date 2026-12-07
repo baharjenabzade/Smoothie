@@ -173,3 +173,39 @@ class BandCheckOutput(BaseModel):
     lexical_resource: float
     grammar: float
     note: str
+
+
+class ParagraphNote(BaseModel):
+    paragraph: int
+    comment: str
+
+
+class WritingEvaluationOutput(BaseModel):
+    """IELTS Academic Writing marking. task_response is Task Achievement for Task 1 and Task Response for Task 2."""
+    is_relevant: bool
+    task_response: CriterionFeedback
+    coherence_cohesion: CriterionFeedback
+    lexical_resource: CriterionFeedback
+    grammar: CriterionFeedback
+    examiner_summary: str
+    strengths: list[str]
+    priorities: list[str]
+    corrections: list[Correction]
+    grammar_issues: list[GrammarIssueOut]
+    paragraph_notes: list[ParagraphNote]
+    vocabulary_upgrades: list[VocabularyUpgrade]
+    model_answer: str
+    limitations: str
+
+
+class CoachFocus(BaseModel):
+    skill: Literal["speaking", "writing", "reading", "listening"]
+    title: str
+    why: str
+    practice: str
+
+
+class CoachOutput(BaseModel):
+    """The AI coach: what the learner's own data says, and three concrete things to practise next."""
+    summary: str
+    focus: list[CoachFocus]

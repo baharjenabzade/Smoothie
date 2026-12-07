@@ -1,0 +1,148 @@
+import math
+from typing import Literal
+
+from fastapi import APIRouter, Depends, HTTPException, status
+from pydantic import BaseModel, Field
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.ai import prompts
+from app.ai.provider import AIError, LLMProvider, get_provider
+from app.ai.schemas import WritingEvaluationOutput
+from app.core.deps import ai_rate_limit, get_current_user
+from app.db import get_db
+from app.models import GrammarIssue, User, WritingAnswer
+from app.seed import writing as content
+from app.schemas import HighlightsIn
+from app.services.bands import clean_band
+from app.services.highlights import clean_highlights
+from app.services.plans import check_quota
+
+router = APIRouter(prefix="/writing", tags=["writing"])
+CRITERIA = ("task_response", "coherence_cohesion", "lexical_resource", "grammar")
+
+
+class WritingIn(BaseModel):
+    prompt_id: str = Field(max_length=60)
+    text: str = Field(max_length=12000)
+    mode: Literal["practice", "exam"] = "practice"
+    seconds: int = Field(0, ge=0, le=6 * 3600)
+    feedback_language: Literal["en", "fa"] = "en"
+
+
+def floor_half(x: float) -> float:
+    # writing task bands are rounded down to the half band below the criteria average
+    return math.floor(x * 2 + 1e-9) / 2
+
+
+def words(text: str) -> int:
+    return len(text.split())
+
+
+def _out(a: WritingAnswer, full: bool = True) -> dict:
+    d = {"id": a.id, "prompt_id": a.prompt_id, "task": a.task, "mode": a.mode, "word_count": a.word_count,
+         "seconds": a.seconds, "overall_band": a.overall_band, "bands": a.bands, "created_at": a.created_at}
+    if full:
+        p = content.BY_ID.get(a.prompt_id)
+        d |= {"text": a.text, "feedback": a.feedback, "highlights": a.highlights or [], "prompt": content.public(p) if p else None}
+    return d
+
+
+@router.get("/prompts")
+def list_prompts(user: User = Depends(get_current_user)):
+    return {"items": [content.public(p) for p in content.PROMPTS]}
+
+
+@router.post("/evaluate", status_code=status.HTTP_201_CREATED)
+async def evaluate(body: WritingIn, user: User = Depends(ai_rate_limit), db: Session = Depends(get_db),
+                   provider: LLMProvider = Depends(get_provider)):
+    p = content.BY_ID.get(body.prompt_id)
+    if not p:
+        raise HTTPException(404, detail={"code": "not_found", "message": "Writing task not found."})
+    text = body.text.strip()
+    n = words(text)
+    if n < 20:
+        raise HTTPException(422, detail={"code": "writing_too_short", "message": "Write at least 20 words before asking for marking."})
+    check_quota(db, user, "writing_evaluation")
+    target = user.target_band
+    db.commit()  # don't hold the connection while the AI marks
+
+    out = await provider.generate(
+        system=prompts.WRITING_SYSTEM,
+        prompt=prompts.writing_prompt(task=p["task"], prompt=p["prompt"], visual=content.describe_visual(p.get("visual")),
+                                      answer=text, word_count=n, target_band=target,
+                                      feedback_language=body.feedback_language),
+        schema=WritingEvaluationOutput, temperature=0.2, timeout_seconds=120,
+    )
+    bands: dict[str, float] = {}
+    for k in CRITERIA:
+        b = clean_band(getattr(out, k).band)
+        if b is None:
+            raise AIError("ai_malformed", "The AI returned an invalid band score. Try again.")
+        bands[k] = b
+    overall = floor_half(sum(bands.values()) / 4)
+    feedback = {
+        "is_relevant": out.is_relevant, "feedback_language": body.feedback_language,
+        "criteria": {k: {"band": bands[k], "comment": getattr(out, k).comment} for k in CRITERIA},
+        "examiner_summary": out.examiner_summary, "strengths": out.strengths[:5], "priorities": out.priorities[:5],
+        "corrections": [c.model_dump() for c in out.corrections[:10]],
+        "paragraph_notes": [x.model_dump() for x in out.paragraph_notes[:12]],
+        "vocabulary_upgrades": [v.model_dump() for v in out.vocabulary_upgrades[:6]],
+        "model_answer": out.model_answer, "limitations": out.limitations,
+        "prompt_version": prompts.WRITING_PROMPT_VERSION,
+    }
+    a = WritingAnswer(user_id=user.id, prompt_id=p["id"], task=p["task"], mode=body.mode, text=text, word_count=n,
+                      seconds=body.seconds, overall_band=overall, bands=bands, feedback=feedback,
+                      provider=provider.name, model=provider.model)
+    db.add(a)
+    db.flush()
+    for gi in out.grammar_issues[:15]:
+        db.add(GrammarIssue(user_id=user.id, writing_answer_id=a.id, source="writing", category=gi.category,
+                            original=gi.original, correction=gi.correction, explanation=gi.explanation))
+    db.commit()
+    db.refresh(a)
+    return _out(a)
+
+
+@router.get("/answers")
+def list_answers(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    rows = db.scalars(select(WritingAnswer).where(WritingAnswer.user_id == user.id)
+                      .order_by(WritingAnswer.created_at.desc()).limit(100))
+    return {"items": [_out(a, full=False) for a in rows]}
+
+
+def _mine(db: Session, user: User, answer_id: int) -> WritingAnswer:
+    a = db.get(WritingAnswer, answer_id)
+    if not a or a.user_id != user.id:
+        raise HTTPException(404, detail={"code": "not_found", "message": "Writing answer not found."})
+    return a
+
+
+@router.get("/answers/{answer_id}")
+def get_answer(answer_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    return _out(_mine(db, user, answer_id))
+
+
+@router.put("/answers/{answer_id}/highlights", response_model=list)
+def save_highlights(answer_id: int, data: HighlightsIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Replace the learner's highlights on this answer's model answer (same rules as speaking answers)."""
+    a = _mine(db, user, answer_id)
+    a.highlights = clean_highlights(data.highlights, len((a.feedback or {}).get("model_answer") or ""))
+    db.commit()
+    return a.highlights
+
+
+@router.get("/highlights")
+def list_highlights(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Every writing model answer the learner has highlighted, newest first, for review."""
+    rows = db.scalars(select(WritingAnswer).where(WritingAnswer.user_id == user.id)
+                      .order_by(WritingAnswer.created_at.desc()).limit(300))
+    out = []
+    for a in rows:
+        if not a.highlights:
+            continue
+        p = content.BY_ID.get(a.prompt_id)
+        out.append({"answer_id": a.id, "task": a.task, "prompt": p["prompt"] if p else a.prompt_id,
+                    "model_answer": (a.feedback or {}).get("model_answer", ""), "highlights": a.highlights,
+                    "created_at": a.created_at})
+    return out

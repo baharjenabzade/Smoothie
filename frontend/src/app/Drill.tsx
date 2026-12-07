@@ -103,7 +103,7 @@ export default function Drill() {
           <span className="drill-pips" aria-hidden="true">{items.map((_, k) => <i key={k} className={k < i ? "is-done" : k === i ? "is-now" : ""} />)}</span>
         </div>
         <h2 id="drill-h" className="drill-q">{t("drill.prompt")}</h2>
-        <p className="drill-said en"><span className="drill-k">{t("result.youSaid")}</span>{item.original}</p>
+        <p className="drill-said en"><span className="drill-k">{t(item.source === "writing" ? "insights.youWrote" : "result.youSaid")}</span>{item.original}</p>
         <label className="sr-only" htmlFor="drill-in">{t("drill.yourFix")}</label>
         <textarea id="drill-in" ref={input} className="textarea en" rows={2} lang="en" dir="ltr" value={text} disabled={!!verdict}
           onChange={(e) => setText(e.target.value)}

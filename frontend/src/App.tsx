@@ -34,6 +34,9 @@ const Clubs = lazy(() => import("./app/Clubs"));
 const ClubDetail = lazy(() => import("./app/ClubDetail"));
 const Room = lazy(() => import("./app/Room"));
 const Studio = lazy(() => import("./app/Studio"));
+const Writing = lazy(() => import("./app/Writing"));
+const Simulator = lazy(() => import("./app/Simulator"));
+const Exam = lazy(() => import("./app/Exam"));
 
 function RequireAuth({ children }: { children: ReactNode }) {
   const { user, status } = useAuth();
@@ -88,7 +91,12 @@ export function App() {
                   <Route path="clubs/:id" element={<Suspense fallback={<PageSkeleton />}><ClubDetail /></Suspense>} />
                   <Route path="sessions/:id" element={<Suspense fallback={<PageSkeleton />}><Room /></Suspense>} />
                   <Route path="studio" element={<Suspense fallback={<PageSkeleton />}><Studio /></Suspense>} />
+                  <Route path="writing" element={<Suspense fallback={<PageSkeleton />}><Writing /></Suspense>} />
+                  <Route path="writing/answers/:answerId" element={<Suspense fallback={<PageSkeleton />}><Writing /></Suspense>} />
+                  <Route path="writing/:promptId" element={<Suspense fallback={<PageSkeleton />}><Writing /></Suspense>} />
+                  <Route path="simulator" element={<Suspense fallback={<PageSkeleton />}><Simulator /></Suspense>} />
                 </Route>
+                <Route path="/exam/:slug" element={<RequireAuth><Suspense fallback={<PageSkeleton />}><Exam /></Suspense></RequireAuth>} />
                 <Route path="*" element={<NotFound />} />
               </Routes>
             </Suspense>

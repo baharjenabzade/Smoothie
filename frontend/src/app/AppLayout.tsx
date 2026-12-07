@@ -1,5 +1,5 @@
 import {
-  Bell, BookA, BookOpen, ClipboardCheck, Flag, Home, Star, PenTool, History, Layers, LayoutDashboard, LineChart, LogOut, MessagesSquare, MoreHorizontal, Sparkles, UserRound, UsersRound,
+  Bell, BookA, BookOpen, ClipboardCheck, Flag, Home, Star, PenTool, History, Layers, LayoutDashboard, LineChart, LogOut, MessagesSquare, MoreHorizontal, PenLine, Sparkles, Timer, UserRound, UsersRound,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
@@ -10,12 +10,14 @@ import { useAuth } from "../lib/auth";
 import { useI18n, type Key } from "../lib/i18n";
 import "../styles/app.css";
 
-const NAV: { to: string; key: Key; icon: typeof Layers; end?: boolean; mobile?: boolean }[] = [
+const NAV: { to: string; key: Key; icon: typeof Layers; end?: boolean; mobile?: boolean; short?: Key }[] = [
   { to: "/app", key: "nav.dashboard", icon: LayoutDashboard, end: true, mobile: true },
-  { to: "/app/practice", key: "nav.practice", icon: MessagesSquare, mobile: true },
+  { to: "/app/practice", key: "nav.practice", icon: MessagesSquare, mobile: true, short: "nav.practice.short" },
   { to: "/app/mock", key: "nav.mock", icon: ClipboardCheck },
   { to: "/app/library", key: "nav.library", icon: Layers },
   { to: "/app/stories", key: "nav.stories", icon: BookOpen },
+  { to: "/app/writing", key: "nav.writing", icon: PenLine },
+  { to: "/app/simulator", key: "nav.simulator", icon: Timer },
   { to: "/app/vocabulary", key: "nav.vocabulary", icon: BookA, mobile: true },
   { to: "/app/clubs", key: "nav.clubs", icon: UsersRound, mobile: true },
   { to: "/app/missions", key: "nav.missions", icon: Flag },
@@ -145,9 +147,9 @@ export default function AppLayout() {
       </main>
 
       <nav className="tabbar" aria-label={t("nav.main")}>
-        {NAV.filter((n) => n.mobile).map(({ to, key, icon: Icon, end }) => (
-          <NavLink key={to} to={to} end={end} className="tab">
-            <Icon aria-hidden="true" /><span>{t(key)}</span>
+        {NAV.filter((n) => n.mobile).map(({ to, key, short, icon: Icon, end }) => (
+          <NavLink key={to} to={to} end={end} className="tab" aria-label={short ? t(key) : undefined}>
+            <Icon aria-hidden="true" /><span>{t(short ?? key)}</span>
           </NavLink>
         ))}
         <button type="button" className={`tab ${moreActive ? "active" : ""}`} onClick={() => setMoreOpen(true)} aria-haspopup="dialog">

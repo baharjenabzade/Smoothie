@@ -90,7 +90,12 @@ export function HighlightSummary({ text, highlights }: { text: string; highlight
   );
 }
 
-export function ModelHighlighter({ answerId, text, initial }: { answerId: number; text: string; initial: Highlight[] }) {
+export function ModelHighlighter({ answerId, text, initial, onSave }: {
+  answerId: number; text: string; initial: Highlight[];
+  /** where highlights are saved; speaking answers by default */
+  onSave?: (id: number, highlights: Highlight[]) => Promise<unknown>;
+}) {
+  const persist = onSave ?? api.saveHighlights;
   const { t, fmt } = useI18n();
   const [hl, setHl] = useState<Highlight[]>(initial);
   const [pen, setPen] = useState<Pen>(null);
@@ -105,9 +110,9 @@ export function ModelHighlighter({ answerId, text, initial }: { answerId: number
 
   const save = useCallback(async () => {
     setStatus("saving");
-    try { await api.saveHighlights(answerId, latest.current); dirty.current = false; setStatus("saved"); }
+    try { await persist(answerId, latest.current); dirty.current = false; setStatus("saved"); }
     catch { setStatus("error"); }
-  }, [answerId]);
+  }, [answerId, persist]);
 
   // debounce saves; flush on unmount
   useEffect(() => {
@@ -115,7 +120,7 @@ export function ModelHighlighter({ answerId, text, initial }: { answerId: number
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(save, 700);
   }, [hl, save]);
-  useEffect(() => () => { window.clearTimeout(timer.current); if (dirty.current) api.saveHighlights(answerId, latest.current).catch(() => {}); }, [answerId]);
+  useEffect(() => () => { window.clearTimeout(timer.current); if (dirty.current) persist(answerId, latest.current).catch(() => {}); }, [answerId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const change = (next: Highlight[], newKey: string | null) => { dirty.current = true; setHl(next); setFresh(newKey); };
 

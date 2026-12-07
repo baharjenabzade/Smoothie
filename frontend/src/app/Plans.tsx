@@ -10,7 +10,7 @@ import { money } from "../lib/format";
 
 const QUOTA_LABEL: Record<QuotaKind, Key> = {
   text_evaluation: "plans.f.text", voice_evaluation: "plans.f.voice", story_adapt: "plans.f.adapt", sample_answer: "plans.f.samples",
-  vocab_generate: "plans.f.vocab", dictionary_ai: "plans.f.dict",
+  vocab_generate: "plans.f.vocab", dictionary_ai: "plans.f.dict", writing_evaluation: "plans.f.writing",
 };
 
 export default function Plans() {

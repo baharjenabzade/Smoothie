@@ -34,7 +34,7 @@ function Delta({ band, target }: { band: number; target: number }) {
     : <span className="cb-delta is-met"><Check aria-hidden="true" />{t("eval.atTarget")}</span>;
 }
 
-function Tile({ label, band, target, comment, tone, Icon, i }: {
+export function Tile({ label, band, target, comment, tone, Icon, i }: {
   label: string; band: number; target: number; comment?: string; tone: string; Icon: typeof Waves; i: number;
 }) {
   const { fmt } = useI18n();
@@ -55,40 +55,47 @@ function Tile({ label, band, target, comment, tone, Icon, i }: {
   );
 }
 
-export function CriteriaBoard({ answer }: { answer: AnswerOut }) {
+/** The overall band as a ring with a target marker. */
+export function BandRing({ band, target, label }: { band: number; target: number; label?: string }) {
   const { t, fmt } = useI18n();
+  const overall = useCountUp(band, 1100) ?? band;
+  const R = 52, C = 2 * Math.PI * R;
+  const targetAngle = (target / 9) * 360 - 90;
+  return (
+    <div className="cb-overall">
+      <svg className="cb-ring" viewBox="0 0 128 128" aria-hidden="true">
+        <defs>
+          <linearGradient id="cb-grad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor="var(--coral)" /><stop offset=".5" stopColor="var(--peach)" /><stop offset="1" stopColor="var(--violet)" />
+          </linearGradient>
+        </defs>
+        {Array.from({ length: 9 }, (_, i) => (
+          <line key={i} className="cb-tick" x1="64" y1="5" x2="64" y2="10" transform={`rotate(${(i + 1) * 40} 64 64)`} />
+        ))}
+        <circle cx="64" cy="64" r={R} className="cb-track" />
+        <circle cx="64" cy="64" r={R} className="cb-fill" stroke="url(#cb-grad)"
+          strokeDasharray={C} style={{ ["--off" as string]: C * (1 - band / 9), ["--c" as string]: C }} transform="rotate(-90 64 64)" />
+        <g transform={`rotate(${targetAngle} 64 64)`}><circle className="cb-target" cx={64 + R} cy="64" r="4.5" /></g>
+      </svg>
+      <div className="cb-overall-text">
+        <span className="cb-k">{label ?? t("band.aiEstimate")}</span>
+        <span className="cb-band" aria-label={`${t("band.estimate")} ${fmt.band(band)}`}>
+          <span aria-hidden="true">{fmt.band(Math.round(overall * 2) / 2)}</span>
+        </span>
+        <span className="cb-target-k"><i aria-hidden="true" />{t("band.target")} {fmt.band(target)}</span>
+      </div>
+    </div>
+  );
+}
+
+export function CriteriaBoard({ answer }: { answer: AnswerOut }) {
+  const { t } = useI18n();
   const f = answer.feedback;
   const pron = f.criteria.pronunciation;
-  const overall = useCountUp(answer.overall_band, 1100) ?? answer.overall_band;
-  const R = 52, C = 2 * Math.PI * R;
-  const targetAngle = (answer.target_band / 9) * 360 - 90;
 
   return (
     <div className="cb">
-      <div className="cb-overall">
-        <svg className="cb-ring" viewBox="0 0 128 128" aria-hidden="true">
-          <defs>
-            <linearGradient id="cb-grad" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0" stopColor="var(--coral)" /><stop offset=".5" stopColor="var(--peach)" /><stop offset="1" stopColor="var(--violet)" />
-            </linearGradient>
-          </defs>
-          {Array.from({ length: 9 }, (_, i) => (
-            <line key={i} className="cb-tick" x1="64" y1="5" x2="64" y2="10" transform={`rotate(${(i + 1) * 40} 64 64)`} />
-          ))}
-          <circle cx="64" cy="64" r={R} className="cb-track" />
-          <circle cx="64" cy="64" r={R} className="cb-fill" stroke="url(#cb-grad)"
-            strokeDasharray={C} style={{ ["--off" as string]: C * (1 - answer.overall_band / 9), ["--c" as string]: C }} transform="rotate(-90 64 64)" />
-          <g transform={`rotate(${targetAngle} 64 64)`}><circle className="cb-target" cx={64 + R} cy="64" r="4.5" /></g>
-        </svg>
-        <div className="cb-overall-text">
-          <span className="cb-k">{t("band.aiEstimate")}</span>
-          <span className="cb-band" aria-label={`${t("band.estimate")} ${fmt.band(answer.overall_band)}`}>
-            <span aria-hidden="true">{fmt.band(Math.round(overall * 2) / 2)}</span>
-          </span>
-          <span className="cb-target-k"><i aria-hidden="true" />{t("band.target")} {fmt.band(answer.target_band)}</span>
-        </div>
-      </div>
-
+      <BandRing band={answer.overall_band} target={answer.target_band} />
       <ul className="cb-tiles">
         {TILES.map(({ c, icon, tone }, i) => (
           <Tile key={c} i={i} label={t(`crit.${c}` as Key)} band={f.criteria[c].band} target={answer.target_band}

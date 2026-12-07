@@ -13,7 +13,16 @@ import type { HighlightKind } from "../lib/types";
 export default function Highlights() {
   const { t, fmt } = useI18n();
   useDocumentTitle(t("hl.pageTitle"));
-  const q = useQuery(() => api.highlights(), []);
+  // speaking and writing model answers, newest first
+  const q = useQuery(async () => {
+    const [speaking, writing] = await Promise.all([api.highlights(), api.writingHighlights()]);
+    return [
+      ...speaking.map((a) => ({ key: `s${a.answer_id}`, kind: "speaking" as const, text: a.model_answer, title: a.question_text,
+        part: a.part, highlights: a.highlights, created_at: a.created_at, to: `/app/history/${a.session_id}#answer-${a.answer_id}` })),
+      ...writing.map((a) => ({ key: `w${a.answer_id}`, kind: "writing" as const, text: a.model_answer, title: a.prompt,
+        task: a.task, highlights: a.highlights, created_at: a.created_at, to: `/app/writing/answers/${a.answer_id}` })),
+    ].sort((x, y) => y.created_at.localeCompare(x.created_at));
+  }, []);
   const [kind, setKind] = useState<HighlightKind | "">("");
   const [only, setOnly] = useState(true);
 
@@ -44,15 +53,15 @@ export default function Highlights() {
           </div>
           <ul className="hlp-list">
             {items.map((a, i) => (
-              <li key={a.answer_id} className="hlp-card" style={{ ["--i" as string]: Math.min(i, 8) }}>
+              <li key={a.key} className="hlp-card" style={{ ["--i" as string]: Math.min(i, 8) }}>
                 <div className="hlp-head">
-                  <PartTag part={a.part} />
+                  {a.kind === "speaking" ? <PartTag part={a.part} /> : <span className="badge">{t("nav.writing")} · {t("writing.taskN", { n: a.task })}</span>}
                   <span className="subtle">{fmt.dateShort(a.created_at)} · {t("hl.count", { n: fmt.num(a.shown.length) })}</span>
                 </div>
-                <h2 className="hlp-q en">{a.question_text}</h2>
-                <HighlightedText text={a.model_answer} highlights={a.shown} onlyMarks={only} />
-                <HighlightSummary text={a.model_answer} highlights={a.shown} />
-                <Link className="model-all" to={`/app/history/${a.session_id}#answer-${a.answer_id}`}>{t("hl.open")}<ArrowRight className="flip" aria-hidden="true" /></Link>
+                <h2 className="hlp-q en">{a.title}</h2>
+                <HighlightedText text={a.text} highlights={a.shown} onlyMarks={only} />
+                <HighlightSummary text={a.text} highlights={a.shown} />
+                <Link className="model-all" to={a.to}>{t("hl.open")}<ArrowRight className="flip" aria-hidden="true" /></Link>
               </li>
             ))}
           </ul>

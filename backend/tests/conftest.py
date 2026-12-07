@@ -9,6 +9,7 @@ from app.ai.schemas import (
     KeyPhrase, MemorableSampleOutput, BandCheckOutput, CriterionHow, ModelAnswerOutput,
     CriterionFeedback, Correction, DictionaryEnrichment, EvaluationOutput, GeneratedVocabItem, GrammarIssueOut, TermLevel, TermLevelsOutput,
     MockTestOutput, PartComment, PronunciationIssue, StoryAdaptationOutput, VocabularyGenerationOutput, VocabularyUpgrade, VoiceEvaluationOutput,
+    ParagraphNote, WritingEvaluationOutput, CoachOutput, CoachFocus,
 )
 from app.services.dictionary import get_fetcher
 from app.core.ratelimit import limiter
@@ -42,6 +43,18 @@ class FakeProvider:
                 examiner_summary="Summary.", strengths=["s"], priorities=["p"],
                 corrections=[Correction(original="I go", corrected="I went", explanation="tense", natural_alternative="")],
                 vocabulary_upgrades=[], pronunciation_issues=[], limitations="")
+        if schema is WritingEvaluationOutput:
+            return WritingEvaluationOutput(
+                is_relevant=True, task_response=CriterionFeedback(band=6.5, comment="tr"),
+                coherence_cohesion=CriterionFeedback(band=6.0, comment="cc"), lexical_resource=CriterionFeedback(band=6.0, comment="lr"),
+                grammar=CriterionFeedback(band=5.5, comment="gr"), examiner_summary="Summary.", strengths=["s"], priorities=["p"],
+                corrections=[Correction(original="peoples", corrected="people", explanation="plural", natural_alternative="")],
+                grammar_issues=[GrammarIssueOut(category="subject_verb_agreement", original="employees feels", correction="employees feel", explanation="plural subject")],
+                paragraph_notes=[ParagraphNote(paragraph=1, comment="Clear position.")], vocabulary_upgrades=[],
+                model_answer="Model.", limitations="")
+        if schema is CoachOutput:
+            return CoachOutput(summary="You mostly lose marks on agreement.", focus=[
+                CoachFocus(skill="writing", title="Plural subjects", why="Seen 3 times.", practice="Do the agreement drill.")] * 3)
         if schema is DictionaryEnrichment:
             return DictionaryEnrichment(level="B2", entry_type="word", is_collocation=False, meaning="m",
                                         collocations=["make a decision"], speaking_example="e", usage_register="neutral")

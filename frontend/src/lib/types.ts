@@ -166,6 +166,14 @@ export interface Dashboard {
   recommendations: Recommendation[];
   exam_date: string | null;
   today?: TodayPlan;
+  overall: { band: number | null; from: number };
+  skills: Record<SkillName, { band: number | null; count: number; history: number[]; last: string | null }>;
+  recent_work: RecentWork[];
+}
+export type SkillName = "speaking" | "writing" | "reading" | "listening";
+export interface RecentWork {
+  kind: SkillName; id: number; title: string; band: number | null; created_at: string;
+  part?: Part; count?: number; task?: number; mode?: string; score?: number; total?: number; slug?: string;
 }
 export interface TodayItem { kind: "mock" | "practice" | "drill" | "vocab" | "shadow"; minutes: number; done: boolean; part?: Part; category?: string; answer_id?: number }
 export interface TodayPlan { days_left: number | null; phase: "exam_day" | "final" | "build" | "steady"; items: TodayItem[]; minutes: number; done: number }
@@ -173,7 +181,19 @@ export interface TodayPlan { days_left: number | null; phase: "exam_day" | "fina
 export interface GrammarPattern {
   category: string;
   count: number;
-  examples: { original: string; correction: string; explanation: string; answer_id: number; created_at: string }[];
+  sources?: Partial<Record<"speaking" | "writing", number>>;
+  examples: { original: string; correction: string; explanation: string; answer_id: number | null; created_at: string;
+    source?: "speaking" | "writing"; writing_answer_id?: number | null }[];
+}
+export interface QuestionTypeStat {
+  skill: "reading" | "listening"; type: "tfng" | "ynng" | "choice" | "gap" | "match" | "other";
+  correct: number; total: number; accuracy: number;
+  examples: { n: number; question: string; given: string; answer: string; explain: string; test: string; created_at: string }[];
+}
+export interface CoachState {
+  report: { summary: string; focus: { skill: SkillName; title: string; why: string; practice: string }[]; language: string; created_at: string } | null;
+  next_at: string | null;
+  ready: boolean;
 }
 
 export interface Insights {
@@ -185,6 +205,8 @@ export interface Insights {
   top_topics: { title: string; count: number }[];
   recommendations: Recommendation[];
   speaking?: SpeakingPoint[];
+  writing_criteria?: (Record<WritingCriterion, number> & { count: number }) | null;
+  question_types?: QuestionTypeStat[];
 }
 export interface SpeakingPoint {
   answer_id: number; created_at: string; wpm: number | null; fillers_per_min: number | null; long_pauses: number | null;
@@ -275,7 +297,7 @@ export interface ContentDetail extends ContentSummary {
   body: ContentSection[]; expressions: { phrase: string; meaning: string }[]; cue_question: QuestionOut | null;
 }
 
-export type QuotaKind = "text_evaluation" | "voice_evaluation" | "story_adapt" | "sample_answer" | "vocab_generate" | "dictionary_ai";
+export type QuotaKind = "text_evaluation" | "voice_evaluation" | "story_adapt" | "sample_answer" | "vocab_generate" | "dictionary_ai" | "writing_evaluation";
 export interface Billing {
   plan: "free" | "premium"; premium_until: string | null; limits: Record<QuotaKind, number> | null;
   usage: Record<QuotaKind, number>; prices: { currency: string; monthly: number; yearly: number }; payments_connected: boolean; mock_tests_per_week?: number | null; open_beta?: boolean;
@@ -364,7 +386,7 @@ export interface MockDetail extends MockSummary {
 }
 export interface MockAllowance { premium: boolean; limit: number | null; remaining: number | null; next_at: string | null }
 
-export interface DrillItem { id: number; category: string; original: string; correction: string; explanation: string }
+export interface DrillItem { id: number; category: string; original: string; correction: string; explanation: string; source?: "speaking" | "writing" }
 
 export type MemorableLevel = "realistic" | "vivid" | "wild";
 export interface MemorableResult {
@@ -393,3 +415,42 @@ export interface AppNotification {
   created_at: string;
   read: boolean;
 }
+
+/* ---------- writing & exam simulator ---------- */
+export interface WritingVisual { kind: "line" | "bar" | "pie" | "table"; title: string; unit: string; labels: string[]; series: { name: string; values: number[] }[] }
+export interface WritingPrompt {
+  id: string; task: 1 | 2; topic: string; prompt: string; instruction: string; min_words: number; minutes: number; visual?: WritingVisual;
+}
+export type WritingCriterion = "task_response" | "coherence_cohesion" | "lexical_resource" | "grammar";
+export interface WritingFeedback {
+  is_relevant: boolean; criteria: Record<WritingCriterion, { band: number; comment: string }>; examiner_summary: string;
+  strengths: string[]; priorities: string[];
+  corrections: { original: string; corrected: string; explanation: string; natural_alternative: string }[];
+  paragraph_notes: { paragraph: number; comment: string }[];
+  vocabulary_upgrades: { original: string; upgrade: string; meaning: string; example: string }[];
+  model_answer: string; limitations: string;
+}
+export interface WritingAnswer {
+  id: number; prompt_id: string; task: 1 | 2; mode: "practice" | "exam"; word_count: number; seconds: number;
+  overall_band: number; bands: Record<WritingCriterion, number>; created_at: string;
+  text?: string; feedback?: WritingFeedback; prompt?: WritingPrompt | null; highlights?: Highlight[];
+}
+export interface WritingHighlighted {
+  answer_id: number; task: 1 | 2; prompt: string; model_answer: string; highlights: Highlight[]; created_at: string;
+}
+export type SimSkill = "reading" | "listening" | "writing";
+export interface SimTestSummary { slug: string; skill: SimSkill; title: string; minutes: number; best_band: number | null }
+export interface SimQuestion { n: number; text: string; options?: string[] }
+export interface SimGroup {
+  type: "tfng" | "ynng" | "choice" | "match" | "gap"; range: [number, number]; instructions: string; title?: string;
+  questions?: SimQuestion[]; options?: string[]; option_keys?: string[]; lines?: string[];
+}
+export interface SimPart {
+  title: string; instructions: string; groups: SimGroup[];
+  passage?: { title: string; paragraphs: string[] }; script?: { voice: number; text: string }[];
+}
+export interface SimTest {
+  slug: string; skill: SimSkill; title: string; minutes: number; total?: number; parts?: SimPart[]; tasks?: WritingPrompt[];
+}
+export interface SimMark { n: number; given: string; correct: boolean; answer: string; explain: string }
+export interface SimResult { id: number; score: number; total: number; band: number; items: SimMark[] }
