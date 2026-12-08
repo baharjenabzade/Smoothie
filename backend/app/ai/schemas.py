@@ -50,6 +50,19 @@ class VocabularyUpgrade(BaseModel):
     example: str
 
 
+class WordLevel(BaseModel):
+    word: str
+    level: Literal["A1", "A2", "B1", "B2", "C1", "C2"]
+
+
+class LexicalProfile(BaseModel):
+    """The CEFR level of the vocabulary the learner actually used, and what the next level needs."""
+    level: Literal["A1", "A2", "B1", "B2", "C1", "C2"]
+    next_level: Literal["A1", "A2", "B1", "B2", "C1", "C2"]
+    summary: str
+    words: list[WordLevel]
+
+
 class EvaluationOutput(BaseModel):
     is_relevant: bool
     fluency_coherence: CriterionFeedback
@@ -60,6 +73,7 @@ class EvaluationOutput(BaseModel):
     corrections: list[Correction]
     grammar_issues: list[GrammarIssueOut]
     vocabulary_upgrades: list[VocabularyUpgrade]
+    lexical_profile: LexicalProfile
     model_answer: str
     follow_up_questions: list[str]
     limitations: str
@@ -194,6 +208,7 @@ class WritingEvaluationOutput(BaseModel):
     grammar_issues: list[GrammarIssueOut]
     paragraph_notes: list[ParagraphNote]
     vocabulary_upgrades: list[VocabularyUpgrade]
+    lexical_profile: LexicalProfile
     model_answer: str
     limitations: str
 

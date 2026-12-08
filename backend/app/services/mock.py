@@ -9,7 +9,8 @@ from sqlalchemy.orm import Session
 from app.ai.schemas import MockTestOutput
 from app.core.config import get_settings
 from app.models import MockTest, Question, User
-from app.services.bands import clean_band, round_half
+from app.services.bands import clean_criterion, floor_half
+from app.services.evaluation import real_corrections, speaking_upgrades
 from app.services.metrics import speaking_metrics
 from app.services.plans import is_premium
 
@@ -77,12 +78,12 @@ def check_allowance(db: Session, user: User) -> None:
 def build_report(test: MockTest, out: MockTestOutput, clip_stats: list[dict], feedback_language: str) -> None:
     bands: dict[str, float] = {}
     for key in CRITERIA:
-        b = clean_band(getattr(out, key).band)
+        b = clean_criterion(getattr(out, key).band)
         if b is None:
             from app.ai.provider import AIError
             raise AIError("ai_malformed", "The AI returned an invalid band score. Try again.")
         bands[key] = b
-    overall = round_half(sum(bands.values()) / len(CRITERIA))
+    overall = floor_half(sum(bands.values()) / len(CRITERIA))
 
     transcripts = list(out.transcripts[:len(test.questions)])
     transcripts += [""] * (len(test.questions) - len(transcripts))
@@ -111,8 +112,8 @@ def build_report(test: MockTest, out: MockTestOutput, clip_stats: list[dict], fe
         "examiner_summary": out.examiner_summary,
         "strengths": out.strengths[:4],
         "priorities": out.priorities[:4],
-        "corrections": [c.model_dump() for c in out.corrections[:8]],
-        "vocabulary_upgrades": [v.model_dump() for v in out.vocabulary_upgrades[:6]],
+        "corrections": real_corrections(out.corrections, 8),
+        "vocabulary_upgrades": speaking_upgrades(out.vocabulary_upgrades),
         "pronunciation_issues": [p.model_dump() for p in out.pronunciation_issues[:6]],
         "transcripts": transcripts,
         "limitations": out.limitations,

@@ -169,12 +169,16 @@ export default function Library() {
             if (!list.length) return null;
             return (
               <section key={c.key} className="cluster" aria-labelledby={`cl-${c.key}`}>
-                <div className="cluster-head"><ClusterBadge cluster={c.key} /><h2 id={`cl-${c.key}`}>{lang === "fa" ? c.name_fa : c.name_en}</h2></div>
+                <div className="cluster-head"><ClusterBadge cluster={c.key} /><h2 id={`cl-${c.key}`}>{lang === "fa" ? c.name_fa : c.name_en}</h2>{lang === "fa" && <span className="en-name" lang="en" dir="ltr">{c.name_en}</span>}</div>
                 <div className="topic-grid">
                   {list.map((tp) => (
                     <article key={tp.slug} id={`topic-${tp.slug}`} className={`topic ${flash === tp.slug ? "is-flash" : ""}`}>
                       <div className="topic-top">
-                        <h3 tabIndex={-1}>{topicName(tp)}</h3>
+                        <div className="topic-name">
+                          <h3 tabIndex={-1}>{topicName(tp)}</h3>
+                          {/* in Persian the English topic name too, since the exam asks the question in English */}
+                          {lang === "fa" && <span className="en-name" lang="en" dir="ltr">{tp.name_en}</span>}
+                        </div>
                         <Link className="btn btn-secondary btn-sm" to={`/app/practice?topic=${tp.slug}&part=${firstPart(tp.counts)}`}>{t("library.practise")}</Link>
                       </div>
                       <Counts c={tp.counts} />
@@ -182,7 +186,7 @@ export default function Library() {
                         <div className="related">
                           <span>{t("library.related")}:</span>
                           {tp.related.map((s) => bySlug.get(s) && (
-                            <button key={s} type="button" className="link-btn" onClick={() => goTopic(s)}>{topicName(bySlug.get(s)!)}</button>
+                            <button key={s} type="button" className="link-btn" onClick={() => goTopic(s)}>{topicName(bySlug.get(s)!)}{lang === "fa" && <span className="en-name" lang="en" dir="ltr">{bySlug.get(s)!.name_en}</span>}</button>
                           ))}
                         </div>
                       )}

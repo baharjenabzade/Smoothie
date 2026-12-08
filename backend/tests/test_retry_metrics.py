@@ -19,7 +19,7 @@ def test_retry_compares_with_the_first_attempt(authed, provider):
     assert s["retry_of_id"] == first["id"] and s["session_id"] == first["session_id"]
     cmp = s["feedback"]["compare"]
     assert cmp["previous_id"] == first["id"]
-    assert cmp["before"]["grammar"] == 5.5 and cmp["after"]["grammar"] == 6.5
+    assert cmp["before"]["grammar"] == 5.0 and cmp["after"]["grammar"] == 6.0
     assert cmp["corrections"] == [{"original": "I go there yesterday", "corrected": "I went there yesterday", "status": "fixed"}]
     assert cmp["fixed"] == 1 and cmp["repeated"] == 0
 

@@ -13,9 +13,10 @@ def test_writing_marking_bands_quota_and_privacy(authed, provider):
     r = authed.post("/api/writing/evaluate", json={"prompt_id": t2["id"], "text": essay, "mode": "exam", "seconds": 1800})
     assert r.status_code == 201, r.text
     a = r.json()
-    # (6.5 + 6 + 6 + 5.5) / 4 = 6.0; writing rounds down to the half band
-    assert a["overall_band"] == 6.0 and a["bands"]["task_response"] == 6.5
+    # whole criteria (6.5->6, 6, 6, 5.5->5): (6 + 6 + 6 + 5) / 4 = 5.75, rounded down to 5.5
+    assert a["overall_band"] == 5.5 and a["bands"]["task_response"] == 6.0
     assert a["feedback"]["paragraph_notes"][0]["comment"] == "Clear position."
+    assert a["feedback"]["lexical_profile"]["words"] == [{"word": "people", "level": "A1"}]
     assert "Task 2" in provider.calls[-1]["prompt"]
     # Task 1: the chart reaches the examiner as data
     authed.post("/api/writing/evaluate", json={"prompt_id": t1["id"], "text": essay})
@@ -82,7 +83,7 @@ def test_dashboard_skills_insights_and_coach(authed, provider):
     authed.post("/api/simulator/tests/academic-reading-1/submit", json={"answers": answers, "mode": "exam"})
 
     d = authed.get("/api/dashboard").json()
-    assert d["skills"]["writing"]["band"] == 6.0 and d["skills"]["writing"]["count"] == 1
+    assert d["skills"]["writing"]["band"] == 5.5 and d["skills"]["writing"]["count"] == 1
     assert d["skills"]["reading"]["count"] == 1 and d["skills"]["reading"]["band"] is not None
     assert d["skills"]["speaking"]["band"] is None and d["skills"]["listening"]["band"] is None
     assert d["overall"]["from"] == 2

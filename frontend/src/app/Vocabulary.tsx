@@ -8,7 +8,7 @@ import { ConfirmDialog, EmptyState, ErrorState, Field, Modal, PageHeader, Skelet
 import { api, ApiError } from "../lib/api";
 import { useDebounced, useDocumentTitle } from "../lib/hooks";
 import { useI18n, type Key } from "../lib/i18n";
-import { CEFR_LEVELS, type GenerateResult, type VocabItem, type VocabType } from "../lib/types";
+import { CEFR_LEVELS, type CefrLevel, type GenerateResult, type VocabItem, type VocabType } from "../lib/types";
 
 const TYPES: VocabType[] = ["word", "collocation", "idiom", "phrasal_verb", "expression"];
 const SOURCES = ["answer", "suggestion", "correction", "upgrade", "topic", "manual"] as const;
@@ -60,6 +60,7 @@ function GenerateForm({ onDone, onCancel }: { onDone: () => void; onCancel: () =
   const { t, fmt, lang, errorText } = useI18n();
   const [topic, setTopic] = useState("");
   const [count, setCount] = useState(10);
+  const [level, setLevel] = useState<CefrLevel | null>(null);
   const [save, setSave] = useState(true);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<{ topic?: string; form?: unknown }>({});
@@ -71,7 +72,7 @@ function GenerateForm({ onDone, onCancel }: { onDone: () => void; onCancel: () =
     if (topic.trim().length < 2) { setErr({ topic: t("field.required") }); return; }
     setBusy(true); setErr({});
     try {
-      const data = await api.generateVocab({ topic: topic.trim(), count, save, feedback_language: lang });
+      const data = await api.generateVocab({ topic: topic.trim(), count, level, save, feedback_language: lang });
       setResult({ topic: topic.trim(), data });
       if (save) onDone();
     } catch (x) { setErr({ form: x }); } finally { setBusy(false); }
@@ -92,6 +93,16 @@ function GenerateForm({ onDone, onCancel }: { onDone: () => void; onCancel: () =
               {[5, 10, 15, 20].map((n) => <option key={n} value={n}>{fmt.num(n)}</option>)}</select>}
           </Field>
         </div>
+        <fieldset className="gen-level">
+          <legend>{t("vocab.gen.level")}</legend>
+          <div className="seg" role="group">
+            <button type="button" aria-pressed={level === null} onClick={() => setLevel(null)}>{t("vocab.gen.levelAuto")}</button>
+            {CEFR_LEVELS.map((l) => (
+              <button key={l} type="button" aria-pressed={level === l} onClick={() => setLevel(l)} title={t(`cefr.${l}`)} className="en">{l}</button>
+            ))}
+          </div>
+          <p className="subtle">{level ? `${level} · ${t(`cefr.${level}`)}` : t("vocab.gen.levelAutoHint")}</p>
+        </fieldset>
         <label className="check"><input type="checkbox" checked={save} onChange={(e) => setSave(e.target.checked)} />{t("vocab.gen.save")}</label>
         <div className="dialog-actions">
           <button type="button" className="btn btn-secondary" onClick={onCancel}>{result ? t("action.close") : t("action.cancel")}</button>
