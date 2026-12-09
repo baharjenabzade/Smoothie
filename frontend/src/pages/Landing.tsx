@@ -20,6 +20,7 @@ import { useAuth } from "../lib/auth";
 import { useDocumentTitle } from "../lib/hooks";
 import { useI18n, type Key } from "../lib/i18n";
 import "../styles/landing.css";
+import { LevelClimb } from "../components/LevelClimb";
 
 function SiteNav() {
   const { t } = useI18n();
@@ -356,13 +357,7 @@ export function Landing() {
             </ul>
             <Link className="btn btn-primary btn-lg" to="/level-test">{t("landing.level.cta")}<ArrowRight className="flip" /></Link>
           </div>
-          <ol className="level-ladder" aria-label={t("landing.level.ladder")}>
-            {([["C1", "7–8"], ["B2", "5.5–6.5"], ["B1", "4–5"], ["A2", "3–4"]] as const).map(([lv, band], i) => (
-              <li key={lv} style={{ ["--i" as string]: i }} data-band={lv[0]}>
-                <b>{lv}</b><span>{t(`cefr.${lv}` as Key)}</span><span className="num subtle">{t("landing.level.band", { band })}</span>
-              </li>
-            ))}
-          </ol>
+          <LevelClimb />
         </section>
 
         <section id="parts" className="section wrap" data-station>

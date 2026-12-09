@@ -2,6 +2,7 @@ import { ArrowRight } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { usePrefersReducedMotion } from "../lib/hooks";
+import { AnimatedGradient, type GradientParams } from "./AnimatedGradient";
 
 /*
  * Closing call-to-action: "Your next answer can be smoother than your last."
@@ -12,6 +13,12 @@ import { usePrefersReducedMotion } from "../lib/hooks";
  */
 
 const W = 1200, N = 16;
+
+// brand ink, deep violet and coral from tokens.css, slow and soft so the headline stays readable
+const GRADIENT: GradientParams = {
+  colors: ["#231f42", "#4b36b0", "#f26d5b"], rotation: -30, proportion: 22, scale: 0.35, speed: 10,
+  distortion: 20, swirl: 50, swirlIterations: 8, softness: 100, offset: 200, shape: "checks", shapeSize: 30,
+};
 
 function rand(seed: number) { const x = Math.sin(seed * 12.9898) * 43758.5453; return x - Math.floor(x); }
 
@@ -37,6 +44,7 @@ function build(kind: "rough" | "smooth", line: number) {
 export function FinalCta({ title, cta, to }: { title: string; cta: string; to: string }) {
   const ref = useRef<HTMLElement>(null);
   const [live, setLive] = useState(false);
+  const [gl, setGl] = useState(false);
   const reduced = usePrefersReducedMotion();
   const lines = useMemo(() => [0, 1, 2].map((l) => ({ rough: build("rough", l), smooth: build("smooth", l) })), []);
   const words = title.split(" ");
@@ -56,7 +64,8 @@ export function FinalCta({ title, cta, to }: { title: string; cta: string; to: s
   }, []);
 
   return (
-    <section ref={ref} className={`final ${live ? "is-live" : ""}`}>
+    <section ref={ref} className={`final ${live ? "is-live" : ""} ${gl ? "has-gl" : ""}`}>
+      <AnimatedGradient className="fc-gradient" params={GRADIENT} onReady={setGl} />
       <svg className="fc-waves" viewBox={`0 0 ${W} 400`} preserveAspectRatio="none" aria-hidden="true" focusable="false">
         {lines.map((l, i) => (
           <path key={i} className={`fc-line fc-l${i + 1}`} d={reduced ? l.smooth : l.rough} pathLength={1}>
