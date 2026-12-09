@@ -7,6 +7,7 @@ from typing import Literal
 
 from anyio import from_thread
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, WebSocket, WebSocketDisconnect
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import func, or_, select
@@ -480,10 +481,16 @@ async def room_socket(ws: WebSocket, room_id: int, db: Session = Depends(get_db)
     if origin and origin.split("://", 1)[-1] != ws.headers.get("host") and origin not in get_settings().cors_origins:
         await ws.close(code=4403)  # another site's page can't listen in with the learner's cookie
         return
-    user = session_user(db, ws.cookies.get(get_settings().cookie_name))
-    user_id = user.id if user else None
-    ok = bool(user_id and db.get(SpeakingRoom, room_id) and _room_member(db, room_id, user_id))
-    db.close()  # don't hold a DB connection for the life of the socket
+    def check() -> tuple[int | None, bool]:
+        try:
+            user = session_user(db, ws.cookies.get(get_settings().cookie_name))
+            uid = user.id if user else None
+            return uid, bool(uid and db.get(SpeakingRoom, room_id) and _room_member(db, room_id, uid))
+        finally:
+            db.close()  # don't hold a DB connection for the life of the socket
+
+    # in the threadpool: waiting for a pooled connection on the event loop would stall every request
+    user_id, ok = await run_in_threadpool(check)
     if not ok:
         await ws.close(code=4403)
         return

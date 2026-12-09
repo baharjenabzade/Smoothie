@@ -4,13 +4,15 @@
 # - login and AI rate limits raised so many test users from one machine are not blocked
 # Same single-process uvicorn as the Hugging Face Space, so results are comparable.
 # Then, in a second terminal:  k6 run loadtest/k6-smoothie.js
+# Postgres instead: -DatabaseUrl postgresql://user:pass@127.0.0.1:5433/loadtest (pass an empty, throwaway database).
+param([string]$DatabaseUrl = "")
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 $backend = Join-Path $root "backend"
 $db = Join-Path $PSScriptRoot "loadtest.db"
 Remove-Item $db, "$db-wal", "$db-shm" -ErrorAction SilentlyContinue
 
-$env:DATABASE_URL = "sqlite:///" + ($db -replace "\\", "/")
+$env:DATABASE_URL = if ($DatabaseUrl) { $DatabaseUrl } else { "sqlite:///" + ($db -replace "\\", "/") }
 $env:LLM_PROVIDER = "none"
 $env:GEMINI_API_KEY = ""
 $env:OPEN_BETA = "true"

@@ -62,5 +62,8 @@ def test_starting_again_replaces_unfinished_test(authed):
     authed.post("/api/mock-tests")
     b = authed.post("/api/mock-tests").json()
     db = next(app.dependency_overrides[get_db]())
-    rows = db.query(MockTest).all()
-    assert [r.id for r in rows] == [b["id"]] and rows[0].status == "in_progress"
+    try:
+        rows = db.query(MockTest).all()
+        assert [r.id for r in rows] == [b["id"]] and rows[0].status == "in_progress"
+    finally:
+        db.close()  # an open transaction would block the next test's table reset on Postgres

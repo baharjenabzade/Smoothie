@@ -35,6 +35,30 @@ app = FastAPI(title="Smoothie API", version="1.0.0", lifespan=lifespan,
               docs_url=None if settings.is_production else "/api/docs",
               openapi_url=None if settings.is_production else "/api/openapi.json")  # no public API map in production
 
+class ApiConcurrencyLimit:
+    """Admit at most `limit` API requests at once; the rest wait here, on the event loop, holding nothing.
+
+    A request takes a DB connection in a sync dependency (one worker thread) and then needs a second worker
+    thread for the route itself. Under a burst, every worker thread can end up waiting for a connection while
+    every connection belongs to a request waiting for a thread, and the server stalls. With no more requests
+    in flight than worker threads (anyio's default is 40, below every pool size in app.db), each admitted
+    request always finds both."""
+
+    def __init__(self, app, limit: int = 40):
+        self.app = app
+        self.limit = limit
+        self.sem: asyncio.Semaphore | None = None
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http" or not scope["path"].startswith("/api/"):
+            return await self.app(scope, receive, send)
+        if self.sem is None:  # created lazily so it binds to the running event loop
+            self.sem = asyncio.Semaphore(self.limit)
+        async with self.sem:
+            await self.app(scope, receive, send)
+
+
+app.add_middleware(ApiConcurrencyLimit)
 app.add_middleware(GZipMiddleware, minimum_size=800)
 app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins, allow_credentials=True,
                    allow_methods=["*"], allow_headers=["*"])

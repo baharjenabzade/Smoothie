@@ -20,8 +20,8 @@ def make_engine(url: str):
         pool = {}
     elif sqlite:
         pool = {"pool_size": 20, "max_overflow": 60, "pool_timeout": 10}
-    else:  # Postgres runs writes in parallel, so fewer connections go further; stay under small hosted plans' limits
-        pool = {"pool_size": 10, "max_overflow": 20, "pool_timeout": 10}
+    else:  # 50 max stays under small hosted plans' connection limits
+        pool = {"pool_size": 40, "max_overflow": 10, "pool_timeout": 10}  # >= FastAPI's 40 worker threads
     engine = create_engine(url, connect_args=connect_args, pool_pre_ping=True, **pool)
     if sqlite:
         @event.listens_for(engine, "connect")
