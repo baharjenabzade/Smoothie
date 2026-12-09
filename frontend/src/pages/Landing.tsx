@@ -345,6 +345,26 @@ export function Landing() {
           </ol>
         </section>
 
+        <section id="level" className="section wrap level-sec" data-station>
+          <div className="level-copy">
+            <h2 className="section-title">{t("landing.level.title")}</h2>
+            <p className="muted">{t("landing.level.sub")}</p>
+            <ul className="level-facts">
+              <li>{t("landing.level.f1")}</li>
+              <li>{t("landing.level.f2")}</li>
+              <li>{t("landing.level.f3")}</li>
+            </ul>
+            <Link className="btn btn-primary btn-lg" to="/level-test">{t("landing.level.cta")}<ArrowRight className="flip" /></Link>
+          </div>
+          <ol className="level-ladder" aria-label={t("landing.level.ladder")}>
+            {([["C1", "7–8"], ["B2", "5.5–6.5"], ["B1", "4–5"], ["A2", "3–4"]] as const).map(([lv, band], i) => (
+              <li key={lv} style={{ ["--i" as string]: i }} data-band={lv[0]}>
+                <b>{lv}</b><span>{t(`cefr.${lv}` as Key)}</span><span className="num subtle">{t("landing.level.band", { band })}</span>
+              </li>
+            ))}
+          </ol>
+        </section>
+
         <section id="parts" className="section wrap" data-station>
           <div className="section-intro">
             <h2 className="section-title">{t("landing.parts.title")}</h2>

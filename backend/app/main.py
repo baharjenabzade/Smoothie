@@ -11,7 +11,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.ai.provider import AIError
-from app.api.routes import account, auth, community, content, dictionary, groups, listen, mock, practice, reviews, rewards, stories, studio, vocabulary, notifications, writing, simulator
+from app.api.routes import account, auth, games, onboarding, community, content, dictionary, groups, listen, mock, practice, reviews, rewards, stories, studio, vocabulary, notifications, writing, simulator
 from app.core.config import get_settings
 from app.services import dictionary as dictionary_service
 
@@ -125,7 +125,7 @@ async def validation_error(_: Request, exc: RequestValidationError):
 api = APIRouter(prefix="/api")
 for r in (auth.router, account.router, content.router, practice.router, groups.router, stories.router, vocabulary.router,
           dictionary.router, listen.router, rewards.router, community.router, studio.router, reviews.router, mock.router,
-          notifications.router, writing.router, simulator.router):
+          notifications.router, writing.router, simulator.router, games.router, onboarding.router):
     api.include_router(r)
 
 

@@ -93,6 +93,9 @@ def overview(_: User = A, db: Session = Depends(get_db)):
         "content": db.scalar(select(func.count()).select_from(ContentItem)) or 0,
         "docs": db.scalar(select(func.count()).select_from(KnowledgeDoc)) or 0,
         "chunks": db.scalar(select(func.count()).select_from(KnowledgeChunk)) or 0,
+        "heard_from": [{"source": h or "", "count": c} for h, c in
+                       db.execute(select(User.heard_from, func.count()).where(User.heard_from.is_not(None))
+                                  .group_by(User.heard_from).order_by(func.count().desc())).all()],
     }
 
 

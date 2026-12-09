@@ -1179,3 +1179,19 @@ mark.hw-link { background: linear-gradient(var(--mk-link), var(--mk-link)) no-re
   .sample:not(.in-view) .sample-qs li { opacity: 0; transform: translateY(8px) scale(0.97); }
 }
 @media (prefers-reduced-motion: reduce) { .fbx-page { transition: none; } }
+
+/* ---------- Find your level ---------- */
+.level-sec { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: var(--s-8); align-items: center; }
+@media (max-width: 860px) { .level-sec { grid-template-columns: 1fr; } }
+.level-copy { display: grid; gap: var(--s-4); justify-items: start; }
+.level-copy .muted { max-width: 52ch; margin: 0; }
+.level-facts { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--s-2); }
+.level-facts li { display: flex; align-items: center; gap: var(--s-2); font-weight: 560; }
+.level-facts li::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--blend); flex: none; }
+.level-ladder { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); }
+.level-ladder li { display: grid; grid-template-columns: 56px 1fr auto; align-items: center; gap: var(--s-3); padding: var(--s-3) var(--s-4); border-radius: var(--r-md); border: 1px solid var(--line); background: var(--surface); margin-inline-start: calc(var(--i) * 18px); }
+.level-ladder b { font-size: 22px; font-weight: 800; }
+.level-ladder li[data-band="C"] b { color: var(--violet-deep); }
+.level-ladder li[data-band="B"] b { color: var(--coral-ink); }
+[data-theme="dark"] .level-ladder li[data-band="C"] b { color: var(--violet); }
+@media (max-width: 520px) { .level-ladder li { margin-inline-start: 0; } }

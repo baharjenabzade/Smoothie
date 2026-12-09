@@ -6,8 +6,7 @@ import type {
   AdaptResult, AnswerOut, Billing, Checkout, Club, ClubDetail, ClubPost, Cluster, ContentDetail, ContentSummary, Dashboard,
   DictResult, GenerateResult, CoachState, Group, Insights, MissionsOverview, PartnersOut, PublicPlans, PublicUser, QuestionDetail,
   SimMark, SimResult, SimTest, SimPaper, WritingAnswer, WritingHighlighted, WritingPrompt,
-  QuestionOut, RoomDetail, RoomMessage, RoomSummary, SessionDetail, SessionSummary, Story, StoryDetail, User, VocabItem, VocabPage,
-} from "./types";
+  QuestionOut, RoomDetail, RoomMessage, RoomSummary, SessionDetail, SessionSummary, Story, StoryDetail, User, VocabItem, VocabPage, QuizAnswerResult, QuizStart, VocabQuizOverview, LevelQuestion, LevelResult, OnboardingIn } from "./types";
 
 export class ApiError extends Error {
   status: number;
@@ -191,6 +190,12 @@ export const api = {
   pay: (interval: "monthly" | "yearly", code?: string) => post<{ redirect_url: string }>("/billing/pay", { interval, code: code || undefined }),
   missions: () => get<MissionsOverview>("/missions"),
   claimMission: (key: string) => post<{ points: number; balance: number }>(`/missions/${key}/claim`),
+  vocabQuiz: () => get<VocabQuizOverview>("/games/vocab-quiz"),
+  levelTest: () => get<{ questions: LevelQuestion[] }>("/level-test"),
+  gradeLevelTest: (answers: Record<string, string>) => post<LevelResult>("/level-test/grade", { answers }),
+  onboarding: (data: OnboardingIn) => post<User>("/account/onboarding", data),
+  startVocabQuiz: () => post<QuizStart>("/games/vocab-quiz/start"),
+  answerVocabQuiz: (index: number, choice: string) => post<QuizAnswerResult>("/games/vocab-quiz/answer", { index, choice }),
   claimReferral: (ref: string) => post<{ points: number; balance: number }>("/referrals/claim", { ref }),
   redeem: (percent: number) => post<{ code: string; percent: number; expires_at: string; balance: number }>("/rewards/redeem", { percent }),
   clubs: () => get<Club[]>("/clubs"),

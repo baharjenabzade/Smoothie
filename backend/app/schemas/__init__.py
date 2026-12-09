@@ -55,6 +55,10 @@ class UserOut(ORM):
     show_band: bool = False
     is_admin: bool = False
     has_password: bool = True
+    exam_type: str | None = None
+    weak_skill: str | None = None
+    level_cefr: str | None = None
+    onboarded_at: datetime | None = None
 
     @computed_field
     @property

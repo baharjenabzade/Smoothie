@@ -10,6 +10,7 @@ import { Landing } from "./pages/Landing";
 const AuthPage = lazy(() => import("./pages/Auth"));
 const Recovery = lazy(() => import("./pages/Recovery"));
 const Privacy = lazy(() => import("./pages/Privacy"));
+const LevelTest = lazy(() => import("./pages/LevelTest"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 const AppLayout = lazy(() => import("./app/AppLayout"));
 const Dashboard = lazy(() => import("./app/Dashboard"));
@@ -29,6 +30,7 @@ const Account = lazy(() => import("./app/Account"));
 const ListenItem = lazy(() => import("./app/Listen"));
 const Plans = lazy(() => import("./app/Plans"));
 const Missions = lazy(() => import("./app/Missions"));
+const VocabQuiz = lazy(() => import("./app/VocabQuiz"));
 const Notifications = lazy(() => import("./app/Notifications"));
 const Clubs = lazy(() => import("./app/Clubs"));
 const ClubDetail = lazy(() => import("./app/ClubDetail"));
@@ -68,6 +70,7 @@ export function App() {
                 <Route path="/forgot-password" element={<GuestOnly><Recovery mode="forgot" /></GuestOnly>} />
                 <Route path="/reset-password" element={<Recovery mode="reset" />} />
                 <Route path="/privacy" element={<Privacy />} />
+                <Route path="/level-test" element={<LevelTest />} />
                 <Route path="/app" element={<RequireAuth><AppLayout /></RequireAuth>}>
                   <Route index element={<Suspense fallback={<PageSkeleton />}><Dashboard /></Suspense>} />
                   <Route path="practice" element={<Suspense fallback={<PageSkeleton />}><Practice /></Suspense>} />
@@ -87,6 +90,7 @@ export function App() {
                   <Route path="listen/:slug" element={<Suspense fallback={<PageSkeleton />}><ListenItem /></Suspense>} />
                   <Route path="plans" element={<Suspense fallback={<PageSkeleton />}><Plans /></Suspense>} />
                   <Route path="missions" element={<Suspense fallback={<PageSkeleton />}><Missions /></Suspense>} />
+                  <Route path="missions/vocab-quiz" element={<Suspense fallback={<PageSkeleton />}><VocabQuiz /></Suspense>} />
                   <Route path="notifications" element={<Suspense fallback={<PageSkeleton />}><Notifications /></Suspense>} />
                   <Route path="clubs" element={<Suspense fallback={<PageSkeleton />}><Clubs /></Suspense>} />
                   <Route path="clubs/:id" element={<Suspense fallback={<PageSkeleton />}><ClubDetail /></Suspense>} />

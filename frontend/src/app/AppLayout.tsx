@@ -7,6 +7,7 @@ import { LookupProvider } from "../components/Dictionary";
 import { LangToggle, Logo, Modal, ThemeToggle } from "../components/ui";
 import { api } from "../lib/api";
 import { useAuth } from "../lib/auth";
+import { Onboarding } from "../components/Onboarding";
 import { useI18n, type Key } from "../lib/i18n";
 import "../styles/app.css";
 
@@ -145,6 +146,7 @@ export default function AppLayout() {
           <Outlet />
         </LookupProvider>
       </main>
+      {user && !user.onboarded_at && <Onboarding user={user} />}
 
       <nav className="tabbar" aria-label={t("nav.main")}>
         {NAV.filter((n) => n.mobile).map(({ to, key, short, icon: Icon, end }) => (
