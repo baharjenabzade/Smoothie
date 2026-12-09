@@ -7,6 +7,10 @@ export interface User {
   target_band: number;
   exam_date: string | null;
   created_at: string;
+  exam_type?: "academic" | "general" | null;
+  weak_skill?: string | null;
+  level_cefr?: CefrLevel | null;
+  onboarded_at?: string | null;
   plan: string;
   bio: string;
   discoverable: boolean;
@@ -330,7 +334,11 @@ export interface ClubDetail extends Club { members: PublicUser[]; rooms: RoomSum
 export interface ClubPost {
   id: number; body: string; author: PublicUser | null; mine: boolean; created_at: string;
   shared: { question: string; part: Part; band: number; text: string; input_mode: string } | null;
+  parent_id: number | null; likes: number; dislikes: number; my_reaction: -1 | 0 | 1;
+  /** top-level posts only: replies, oldest first */
+  replies?: ClubPost[];
 }
+export type Reactions = Pick<ClubPost, "likes" | "dislikes" | "my_reaction">;
 export interface RoomDetail extends RoomSummary { members: PublicUser[]; question: QuestionOut | null; online_ids: number[] }
 export interface RoomMessage {
   id: number; room_id: number; kind: "text" | "voice" | "system"; body: string; author: PublicUser | null; mine: boolean;
@@ -405,7 +413,7 @@ export interface MemorableResult {
 }
 
 export type NotificationKind =
-  | "partner_request" | "partner_accepted" | "room_invite" | "room_message"
+  | "partner_request" | "partner_accepted" | "room_invite" | "room_message" | "club_reply"
   | "discount" | "premium" | "referral_joined" | "news";
 
 export interface AppNotification {
@@ -463,3 +471,28 @@ export interface SimTest {
 }
 export interface SimMark { n: number; given: string; correct: boolean; answer: string; explain: string }
 export interface SimResult { id: number; score: number; total: number; band: number; items: SimMark[] }
+
+export type QuizKind = "synonym" | "antonym" | "meaning";
+export interface QuizQuestion { index: number; word: string; level: string; kind: QuizKind; options: string[] }
+export interface QuizBoardRow { rank: number; name: string; score: number; correct: number; me: boolean }
+export interface VocabQuizOverview {
+  week: string; ends_at: string; total: number; players: number;
+  attempt: { answered: number; score: number; correct: number; finished: boolean; rank: number | null } | null;
+  leaderboard: QuizBoardRow[]; last_week: QuizBoardRow[];
+}
+export interface QuizStart { total: number; answered: number; score: number; question: QuizQuestion }
+export interface QuizAnswerResult {
+  correct: boolean; answer: string; meaning: string; points: number; score: number; correct_total: number;
+  finished: boolean; next: QuizQuestion | null; rank: number | null; smoothie_points: number;
+}
+
+export type LevelSkill = "grammar" | "vocab" | "reading";
+export interface LevelQuestion { id: string; level: CefrLevel; skill: LevelSkill; prompt: string; passage?: string; options: string[] }
+export interface LevelResult {
+  correct: number; total: number; level: CefrLevel; band_low: number; band_high: number; saved: boolean;
+  skills: Record<LevelSkill, { correct: number; total: number }>;
+}
+export interface OnboardingIn {
+  skip?: boolean; target_band?: number; exam_date?: string; exam_type?: "academic" | "general";
+  weak_skill?: string; heard_from?: string; heard_other?: string;
+}

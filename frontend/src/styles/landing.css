@@ -1179,3 +1179,52 @@ mark.hw-link { background: linear-gradient(var(--mk-link), var(--mk-link)) no-re
   .sample:not(.in-view) .sample-qs li { opacity: 0; transform: translateY(8px) scale(0.97); }
 }
 @media (prefers-reduced-motion: reduce) { .fbx-page { transition: none; } }
+
+/* ---------- Find your level ---------- */
+.level-sec { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: var(--s-8); align-items: center; }
+@media (max-width: 860px) { .level-sec { grid-template-columns: 1fr; } }
+.level-copy { display: grid; gap: var(--s-4); justify-items: start; }
+.level-copy .muted { max-width: 52ch; margin: 0; }
+.level-facts { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--s-2); }
+.level-facts li { display: flex; align-items: center; gap: var(--s-2); font-weight: 560; }
+.level-facts li::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--blend); flex: none; }
+
+/* WebGL colour field behind the closing CTA; the CSS aurora above stays as the fallback when WebGL2 is missing */
+.fc-gradient { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; opacity: 0; transition: opacity 600ms ease-out; }
+.final.has-gl .fc-gradient { opacity: 1; }
+.final.has-gl::before { display: none; }
+@media (prefers-reduced-motion: reduce) { .fc-gradient { transition: none; } }
+/* level teaser: one sample question over a staircase A1-C1 with a hopping "?" marker */
+.lv-stage { --dir: 1; position: relative; display: grid; gap: var(--s-6); padding: var(--s-6); border-radius: var(--r-lg); border: 1px solid var(--line); background: var(--surface); overflow: hidden; }
+[dir="rtl"] .lv-stage { --dir: -1; }
+.lv-try { display: grid; gap: var(--s-3); }
+.lv-try-k { font-size: 12px; font-weight: 700; letter-spacing: .02em; color: var(--coral-ink); }
+[data-theme="dark"] .lv-try-k { color: var(--peach); }
+.lv-try-q { margin: 0; font-size: var(--fs-md); font-weight: 600; line-height: 1.45; }
+.lv-try-opts { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.lv-opt { min-height: 44px; display: inline-flex; align-items: center; gap: 6px; padding: 0 var(--s-5); border-radius: 99px; border: 1.5px solid var(--line-strong); background: var(--surface); color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; transition: border-color .15s, background-color .15s, transform .1s; touch-action: manipulation; }
+.lv-opt:hover:not(:disabled) { border-color: var(--violet); background: var(--surface-2); }
+.lv-opt:active:not(:disabled) { transform: scale(.97); }
+.lv-opt:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.lv-opt:disabled { cursor: default; }
+.lv-opt.is-right { border-color: var(--success); background: var(--success-soft); }
+.lv-opt.is-wrong { border-color: var(--danger); background: var(--danger-soft); }
+.lv-opt svg { width: 16px; height: 16px; }
+.lv-try-out { margin: 0; min-height: 1.5em; color: var(--ink-2); font-size: var(--fs-sm); }
+
+.lv-stairs { position: relative; height: 290px; display: grid; grid-template-columns: repeat(5, 1fr); align-items: end; }
+.lv-step { --h: calc(56px + var(--i) * 46px); height: var(--h); margin-inline: 3px; display: grid; align-content: start; gap: 2px; padding: 10px 8px; border-radius: var(--r-md) var(--r-md) 4px 4px;
+  background: color-mix(in oklab, var(--violet) calc(10% + var(--i) * 11%), var(--surface-2)); transform-origin: bottom; transform: scaleY(0.04);
+  transition: transform 700ms cubic-bezier(.2, .9, .25, 1) calc(var(--i) * 80ms), box-shadow .3s; }
+.lv-stage.is-in .lv-step { transform: none; }
+.lv-step b { font-size: 18px; font-weight: 800; line-height: 1; }
+.lv-step span { font-size: 11px; color: var(--ink-2); }
+.lv-step.is-at { box-shadow: inset 0 0 0 2px var(--coral); }
+.lv-hop { position: absolute; bottom: 0; inset-inline-start: 0; width: 20%; display: grid; place-items: center; pointer-events: none;
+  transform: translate(calc(var(--at) * 100% * var(--dir)), calc(-66px - var(--at) * 46px)); transition: transform 520ms cubic-bezier(.34, 1.5, .64, 1); }
+.lv-you { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; background: var(--coral); color: #fff; font-weight: 800; font-size: 15px; box-shadow: 0 6px 16px -6px var(--coral); opacity: 0; transition: opacity .4s .5s, background-color .3s; }
+.lv-stage.is-in .lv-you { opacity: 1; }
+.lv-you.is-right { background: var(--success); box-shadow: 0 6px 16px -6px var(--success); }
+.lv-you.is-wrong { background: var(--violet-deep); box-shadow: 0 6px 16px -6px var(--violet); }
+@media (max-width: 520px) { .lv-stairs { height: 250px; } .lv-step { --h: calc(48px + var(--i) * 40px); padding: 8px 4px; } .lv-step span { display: none; } .lv-hop { transform: translate(calc(var(--at) * 100% * var(--dir)), calc(-58px - var(--at) * 40px)); } }
+@media (prefers-reduced-motion: reduce) { .lv-step, .lv-hop, .lv-you, .lv-opt { transition: none; } .lv-step { transform: none; } .lv-you { opacity: 1; } }

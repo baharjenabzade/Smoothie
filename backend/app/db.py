@@ -11,13 +11,26 @@ class Base(DeclarativeBase):
 
 
 def make_engine(url: str):
-    connect_args = {"check_same_thread": False} if url.startswith("sqlite") else {}
-    engine = create_engine(url, connect_args=connect_args, pool_pre_ping=True)
-    if url.startswith("sqlite"):
+    sqlite = url.startswith("sqlite")
+    connect_args = {"check_same_thread": False} if sqlite else {}
+    # Default pool (5+10, 30 s wait) ran dry at ~100 concurrent users and async
+    # routes then blocked the event loop while waiting. Size it past FastAPI's
+    # 40-thread pool and fail fast instead of freezing the server.
+    if url in ("sqlite://", "sqlite:///:memory:"):
+        pool = {}
+    elif sqlite:
+        pool = {"pool_size": 20, "max_overflow": 60, "pool_timeout": 10}
+    else:  # 50 max stays under small hosted plans' connection limits
+        pool = {"pool_size": 40, "max_overflow": 10, "pool_timeout": 10}  # >= FastAPI's 40 worker threads
+    engine = create_engine(url, connect_args=connect_args, pool_pre_ping=True, **pool)
+    if sqlite:
         @event.listens_for(engine, "connect")
-        def _fk_on(dbapi_conn, _):  # enforce ON DELETE CASCADE in SQLite
+        def _sqlite_pragmas(dbapi_conn, _):
             cur = dbapi_conn.cursor()
-            cur.execute("PRAGMA foreign_keys=ON")
+            cur.execute("PRAGMA foreign_keys=ON")  # enforce ON DELETE CASCADE in SQLite
+            cur.execute("PRAGMA journal_mode=WAL")  # readers don't wait for the writer
+            cur.execute("PRAGMA synchronous=NORMAL")  # safe with WAL, far fewer fsyncs
+            cur.execute("PRAGMA busy_timeout=5000")  # queue writers instead of "database is locked"
             cur.close()
     return engine
 

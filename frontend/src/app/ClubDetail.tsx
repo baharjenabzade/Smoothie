@@ -1,4 +1,4 @@
-import { ArrowLeft, Plus, ShieldCheck, Trash2, Users } from "lucide-react";
+import { ArrowLeft, MessageCircle, Plus, ShieldCheck, ThumbsDown, ThumbsUp, Trash2, Users } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { Avatar, NewSessionForm, ReportButton } from "../components/Community";
@@ -6,7 +6,7 @@ import { ConfirmDialog, ErrorState, Modal, PageSkeleton, PartTag, useToast } fro
 import { api } from "../lib/api";
 import { useDocumentTitle, useQuery } from "../lib/hooks";
 import { useI18n } from "../lib/i18n";
-import type { ClubPost } from "../lib/types";
+import type { ClubPost, Reactions } from "../lib/types";
 import { RoomList } from "./Clubs";
 
 export default function ClubDetail() {
@@ -101,24 +101,8 @@ export default function ClubDetail() {
               {posts.length === 0 ? <p className="muted" style={{ marginTop: 16 }}>{t("clubs.feedEmpty")}</p> : (
                 <ul className="posts">
                   {posts.map((p) => (
-                    <li key={p.id} className="post">
-                      <div className="post-head">
-                        {p.author && <Avatar name={p.author.name} size={32} />}
-                        <b>{p.author?.name}</b>
-                        <span className="subtle">{fmt.relative(p.created_at)}</span>
-                        <span className="grow" />
-                        {p.mine ? <button type="button" className="btn btn-quiet btn-icon btn-sm" onClick={() => setDelPost(p)} aria-label={t("clubs.deletePost")}><Trash2 /></button>
-                          : <ReportButton type="post" id={p.id} className="btn btn-quiet btn-sm" />}
-                      </div>
-                      <p className="post-body" dir="auto">{p.body}</p>
-                      {p.shared && (
-                        <div className="post-shared">
-                          <span className="subtle"><PartTag part={p.shared.part} /> {t("clubs.shared", { part: p.shared.part, band: fmt.band(p.shared.band) })}</span>
-                          <p className="en" style={{ fontFamily: "Young Serif, Georgia, serif" }}>{p.shared.question}</p>
-                          <p className="en subtle">{p.shared.text}</p>
-                        </div>
-                      )}
-                    </li>
+                    <PostItem key={p.id} p={p} clubId={c.id} onDelete={setDelPost}
+                      onChange={(np) => setPosts((xs) => xs.map((x) => (x.id === np.id ? np : x)))} />
                   ))}
                 </ul>
               )}
@@ -150,7 +134,118 @@ export default function ClubDetail() {
       <ConfirmDialog open={deleting} title={t("clubs.deleteTitle", { name: c.name })} body={t("clubs.deleteBody")} confirmLabel={t("action.delete")}
         onCancel={() => setDeleting(false)} onConfirm={async () => { await api.deleteClub(c.id); toast(t("clubs.deleted")); nav("/app/clubs", { replace: true }); }} />
       <ConfirmDialog open={!!delPost} title={t("clubs.deletePost")} body={delPost?.body.slice(0, 120) ?? ""} confirmLabel={t("action.delete")}
-        onCancel={() => setDelPost(null)} onConfirm={async () => { const p = delPost!; setDelPost(null); await api.deletePost(p.id); setPosts((xs) => xs.filter((x) => x.id !== p.id)); }} />
+        onCancel={() => setDelPost(null)} onConfirm={async () => { const p = delPost!; setDelPost(null); await api.deletePost(p.id);
+          setPosts((xs) => xs.filter((x) => x.id !== p.id).map((x) => (x.id === p.parent_id ? { ...x, replies: (x.replies ?? []).filter((r) => r.id !== p.id) } : x))); }} />
     </>
+  );
+}
+
+/** One post with its like/dislike buttons, replies and a reply box. Replies use the same row, one level deep. */
+function PostItem({ p, clubId, onChange, onDelete }: {
+  p: ClubPost; clubId: number; onChange: (p: ClubPost) => void; onDelete: (p: ClubPost) => void;
+}) {
+  const { t, fmt, errorText } = useI18n();
+  const toast = useToast();
+  const [replying, setReplying] = useState(false);
+  const [text, setText] = useState("");
+  const [sending, setSending] = useState(false);
+  const replies = p.replies ?? [];
+
+  async function react(target: ClubPost, value: 1 | -1) {
+    const next = target.my_reaction === value ? 0 : value;
+    const apply = (r: Reactions) => {
+      const upd = { ...target, ...r };
+      onChange(target.id === p.id ? { ...p, ...r } : { ...p, replies: replies.map((x) => (x.id === target.id ? upd : x)) });
+    };
+    // optimistic: move the counts now, settle with the server's numbers
+    apply({
+      likes: target.likes + (next === 1 ? 1 : 0) - (target.my_reaction === 1 ? 1 : 0),
+      dislikes: target.dislikes + (next === -1 ? 1 : 0) - (target.my_reaction === -1 ? 1 : 0),
+      my_reaction: next,
+    });
+    try { apply(await api.reactToPost(target.id, next)); }
+    catch (e) { apply(target); toast(errorText(e)); }
+  }
+
+  async function send(e: FormEvent) {
+    e.preventDefault();
+    if (!text.trim() || sending) return;
+    setSending(true);
+    try {
+      const r = await api.createPost(clubId, text.trim(), null, p.id);
+      onChange({ ...p, replies: [...replies, r] });
+      setText(""); setReplying(false);
+    } catch (x) { toast(errorText(x)); } finally { setSending(false); }
+  }
+
+  const actions = (x: ClubPost, isReply: boolean) => (
+    <div className="post-actions">
+      <button type="button" className="react-btn" aria-pressed={x.my_reaction === 1} disabled={x.mine}
+        aria-label={`${t("clubs.like")} (${t("clubs.likes", { n: x.likes })})`} onClick={() => react(x, 1)}>
+        <ThumbsUp aria-hidden="true" /><span>{fmt.num(x.likes)}</span>
+      </button>
+      <button type="button" className="react-btn is-down" aria-pressed={x.my_reaction === -1} disabled={x.mine}
+        aria-label={`${t("clubs.dislike")} (${t("clubs.dislikes", { n: x.dislikes })})`} onClick={() => react(x, -1)}>
+        <ThumbsDown aria-hidden="true" /><span>{fmt.num(x.dislikes)}</span>
+      </button>
+      {!isReply && (
+        <button type="button" className="react-btn" aria-expanded={replying} onClick={() => setReplying((v) => !v)}>
+          <MessageCircle aria-hidden="true" />
+          <span>{replies.length === 0 ? t("clubs.reply") : replies.length === 1 ? t("clubs.oneReply") : t("clubs.replies", { n: fmt.num(replies.length) })}</span>
+        </button>
+      )}
+    </div>
+  );
+
+  const head = (x: ClubPost, size: number) => (
+    <div className="post-head">
+      {x.author && <Avatar name={x.author.name} size={size} />}
+      <b>{x.author?.name}</b>
+      <span className="subtle">{fmt.relative(x.created_at)}</span>
+      <span className="grow" />
+      {x.mine ? <button type="button" className="btn btn-quiet btn-icon btn-sm" onClick={() => onDelete(x)} aria-label={t("clubs.deletePost")}><Trash2 /></button>
+        : <ReportButton type="post" id={x.id} className="btn btn-quiet btn-sm" />}
+    </div>
+  );
+
+  return (
+    <li className="post">
+      {head(p, 32)}
+      <p className="post-body" dir="auto">{p.body}</p>
+      {p.shared && (
+        <div className="post-shared">
+          <span className="subtle"><PartTag part={p.shared.part} /> {t("clubs.shared", { part: p.shared.part, band: fmt.band(p.shared.band) })}</span>
+          <p className="en" style={{ fontFamily: "Young Serif, Georgia, serif" }}>{p.shared.question}</p>
+          <p className="en subtle">{p.shared.text}</p>
+        </div>
+      )}
+      {actions(p, false)}
+      {(replies.length > 0 || replying) && (
+        <div className="post-thread">
+          {replies.length > 0 && (
+            <ul className="replies">
+              {replies.map((r) => (
+                <li key={r.id} className="reply">
+                  {head(r, 26)}
+                  <p className="post-body" dir="auto">{r.body}</p>
+                  {actions(r, true)}
+                </li>
+              ))}
+            </ul>
+          )}
+          {replying && (
+            <form className="reply-form" onSubmit={send}>
+              <textarea className="textarea" rows={2} maxLength={2000} value={text} autoFocus dir="auto"
+                onChange={(e) => setText(e.target.value)} placeholder={t("clubs.replyPlaceholder")} aria-label={t("clubs.replyPlaceholder")}
+                onKeyDown={(e) => { if (e.key === "Escape") setReplying(false); }} />
+              <div className="row" style={{ gap: 8, justifyContent: "flex-end" }}>
+                <button type="button" className="btn btn-quiet btn-sm" onClick={() => setReplying(false)}>{t("clubs.cancel")}</button>
+                <button type="submit" className="btn btn-primary btn-sm" disabled={!text.trim() || sending}>{t("clubs.send")}</button>
+              </div>
+            </form>
+          )}
+        </div>
+      )}
+    </li>
   );
 }

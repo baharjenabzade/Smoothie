@@ -2,7 +2,8 @@
 
 The Space runs `python app.py`. This updates the database, loads the seed data and starts Smoothie's
 FastAPI server on the Space's port. The React app is prebuilt in frontend/dist and served by FastAPI.
-Data lives in a SQLite file inside the Space, so it is reset whenever the Space restarts.
+Data lives in the Postgres database named by the DATABASE_URL secret (Neon). Without that secret it falls back
+to a SQLite file inside the Space, which is reset whenever the Space restarts.
 """
 try:  # ZeroGPU hardware (the only free option) refuses to start without one @spaces.GPU function. It never runs.
     import spaces
@@ -31,6 +32,7 @@ os.chdir(BACKEND)
 sys.path.insert(0, str(BACKEND))
 
 subprocess.run([sys.executable, "-m", "alembic", "upgrade", "head"], check=True)
+subprocess.run([sys.executable, "-m", "app.seed.copy_from_sqlite"], check=True)  # no-op unless MIGRATE_FROM is set
 subprocess.run([sys.executable, "-m", "app.seed.seed"], check=True)
 
 import uvicorn  # noqa: E402

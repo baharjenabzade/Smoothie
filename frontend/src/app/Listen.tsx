@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, BookOpen, Bookmark, BookmarkCheck, CheckCircle2, Clock, ExternalLink, GraduationCap, Headphones, Mic, Pause, Play, Podcast, Square } from "lucide-react";
+import { ArrowLeft, ArrowRight, BookOpen, Bookmark, BookmarkCheck, CheckCircle2, Clock, ExternalLink, Headphones, Mic, Pause, Play, Podcast, Square } from "lucide-react";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { Cover } from "../components/Illustrations";
@@ -68,44 +68,42 @@ export function ListenLibrary() {
   );
 }
 
-// Front: cover, title, topics. On hover (fine pointers only) it turns over in 3D to the summary and a start button;
-// keyboard, touch and reduced-motion users get a flat card with the summary on the front.
+// Two faces in one card. At rest the scene fills the card, with the title and facts over a soft scrim.
+// On hover or keyboard focus the scene draws back into a rounded frame and the title, summary and start button
+// settle in below it. Touch screens show the open face; reduced motion switches faces without movement.
 function ListenCard({ c }: { c: ContentSummary; fmtNum: (n: number) => string }) {
   const { t, topicName } = useI18n();
   const Icon = KIND_ICON[c.kind];
   const to = `/app/listen/${c.slug}`;
   const kindName = t(`listen.kind1.${c.kind}` as Key);
+  const facts = (
+    <>
+      <span><Clock aria-hidden="true" />{t("listen.minutes", { n: c.minutes })}</span>
+      {c.source === "external" ? <span className="lcard-ext"><ExternalLink aria-hidden="true" />{c.attribution}</span>
+        : c.topics.slice(0, 2).map((tp) => <span key={tp.id}>{topicName(tp)}</span>)}
+      {c.completed && <span className="badge-done"><CheckCircle2 aria-hidden="true" />{t("listen.done")}</span>}
+    </>
+  );
   return (
-    <article className={`lcard lcard-3d lcard-${c.kind}`}>
-      <div className="lcard-inner">
-        <div className="lcard-face lcard-front">
-          <Cover seed={c.slug} story={c.title} height={132} className="lcard-cover lz-cover">
-            <span className="lcard-pill"><Icon aria-hidden="true" />{kindName}</span>
-            <LevelTag level={c.level} />
-          </Cover>
-          <div className="lcard-body lz-body">
-            <h3><Link to={to}>{c.title}</Link></h3>
-            <p className="lcard-sum lcard-sum-flat">{c.summary}</p>
-            <div className="lcard-foot">
-              <span>{t("listen.minutes", { n: c.minutes })}</span>
-              {c.source === "external" ? <span className="lcard-ext"><ExternalLink aria-hidden="true" />{c.attribution}</span>
-                : c.topics.slice(0, 2).map((tp) => <span key={tp.id}>{topicName(tp)}</span>)}
-              {c.completed && <span className="badge-done"><CheckCircle2 aria-hidden="true" />{t("listen.done")}</span>}
-            </div>
-          </div>
-          <span className="lcard-hint lz-hint" aria-hidden="true">{t("listen.flipHint")}<ArrowRight className="flip" /></span>
+    <article className={`lcard lcard-${c.kind}`}>
+      <div className="lcard-art">
+        <Cover seed={c.slug} story={c.title} height={380} className="lcard-cover" />
+        <span className="lcard-scrim" aria-hidden="true" />
+        <div className="lcard-tags">
+          <span className="lcard-pill"><Icon aria-hidden="true" />{kindName}</span>
+          <LevelTag level={c.level} />
         </div>
-        <div className="lcard-face lcard-back">
-          <div className="lcard-tiles" aria-hidden="true">
-            <span className="lcard-tile lz-t1"><i><Clock /></i>{t("listen.minutes", { n: c.minutes })}</span>
-            <span className="lcard-tile lz-t2"><i><GraduationCap /></i>{c.level}</span>
-            <span className="lcard-tile lz-t1"><i><Icon /></i>{kindName}</span>
-          </div>
-          <p className="lcard-back-title lz-title" aria-hidden="true">{c.title}</p>
-          <p className="lcard-sum lz-sum">{c.summary}</p>
-          <Link to={to} className="btn btn-primary lcard-cta lz-cta" tabIndex={-1} aria-hidden="true">
-            {t("listen.start")}<ArrowRight className="flip" />
-          </Link>
+      </div>
+      <div className="lcard-rest" aria-hidden="true">
+        <p className="lcard-rest-title">{c.title}</p>
+        <div className="lcard-facts">{facts}</div>
+      </div>
+      <div className="lcard-open">
+        <h3><Link to={to}>{c.title}</Link></h3>
+        <p className="lcard-sum">{c.summary}</p>
+        <div className="lcard-foot">
+          <div className="lcard-facts">{facts}</div>
+          <span className="btn btn-primary btn-sm lcard-cta" aria-hidden="true">{t("listen.start")}<ArrowRight className="flip" /></span>
         </div>
       </div>
     </article>

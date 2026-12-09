@@ -207,6 +207,8 @@ def test_clubs_posts_rooms_partners_and_blocking(client):
     assert len(client.get(f"/api/rooms/{room['id']}/messages").json()) >= 3
     with client.websocket_connect(f"/api/ws/rooms/{room['id']}") as ws:
         assert ws.receive_json()["type"] == "presence"
+        client.post(f"/api/rooms/{room['id']}/messages", json={"body": "Live now"})  # sync route still reaches the socket
+        assert ws.receive_json()["message"]["body"] == "Live now"
 
     # block hides messages and ends partnership
     client.post("/api/blocks", json={"user_id": sug[0]["id"]})
@@ -252,3 +254,29 @@ def test_dictionary_falls_back_to_datamuse(monkeypatch):
     assert dmod._primary_down_until > 0  # primary marked down, skipped next time
     dmod._primary_down_until = 0.0
     dmod._client = None
+
+
+def test_club_replies_and_reactions(client):
+    register(client, email="a@example.com", name="Ana Alpha")
+    club = client.get("/api/clubs").json()[0]
+    client.post(f"/api/clubs/{club['id']}/join")
+    post = client.post(f"/api/clubs/{club['id']}/posts", json={"body": "How do you practise Part 2?"}).json()
+    assert client.put(f"/api/posts/{post['id']}/reaction", json={"value": 1}).status_code == 403  # own post
+    client.post("/api/auth/logout")
+    register(client, email="b@example.com", name="Ben Beta")
+    assert client.put(f"/api/posts/{post['id']}/reaction", json={"value": 1}).status_code == 404  # not a member
+    client.post(f"/api/clubs/{club['id']}/join")
+    assert client.put(f"/api/posts/{post['id']}/reaction", json={"value": 1}).json() == {"likes": 1, "dislikes": 0, "my_reaction": 1}
+    assert client.put(f"/api/posts/{post['id']}/reaction", json={"value": -1}).json() == {"likes": 0, "dislikes": 1, "my_reaction": -1}
+    assert client.put(f"/api/posts/{post['id']}/reaction", json={"value": 2}).status_code == 422
+    reply = client.post(f"/api/clubs/{club['id']}/posts", json={"body": "Timed one-minute notes.", "parent_id": post["id"]})
+    assert reply.status_code == 201 and reply.json()["parent_id"] == post["id"]
+    # no replies to replies
+    assert client.post(f"/api/clubs/{club['id']}/posts", json={"body": "x", "parent_id": reply.json()["id"]}).status_code == 404
+    items = client.get(f"/api/clubs/{club['id']}/posts").json()["items"]
+    assert len(items) == 1 and items[0]["dislikes"] == 1 and items[0]["replies"][0]["body"] == "Timed one-minute notes."
+    _login(client, "a@example.com")
+    notes = client.get("/api/notifications").json()
+    assert any(n["kind"] == "club_reply" for n in notes["items"])
+    assert client.delete(f"/api/posts/{post['id']}").status_code == 204
+    assert client.get(f"/api/clubs/{club['id']}/posts").json()["items"] == []

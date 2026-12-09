@@ -7,6 +7,8 @@ __pycache__/
 *.pyc
 .pytest_cache/
 backend/*.db
+backend/*.db-shm
+backend/*.db-wal
 # node
 frontend/node_modules/
 frontend/dist/
@@ -26,3 +28,6 @@ ielts_preparation_experience_survey_fillable.pdf
 frontend/.impeccable/
 # licensed Cambridge IELTS content: never in git
 backend/content/
+
+# load-test throwaway database
+loadtest/*.db*

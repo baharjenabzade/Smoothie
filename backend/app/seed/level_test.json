@@ -1,0 +1,25 @@
+[
+ {"id": "a2-g1", "level": "A2", "skill": "grammar", "prompt": "My brother ___ in a bank in the city centre.", "options": ["work", "works", "working", "is work"], "answer": "works"},
+ {"id": "a2-g2", "level": "A2", "skill": "grammar", "prompt": "We ___ to the beach last weekend.", "options": ["go", "goes", "went", "have go"], "answer": "went"},
+ {"id": "a2-v1", "level": "A2", "skill": "vocab", "prompt": "You use this to cut bread.", "options": ["a spoon", "a knife", "a cup", "a plate"], "answer": "a knife"},
+ {"id": "a2-v2", "level": "A2", "skill": "vocab", "prompt": "The shop is closed, so we can't go in. It is not ___.", "options": ["open", "empty", "busy", "cheap"], "answer": "open"},
+ {"id": "a2-r1", "level": "A2", "skill": "reading", "passage": "Sara gets up at seven. She has tea and toast, then takes the bus to school. Her lessons finish at three.", "prompt": "How does Sara go to school?", "options": ["She walks.", "By bus.", "By car.", "By train."], "answer": "By bus."},
+
+ {"id": "b1-g1", "level": "B1", "skill": "grammar", "prompt": "I ___ this film three times already.", "options": ["saw", "have seen", "am seeing", "see"], "answer": "have seen"},
+ {"id": "b1-g2", "level": "B1", "skill": "grammar", "prompt": "If it rains tomorrow, we ___ the picnic.", "options": ["cancel", "would cancel", "will cancel", "cancelled"], "answer": "will cancel"},
+ {"id": "b1-v1", "level": "B1", "skill": "vocab", "prompt": "She was ___ when she heard she had passed the exam.", "options": ["relieved", "bored", "ashamed", "jealous"], "answer": "relieved"},
+ {"id": "b1-v2", "level": "B1", "skill": "vocab", "prompt": "Can you ___ my plants while I'm on holiday?", "options": ["look for", "look after", "look up", "look into"], "answer": "look after"},
+ {"id": "b1-r1", "level": "B1", "skill": "reading", "passage": "The library will close early on Friday for repairs to the heating. All books due that day can be returned on Monday without a fine.", "prompt": "What happens if you return a book due on Friday on Monday?", "options": ["You pay a small fine.", "You pay nothing extra.", "You must renew it first.", "The library keeps your card."], "answer": "You pay nothing extra."},
+
+ {"id": "b2-g1", "level": "B2", "skill": "grammar", "prompt": "By the time we arrived, the concert ___.", "options": ["already started", "has already started", "had already started", "was already start"], "answer": "had already started"},
+ {"id": "b2-g2", "level": "B2", "skill": "grammar", "prompt": "The report, ___ was published last month, caused a lot of debate.", "options": ["that", "which", "what", "who"], "answer": "which"},
+ {"id": "b2-v1", "level": "B2", "skill": "vocab", "prompt": "The new law had a significant ___ on small businesses.", "options": ["affect", "impact", "result", "cause"], "answer": "impact"},
+ {"id": "b2-v2", "level": "B2", "skill": "vocab", "prompt": "Despite the bad weather, the event went ___ as planned.", "options": ["ahead", "over", "through", "off"], "answer": "ahead"},
+ {"id": "b2-r1", "level": "B2", "skill": "reading", "passage": "Many cities have introduced bike-sharing schemes, hoping to cut traffic. Early studies, however, suggest most users would otherwise have walked or taken the bus rather than driven.", "prompt": "What do the early studies suggest?", "options": ["The schemes greatly reduced car traffic.", "Most riders were former drivers.", "The schemes mainly replaced walking and bus trips.", "Bus use increased because of the schemes."], "answer": "The schemes mainly replaced walking and bus trips."},
+
+ {"id": "c1-g1", "level": "C1", "skill": "grammar", "prompt": "Not only ___ late, but he also forgot the documents.", "options": ["he arrived", "did he arrive", "he did arrive", "arrived he"], "answer": "did he arrive"},
+ {"id": "c1-g2", "level": "C1", "skill": "grammar", "prompt": "Had I known about the delay, I ___ a later train.", "options": ["would take", "would have taken", "will have taken", "had taken"], "answer": "would have taken"},
+ {"id": "c1-v1", "level": "C1", "skill": "vocab", "prompt": "The evidence was ___: it could be read in two quite different ways.", "options": ["conclusive", "ambiguous", "redundant", "meticulous"], "answer": "ambiguous"},
+ {"id": "c1-v2", "level": "C1", "skill": "vocab", "prompt": "The minister tried to ___ concerns about rising prices, saying they were temporary.", "options": ["allay", "provoke", "endorse", "enforce"], "answer": "allay"},
+ {"id": "c1-r1", "level": "C1", "skill": "reading", "passage": "While the author concedes that remote work can boost productivity, she argues that its benefits are unevenly shared, favouring senior staff who already have strong networks over newcomers who learn by observing colleagues.", "prompt": "What is the author's main point?", "options": ["Remote work lowers productivity for everyone.", "Remote work helps all employees equally.", "Remote work's advantages go mostly to experienced staff.", "Newcomers prefer remote work to office work."], "answer": "Remote work's advantages go mostly to experienced staff."}
+]

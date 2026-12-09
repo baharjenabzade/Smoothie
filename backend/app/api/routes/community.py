@@ -1,10 +1,13 @@
 """Clubs, club posts, speaking sessions (rooms), partners, blocks and reports."""
 import re
 import uuid
+from functools import partial
 from datetime import datetime, timezone
 from typing import Literal
 
+from anyio import from_thread
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, WebSocket, WebSocketDisconnect
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import func, or_, select
@@ -16,7 +19,7 @@ from app.core.deps import get_current_user, session_user
 from app.core.ratelimit import limiter
 from app.db import get_db
 from app.models import (
-    Answer, Block, Club, ClubMember, ClubPost, PartnerRequest, PracticeSession, Question, Report, RoomMember,
+    Answer, Block, Club, ClubMember, ClubPost, PostReaction, PartnerRequest, PracticeSession, Question, Report, RoomMember,
     RoomMessage, SpeakingRoom, User,
 )
 from app.schemas import QuestionOut
@@ -131,9 +134,29 @@ def delete_club(club_id: int, user: User = Depends(get_current_user), db: Sessio
 class PostIn(BaseModel):
     body: str = Field(min_length=1, max_length=2000)
     shared_answer_id: int | None = None
+    parent_id: int | None = None  # set to reply to a top-level post
 
 
-def post_out(db: Session, p: ClubPost, viewer: User) -> dict:
+class ReactionIn(BaseModel):
+    value: Literal[1, 0, -1]  # like, clear, dislike
+
+
+def _reactions(db: Session, post_ids: list[int], viewer_id: int) -> dict[int, dict]:
+    """Likes, dislikes and the viewer's own reaction for each post."""
+    out = {i: {"likes": 0, "dislikes": 0, "my_reaction": 0} for i in post_ids}
+    if not post_ids:
+        return out
+    for pid, value, n in db.execute(select(PostReaction.post_id, PostReaction.value, func.count())
+                                    .where(PostReaction.post_id.in_(post_ids)).group_by(PostReaction.post_id, PostReaction.value)):
+        out[pid]["likes" if value > 0 else "dislikes"] = n
+    for pid, value in db.execute(select(PostReaction.post_id, PostReaction.value)
+                                 .where(PostReaction.post_id.in_(post_ids), PostReaction.user_id == viewer_id)):
+        out[pid]["my_reaction"] = value
+    return out
+
+
+def post_out(db: Session, p: ClubPost, viewer: User, reactions: dict[int, dict] | None = None,
+             replies: list[dict] | None = None) -> dict:
     author = db.get(User, p.user_id)
     shared = None
     if p.shared_answer_id:
@@ -141,8 +164,12 @@ def post_out(db: Session, p: ClubPost, viewer: User) -> dict:
         if a:
             shared = {"question": a.question.text, "part": a.question.part, "band": a.overall_band,
                       "text": a.text, "input_mode": a.input_mode}
-    return {"id": p.id, "body": p.body, "author": public_user(db, author, with_band=False) if author else None,
-            "mine": p.user_id == viewer.id, "shared": shared, "created_at": p.created_at}
+    r = (reactions or {}).get(p.id) or {"likes": 0, "dislikes": 0, "my_reaction": 0}
+    out = {"id": p.id, "body": p.body, "author": public_user(db, author, with_band=False) if author else None,
+           "mine": p.user_id == viewer.id, "shared": shared, "created_at": p.created_at, "parent_id": p.parent_id, **r}
+    if p.parent_id is None:
+        out["replies"] = replies or []
+    return out
 
 
 @router.get("/clubs/{club_id}/posts")
@@ -151,13 +178,22 @@ def list_posts(club_id: int, before: int | None = None, user: User = Depends(get
     if not _member(db, club_id, user.id):
         raise _403("Join the club to read its posts.")
     hidden = blocked_ids(db, user.id)
-    stmt = select(ClubPost).where(ClubPost.club_id == club_id)
+    stmt = select(ClubPost).where(ClubPost.club_id == club_id, ClubPost.parent_id.is_(None))
     if hidden:
         stmt = stmt.where(ClubPost.user_id.not_in(hidden))
     if before:
         stmt = stmt.where(ClubPost.id < before)
     rows = list(db.scalars(stmt.order_by(ClubPost.id.desc()).limit(20)))
-    return {"items": [post_out(db, p, user) for p in rows], "has_more": len(rows) == 20}
+    # replies to this page of posts, oldest first, without blocked people
+    rstmt = select(ClubPost).where(ClubPost.parent_id.in_([p.id for p in rows]))
+    if hidden:
+        rstmt = rstmt.where(ClubPost.user_id.not_in(hidden))
+    reply_rows = list(db.scalars(rstmt.order_by(ClubPost.id))) if rows else []
+    reactions = _reactions(db, [p.id for p in rows] + [r.id for r in reply_rows], user.id)
+    by_parent: dict[int, list[dict]] = {}
+    for r in reply_rows:
+        by_parent.setdefault(r.parent_id, []).append(post_out(db, r, user, reactions))
+    return {"items": [post_out(db, p, user, reactions, by_parent.get(p.id)) for p in rows], "has_more": len(rows) == 20}
 
 
 @router.post("/clubs/{club_id}/posts", status_code=201)
@@ -165,14 +201,49 @@ def create_post(club_id: int, data: PostIn, user: User = Depends(get_current_use
     if not _member(db, club_id, user.id):
         raise _403("Join the club to post.")
     limiter.check(f"post:{user.id}", 10, 600)
+    parent = None
+    if data.parent_id:
+        parent = db.get(ClubPost, data.parent_id)
+        if not parent or parent.club_id != club_id or parent.parent_id is not None or parent.user_id in blocked_ids(db, user.id):
+            raise _404("Post not found.")
     if data.shared_answer_id:
         a = db.get(Answer, data.shared_answer_id)
         if not a or a.session.user_id != user.id:
             raise _404("Answer not found.")
-    p = ClubPost(club_id=club_id, user_id=user.id, body=data.body.strip(), shared_answer_id=data.shared_answer_id)
+    p = ClubPost(club_id=club_id, user_id=user.id, body=data.body.strip(), shared_answer_id=data.shared_answer_id,
+                 parent_id=parent.id if parent else None)
     db.add(p)
+    if parent and parent.user_id != user.id:
+        club = db.get(Club, club_id)
+        notify_once(db, parent.user_id, "club_reply", "post_id", parent.id, actor_id=user.id,
+                    data={"name": display_name(user), "club": club.name if club else "", "post_id": parent.id},
+                    link=f"/app/clubs/{club_id}")
     db.commit()
     return post_out(db, p, user)
+
+
+@router.put("/posts/{post_id}/reaction")
+def react(post_id: int, data: ReactionIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Like, dislike or clear. Members only; you cannot react to your own post."""
+    p = db.get(ClubPost, post_id)
+    if not p or not _member(db, p.club_id, user.id) or p.user_id in blocked_ids(db, user.id):
+        raise _404("Post not found.")
+    if p.user_id == user.id:
+        raise _403("You can't react to your own post.")
+    limiter.check(f"react:{user.id}", 120, 600)
+    r = db.scalar(select(PostReaction).where(PostReaction.post_id == post_id, PostReaction.user_id == user.id))
+    if data.value == 0:
+        if r:
+            db.delete(r)
+    elif r:
+        r.value = data.value
+    else:
+        db.add(PostReaction(post_id=post_id, user_id=user.id, value=data.value))
+    try:
+        db.commit()
+    except IntegrityError:  # a double click raced us; the first one won
+        db.rollback()
+    return _reactions(db, [post_id], user.id)[post_id]
 
 
 @router.delete("/posts/{post_id}", status_code=204)
@@ -180,7 +251,7 @@ def delete_post(post_id: int, user: User = Depends(get_current_user), db: Sessio
     p = db.get(ClubPost, post_id)
     if not p or p.user_id != user.id:
         raise _404()
-    db.delete(p)
+    db.delete(p)  # replies and reactions go with it (ON DELETE CASCADE)
     db.commit()
 
 
@@ -263,8 +334,14 @@ def get_room(room_id: int, user: User = Depends(get_current_user), db: Session =
     return data
 
 
+def _broadcast(room_id: int, payload: dict, **kw) -> None:
+    # Room routes are plain `def` so their DB waits run in the threadpool, not on the event loop;
+    # the socket send hops back onto the loop.
+    from_thread.run(partial(hub.broadcast, room_id, payload, **kw))
+
+
 @router.post("/rooms/{room_id}/join", status_code=204)
-async def join_room(room_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def join_room(room_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     r = db.get(SpeakingRoom, room_id)
     if not r or not _can_view_room(db, r, user):
         raise _404("Session not found.")
@@ -275,7 +352,7 @@ async def join_room(room_id: int, user: User = Depends(get_current_user), db: Se
         msg = RoomMessage(room_id=r.id, user_id=user.id, kind="system", body="joined")
         db.add(msg)
         db.commit()
-        await hub.broadcast(r.id, {"type": "message", "message": message_out(db, msg, user)})
+        _broadcast(r.id, {"type": "message", "message": message_out(db, msg, user)})
 
 
 @router.post("/rooms/{room_id}/leave", status_code=204)
@@ -287,7 +364,7 @@ def leave_room(room_id: int, user: User = Depends(get_current_user), db: Session
 
 
 @router.post("/rooms/{room_id}/close", status_code=204)
-async def close_room(room_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def close_room(room_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     r = db.get(SpeakingRoom, room_id)
     if not r or r.host_id != user.id:
         raise _403()
@@ -295,8 +372,8 @@ async def close_room(room_id: int, user: User = Depends(get_current_user), db: S
     msg = RoomMessage(room_id=r.id, user_id=user.id, kind="system", body="closed")
     db.add(msg)
     db.commit()
-    await hub.broadcast(r.id, {"type": "message", "message": message_out(db, msg, user)})
-    await hub.broadcast(r.id, {"type": "closed"})
+    _broadcast(r.id, {"type": "message", "message": message_out(db, msg, user)})
+    _broadcast(r.id, {"type": "closed"})
 
 
 def message_out(db: Session, m: RoomMessage, viewer: User) -> dict:
@@ -331,7 +408,7 @@ class MessageIn(BaseModel):
     body: str = Field(min_length=1, max_length=2000)
 
 
-async def _publish(db: Session, room: SpeakingRoom, msg: RoomMessage, user: User) -> dict:
+def _publish(db: Session, room: SpeakingRoom, msg: RoomMessage, user: User) -> dict:
     out = message_out(db, msg, user)
     away = set(db.scalars(select(RoomMember.user_id).where(RoomMember.room_id == room.id)))         - set(hub.online(room.id)) - {user.id} - blocked_ids(db, user.id)
     for uid in away:
@@ -341,13 +418,13 @@ async def _publish(db: Session, room: SpeakingRoom, msg: RoomMessage, user: User
     if away:
         db.commit()
     # Recipients compare author.id with their own id; people blocked with the sender don't receive it.
-    await hub.broadcast(room.id, {"type": "message", "message": {**out, "mine": False}},
+    _broadcast(room.id, {"type": "message", "message": {**out, "mine": False}},
                         skip_user_ids=blocked_ids(db, user.id))
     return out
 
 
 @router.post("/rooms/{room_id}/messages", status_code=201)
-async def send_message(room_id: int, data: MessageIn, user: User = Depends(get_current_user),
+def send_message(room_id: int, data: MessageIn, user: User = Depends(get_current_user),
                        db: Session = Depends(get_db)):
     r = _require_room_member(db, room_id, user)
     if r.status != "open":
@@ -356,14 +433,14 @@ async def send_message(room_id: int, data: MessageIn, user: User = Depends(get_c
     msg = RoomMessage(room_id=r.id, user_id=user.id, kind="text", body=data.body.strip())
     db.add(msg)
     db.commit()
-    return await _publish(db, r, msg, user)
+    return _publish(db, r, msg, user)
 
 
 VOICE_TYPES = {"audio/webm": ".webm", "audio/ogg": ".ogg", "audio/mp4": ".m4a", "audio/mpeg": ".mp3", "audio/wav": ".wav"}
 
 
 @router.post("/rooms/{room_id}/voice", status_code=201)
-async def send_voice(room_id: int, duration: float = Form(0), audio: UploadFile = File(...),
+def send_voice(room_id: int, duration: float = Form(0), audio: UploadFile = File(...),
                      user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     r = _require_room_member(db, room_id, user)
     if r.status != "open":
@@ -373,7 +450,7 @@ async def send_voice(room_id: int, duration: float = Form(0), audio: UploadFile 
     mime = (audio.content_type or "").split(";")[0].lower()
     if mime not in VOICE_TYPES:
         raise HTTPException(415, detail={"code": "bad_audio", "message": "Unsupported audio format."})
-    data = await audio.read(s.max_voice_note_bytes + 1)
+    data = audio.file.read(s.max_voice_note_bytes + 1)
     if len(data) > s.max_voice_note_bytes:
         raise HTTPException(413, detail={"code": "audio_too_large", "message": "Voice notes can be up to about 2 minutes."})
     folder = s.upload_dir / "voice"
@@ -384,7 +461,7 @@ async def send_voice(room_id: int, duration: float = Form(0), audio: UploadFile 
                       duration=max(0.0, min(float(duration), 600.0)))
     db.add(msg)
     db.commit()
-    return await _publish(db, r, msg, user)
+    return _publish(db, r, msg, user)
 
 
 @router.get("/media/voice/{message_id}")
@@ -404,10 +481,16 @@ async def room_socket(ws: WebSocket, room_id: int, db: Session = Depends(get_db)
     if origin and origin.split("://", 1)[-1] != ws.headers.get("host") and origin not in get_settings().cors_origins:
         await ws.close(code=4403)  # another site's page can't listen in with the learner's cookie
         return
-    user = session_user(db, ws.cookies.get(get_settings().cookie_name))
-    user_id = user.id if user else None
-    ok = bool(user_id and db.get(SpeakingRoom, room_id) and _room_member(db, room_id, user_id))
-    db.close()  # don't hold a DB connection for the life of the socket
+    def check() -> tuple[int | None, bool]:
+        try:
+            user = session_user(db, ws.cookies.get(get_settings().cookie_name))
+            uid = user.id if user else None
+            return uid, bool(uid and db.get(SpeakingRoom, room_id) and _room_member(db, room_id, uid))
+        finally:
+            db.close()  # don't hold a DB connection for the life of the socket
+
+    # in the threadpool: waiting for a pooled connection on the event loop would stall every request
+    user_id, ok = await run_in_threadpool(check)
     if not ok:
         await ws.close(code=4403)
         return

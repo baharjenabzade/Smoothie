@@ -1,4 +1,4 @@
-import { Ban, Check, MessagesSquare, Plus, ShieldCheck, Users, X } from "lucide-react";
+import { ArrowUpRight, Ban, Check, MessagesSquare, Plus, ShieldCheck, Users, X } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { NewSessionForm, PersonCard } from "../components/Community";
@@ -81,15 +81,19 @@ function ClubsTab() {
       <div className="club-grid">
         {clubs.data.map((c) => (
           <article key={c.id} className="club">
-            <Cover seed={c.slug} story={c.name} height={104} className="club-cover" />
-            <div className="club-top">
-              {c.is_official && <span className="club-official"><ShieldCheck aria-hidden="true" />{t("clubs.official")}</span>}
-              <span className="subtle">{t("clubs.bands", { min: fmt.band(c.band_min), max: fmt.band(c.band_max) })}</span>
+            <div className="club-media">
+              <Cover seed={c.slug} story={c.name} height={176} className="club-cover" />
+              {c.is_official && <span className="club-badge"><ShieldCheck aria-hidden="true" />{t("clubs.official")}</span>}
+              <span className="club-notch" aria-hidden="true" />
+              <Link className="club-go" to={`/app/clubs/${c.id}`} aria-label={`${t("clubs.open")}: ${c.name}`}><ArrowUpRight aria-hidden="true" /></Link>
             </div>
             <h3><Link to={`/app/clubs/${c.id}`}>{c.name}</Link></h3>
             <p className="club-desc" dir="auto">{c.description}</p>
             <div className="club-foot">
-              <span className="subtle"><Users aria-hidden="true" />{t("clubs.members", { n: c.member_count })}</span>
+              <ul className="club-tags">
+                <li>{t("clubs.bands", { min: fmt.band(c.band_min), max: fmt.band(c.band_max) })}</li>
+                <li><Users aria-hidden="true" />{t("clubs.members", { n: c.member_count })}</li>
+              </ul>
               {c.is_member ? <Link className="btn btn-secondary btn-sm" to={`/app/clubs/${c.id}`}>{t("clubs.open")}</Link>
                 : <button type="button" className="btn btn-primary btn-sm" onClick={() => join(c)}>{t("clubs.join")}</button>}
             </div>

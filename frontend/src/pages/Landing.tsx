@@ -20,6 +20,7 @@ import { useAuth } from "../lib/auth";
 import { useDocumentTitle } from "../lib/hooks";
 import { useI18n, type Key } from "../lib/i18n";
 import "../styles/landing.css";
+import { LevelClimb } from "../components/LevelClimb";
 
 function SiteNav() {
   const { t } = useI18n();
@@ -343,6 +344,20 @@ export function Landing() {
               </li>
             ))}
           </ol>
+        </section>
+
+        <section id="level" className="section wrap level-sec" data-station>
+          <div className="level-copy">
+            <h2 className="section-title">{t("landing.level.title")}</h2>
+            <p className="muted">{t("landing.level.sub")}</p>
+            <ul className="level-facts">
+              <li>{t("landing.level.f1")}</li>
+              <li>{t("landing.level.f2")}</li>
+              <li>{t("landing.level.f3")}</li>
+            </ul>
+            <Link className="btn btn-primary btn-lg" to="/level-test">{t("landing.level.cta")}<ArrowRight className="flip" /></Link>
+          </div>
+          <LevelClimb />
         </section>
 
         <section id="parts" className="section wrap" data-station>

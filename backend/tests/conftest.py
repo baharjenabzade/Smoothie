@@ -133,11 +133,16 @@ def provider():
 
 @pytest.fixture()
 def client(provider):
-    engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+    pg_url = os.environ.get("TEST_DATABASE_URL")  # e.g. a throwaway Postgres, to run the suite against it
+    if pg_url:
+        engine = create_engine(pg_url.replace("postgresql://", "postgresql+psycopg://", 1))
+        Base.metadata.drop_all(engine)
+    else:
+        engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
 
-    @event.listens_for(engine, "connect")
-    def _fk(dbapi_conn, _):
-        dbapi_conn.execute("PRAGMA foreign_keys=ON")
+        @event.listens_for(engine, "connect")
+        def _fk(dbapi_conn, _):
+            dbapi_conn.execute("PRAGMA foreign_keys=ON")
 
     Base.metadata.create_all(engine)
     TestSession = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
@@ -158,6 +163,7 @@ def client(provider):
     with TestClient(app) as c:
         yield c
     app.dependency_overrides.clear()
+    engine.dispose()
 
 
 def register(client, email="learner@example.com", name="Test Learner", password="password123"):

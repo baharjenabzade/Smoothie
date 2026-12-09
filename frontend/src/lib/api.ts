@@ -1,12 +1,12 @@
 import type {
+  Reactions,
   MemorableLevel, MemorableResult, AppNotification,
   DrillItem,  MockAllowance, MockDetail, MockSummary,
   CefrLevel, CuratedWord, Deck, Suggestion, Highlight, HighlightedAnswer, PublicReview, ReviewsOut, ImportResult, RagHit, StudioContent, StudioDoc, StudioOverview, StudioQuestion,
   AdaptResult, AnswerOut, Billing, Checkout, Club, ClubDetail, ClubPost, Cluster, ContentDetail, ContentSummary, Dashboard,
   DictResult, GenerateResult, CoachState, Group, Insights, MissionsOverview, PartnersOut, PublicPlans, PublicUser, QuestionDetail,
   SimMark, SimResult, SimTest, SimPaper, WritingAnswer, WritingHighlighted, WritingPrompt,
-  QuestionOut, RoomDetail, RoomMessage, RoomSummary, SessionDetail, SessionSummary, Story, StoryDetail, User, VocabItem, VocabPage,
-} from "./types";
+  QuestionOut, RoomDetail, RoomMessage, RoomSummary, SessionDetail, SessionSummary, Story, StoryDetail, User, VocabItem, VocabPage, QuizAnswerResult, QuizStart, VocabQuizOverview, LevelQuestion, LevelResult, OnboardingIn } from "./types";
 
 export class ApiError extends Error {
   status: number;
@@ -190,6 +190,12 @@ export const api = {
   pay: (interval: "monthly" | "yearly", code?: string) => post<{ redirect_url: string }>("/billing/pay", { interval, code: code || undefined }),
   missions: () => get<MissionsOverview>("/missions"),
   claimMission: (key: string) => post<{ points: number; balance: number }>(`/missions/${key}/claim`),
+  vocabQuiz: () => get<VocabQuizOverview>("/games/vocab-quiz"),
+  levelTest: () => get<{ questions: LevelQuestion[] }>("/level-test"),
+  gradeLevelTest: (answers: Record<string, string>) => post<LevelResult>("/level-test/grade", { answers }),
+  onboarding: (data: OnboardingIn) => post<User>("/account/onboarding", data),
+  startVocabQuiz: () => post<QuizStart>("/games/vocab-quiz/start"),
+  answerVocabQuiz: (index: number, choice: string) => post<QuizAnswerResult>("/games/vocab-quiz/answer", { index, choice }),
   claimReferral: (ref: string) => post<{ points: number; balance: number }>("/referrals/claim", { ref }),
   redeem: (percent: number) => post<{ code: string; percent: number; expires_at: string; balance: number }>("/rewards/redeem", { percent }),
   clubs: () => get<Club[]>("/clubs"),
@@ -199,7 +205,9 @@ export const api = {
   leaveClub: (id: number) => post<void>(`/clubs/${id}/leave`),
   deleteClub: (id: number) => del(`/clubs/${id}`),
   posts: (clubId: number, before?: number) => get<{ items: ClubPost[]; has_more: boolean }>(`/clubs/${clubId}/posts`, { before }),
-  createPost: (clubId: number, body: string, shared_answer_id?: number | null) => post<ClubPost>(`/clubs/${clubId}/posts`, { body, shared_answer_id }),
+  createPost: (clubId: number, body: string, shared_answer_id?: number | null, parent_id?: number | null) =>
+    post<ClubPost>(`/clubs/${clubId}/posts`, { body, shared_answer_id, parent_id }),
+  reactToPost: (id: number, value: -1 | 0 | 1) => put<Reactions>(`/posts/${id}/reaction`, { value }),
   deletePost: (id: number) => del(`/posts/${id}`),
   myAnswers: () => get<{ id: number; question: string; part: number; band: number; created_at: string }[]>("/community/my-answers"),
   rooms: () => get<RoomSummary[]>("/rooms"),

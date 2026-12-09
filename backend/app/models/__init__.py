@@ -84,6 +84,15 @@ class User(Base):
     show_band: Mapped[bool] = mapped_column(default=False, server_default="0")
     is_admin: Mapped[bool] = mapped_column(default=False, server_default="0")
 
+    # first-visit questionnaire and placement test
+    exam_type: Mapped[str | None] = mapped_column(String(10), nullable=True)  # academic | general
+    weak_skill: Mapped[str | None] = mapped_column(String(12), nullable=True)
+    heard_from: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    heard_other: Mapped[str] = mapped_column(String(80), default="", server_default="")
+    onboarded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    level_cefr: Mapped[str | None] = mapped_column(String(2), nullable=True)
+    level_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
 
 class Topic(Base):
     __tablename__ = "topics"
@@ -435,7 +444,21 @@ class ClubPost(Base):
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
     body: Mapped[str] = mapped_column(Text)
     shared_answer_id: Mapped[int | None] = mapped_column(ForeignKey("answers.id", ondelete="SET NULL"), nullable=True)
+    # a reply points at the top-level post it answers (one level of replies, no deeper threads)
+    parent_id: Mapped[int | None] = mapped_column(ForeignKey("club_posts.id", ondelete="CASCADE"), nullable=True, index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
+
+
+class PostReaction(Base):
+    """One like (+1) or dislike (-1) per member per post."""
+    __tablename__ = "post_reactions"
+    __table_args__ = (UniqueConstraint("post_id", "user_id", name="uq_post_reaction"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    post_id: Mapped[int] = mapped_column(ForeignKey("club_posts.id", ondelete="CASCADE"), index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    value: Mapped[int] = mapped_column(Integer)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
 class SpeakingRoom(Base):
@@ -635,3 +658,19 @@ class CoachReport(Base):
     content: Mapped[dict] = mapped_column(JSON, default=dict)
     language: Mapped[str] = mapped_column(String(5), default="en")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
+
+
+class VocabQuizAttempt(Base):
+    """One player's run at one week's vocabulary quiz. One per user per week, so the leaderboard is fair."""
+    __tablename__ = "vocab_quiz_attempts"
+    __table_args__ = (UniqueConstraint("user_id", "week", name="uq_vocab_quiz_user_week"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    week: Mapped[str] = mapped_column(String(10), index=True)  # ISO week, e.g. 2026-W50
+    answers: Mapped[list] = mapped_column(JSON, default=list)  # [{choice, correct, ms, points}] in question order
+    score: Mapped[int] = mapped_column(Integer, default=0)
+    correct: Mapped[int] = mapped_column(Integer, default=0)
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    last_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)  # when the current question was shown
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

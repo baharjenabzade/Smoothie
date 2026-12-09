@@ -11,7 +11,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.ai.provider import AIError
-from app.api.routes import account, auth, community, content, dictionary, groups, listen, mock, practice, reviews, rewards, stories, studio, vocabulary, notifications, writing, simulator
+from app.api.routes import account, auth, games, onboarding, community, content, dictionary, groups, listen, mock, practice, reviews, rewards, stories, studio, vocabulary, notifications, writing, simulator
 from app.core.config import get_settings
 from app.services import dictionary as dictionary_service
 
@@ -32,8 +32,33 @@ async def lifespan(_app: FastAPI):
 
 
 app = FastAPI(title="Smoothie API", version="1.0.0", lifespan=lifespan,
-              docs_url=None if settings.is_production else "/api/docs", openapi_url="/api/openapi.json")
+              docs_url=None if settings.is_production else "/api/docs",
+              openapi_url=None if settings.is_production else "/api/openapi.json")  # no public API map in production
 
+class ApiConcurrencyLimit:
+    """Admit at most `limit` API requests at once; the rest wait here, on the event loop, holding nothing.
+
+    A request takes a DB connection in a sync dependency (one worker thread) and then needs a second worker
+    thread for the route itself. Under a burst, every worker thread can end up waiting for a connection while
+    every connection belongs to a request waiting for a thread, and the server stalls. With no more requests
+    in flight than worker threads (anyio's default is 40, below every pool size in app.db), each admitted
+    request always finds both."""
+
+    def __init__(self, app, limit: int = 40):
+        self.app = app
+        self.limit = limit
+        self.sem: asyncio.Semaphore | None = None
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http" or not scope["path"].startswith("/api/"):
+            return await self.app(scope, receive, send)
+        if self.sem is None:  # created lazily so it binds to the running event loop
+            self.sem = asyncio.Semaphore(self.limit)
+        async with self.sem:
+            await self.app(scope, receive, send)
+
+
+app.add_middleware(ApiConcurrencyLimit)
 app.add_middleware(GZipMiddleware, minimum_size=800)
 app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins, allow_credentials=True,
                    allow_methods=["*"], allow_headers=["*"])
@@ -100,7 +125,7 @@ async def validation_error(_: Request, exc: RequestValidationError):
 api = APIRouter(prefix="/api")
 for r in (auth.router, account.router, content.router, practice.router, groups.router, stories.router, vocabulary.router,
           dictionary.router, listen.router, rewards.router, community.router, studio.router, reviews.router, mock.router,
-          notifications.router, writing.router, simulator.router):
+          notifications.router, writing.router, simulator.router, games.router, onboarding.router):
     api.include_router(r)
 
 
