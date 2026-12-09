@@ -8,7 +8,7 @@ import { useI18n } from "../lib/i18n";
 import type { AppNotification, NotificationKind } from "../lib/types";
 
 const ICONS: Record<NotificationKind, typeof Bell> = {
-  partner_request: UserPlus, partner_accepted: UserCheck, room_invite: UsersRound, room_message: MessageCircle,
+  partner_request: UserPlus, partner_accepted: UserCheck, room_invite: UsersRound, room_message: MessageCircle, club_reply: MessageCircle,
   discount: Gift, premium: Sparkles, referral_joined: UserPlus, news: Megaphone,
 };
 
@@ -29,6 +29,7 @@ function Item({ n }: { n: AppNotification }) {
       break;
     case "partner_accepted": title = t("notif.partnerAccepted", { name: s("name") }); break;
     case "room_invite": title = t("notif.roomInvite", { name: s("name"), title: s("title") }); break;
+    case "club_reply": title = t("notif.clubReply", { name: s("name"), club: s("club") }); break;
     case "room_message": title = t("notif.roomMessage", { name: s("name"), title: s("title") }); break;
     case "premium": title = t("notif.premium", { date: d.until ? fmt.dateShort(s("until")) : "—" }); break;
     case "referral_joined": title = t("notif.referral", { name: s("name") }); break;

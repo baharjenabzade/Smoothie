@@ -58,6 +58,10 @@ def key(t: dict) -> dict[str, dict]:
             if g["type"] == "gap":
                 for n, accepted in g["answers"].items():
                     k[n] = {"accepted": [_norm(a) for a in accepted], "shown": accepted[0], "explain": g["explain"][n]}
+            elif g.get("any_order"):  # "choose TWO letters": each answer may go in either box, once
+                pool = [_norm(q["answer"]) for q in g["questions"]]
+                for q in g["questions"]:
+                    k[str(q["n"])] = {"accepted": pool, "shown": q["answer"], "explain": q["explain"], "pool": g["questions"][0]["n"]}
             else:
                 for q in g["questions"]:
                     k[str(q["n"])] = {"accepted": [_norm(q["answer"])], "shown": q["answer"], "explain": q["explain"]}
@@ -86,10 +90,13 @@ def public(t: dict) -> dict:
 
 
 def grade(t: dict, answers: dict[str, str]) -> tuple[int, list[dict]]:
-    items, score = [], 0
+    items, score, used = [], 0, set()
     for n, k in sorted(key(t).items(), key=lambda x: int(x[0])):
         given = (answers.get(n) or "").strip()
         ok = bool(given) and _norm(given) in k["accepted"]
+        if ok and "pool" in k:  # the same letter twice scores once
+            ok = (k["pool"], _norm(given)) not in used
+            used.add((k["pool"], _norm(given)))
         score += ok
         items.append({"n": int(n), "given": given, "correct": ok, "answer": k["shown"], "explain": k["explain"]})
     return score, items

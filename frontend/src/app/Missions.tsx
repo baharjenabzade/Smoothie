@@ -1,5 +1,5 @@
-import { CheckCircle2, Copy, Gift, Ticket } from "lucide-react";
-import { useState } from "react";
+import { CheckCircle2, Copy, Download, Gift, Ticket } from "lucide-react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { ConfirmDialog, ErrorState, Meter, PageHeader, PageSkeleton, useToast } from "../components/ui";
 import { api } from "../lib/api";
@@ -78,6 +78,7 @@ export default function Missions() {
             <input className="input en" readOnly value={link} aria-label={t("missions.invite")} onFocus={(e) => e.currentTarget.select()} />
             <button type="button" className="btn btn-primary" onClick={() => navigator.clipboard?.writeText(link).then(() => toast(t("missions.linkCopied")))}><Copy />{t("missions.copyLink")}</button>
           </div>
+          <InviteQr link={link} />
           {d.referrals.length > 0 && (
             <ul className="ref-list">
               {d.referrals.map((r) => (
@@ -137,5 +138,35 @@ export default function Missions() {
         title={t("missions.redeemTitle", { pts: cost })} body={t("missions.redeemBody", { pct: redeemPct ?? 0 })}
         confirmLabel={t("missions.redeem", { n: cost })} onCancel={() => setRedeemPct(null)} onConfirm={redeem} />
     </>
+  );
+}
+
+/** Scan-to-join code for the invite link, drawn in the page's ink so it follows the theme, plus a PNG download. */
+function InviteQr({ link }: { link: string }) {
+  const { t } = useI18n();
+  const [svg, setSvg] = useState("");
+  useEffect(() => {
+    let alive = true;
+    import("qrcode").then((QR) => QR.toString(link, { type: "svg", margin: 1, errorCorrectionLevel: "M", color: { dark: "#231f42", light: "#ffffff" } }))
+      .then((s) => { if (alive) setSvg(s); }).catch(() => {});
+    return () => { alive = false; };
+  }, [link]);
+  async function download() {
+    const QR = await import("qrcode");
+    const a = document.createElement("a");
+    a.href = await QR.toDataURL(link, { width: 720, margin: 2, errorCorrectionLevel: "M", color: { dark: "#231f42", light: "#ffffff" } });
+    a.download = "smoothie-invite-qr.png";
+    a.click();
+  }
+  return (
+    <div className="invite-qr">
+      {/* the code stays dark-on-white in both themes: phone cameras read that most reliably */}
+      <div className="invite-qr-code" role="img" aria-label={t("missions.qrAlt")} dangerouslySetInnerHTML={{ __html: svg }} />
+      <div className="invite-qr-text">
+        <b>{t("missions.qrTitle")}</b>
+        <p className="muted">{t("missions.qrBody")}</p>
+        <button type="button" className="btn btn-secondary btn-sm" onClick={download} disabled={!svg}><Download aria-hidden="true" />{t("missions.qrDownload")}</button>
+      </div>
+    </div>
   );
 }

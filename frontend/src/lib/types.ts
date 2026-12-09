@@ -330,7 +330,11 @@ export interface ClubDetail extends Club { members: PublicUser[]; rooms: RoomSum
 export interface ClubPost {
   id: number; body: string; author: PublicUser | null; mine: boolean; created_at: string;
   shared: { question: string; part: Part; band: number; text: string; input_mode: string } | null;
+  parent_id: number | null; likes: number; dislikes: number; my_reaction: -1 | 0 | 1;
+  /** top-level posts only: replies, oldest first */
+  replies?: ClubPost[];
 }
+export type Reactions = Pick<ClubPost, "likes" | "dislikes" | "my_reaction">;
 export interface RoomDetail extends RoomSummary { members: PublicUser[]; question: QuestionOut | null; online_ids: number[] }
 export interface RoomMessage {
   id: number; room_id: number; kind: "text" | "voice" | "system"; body: string; author: PublicUser | null; mine: boolean;
@@ -405,7 +409,7 @@ export interface MemorableResult {
 }
 
 export type NotificationKind =
-  | "partner_request" | "partner_accepted" | "room_invite" | "room_message"
+  | "partner_request" | "partner_accepted" | "room_invite" | "room_message" | "club_reply"
   | "discount" | "premium" | "referral_joined" | "news";
 
 export interface AppNotification {

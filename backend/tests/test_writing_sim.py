@@ -105,3 +105,12 @@ def test_dashboard_skills_insights_and_coach(authed, provider):
     # once a week at most
     assert authed.post("/api/insights/coach", json={}).status_code == 429
     assert authed.get("/api/insights/coach").json()["report"]["summary"]
+
+
+def test_choose_two_any_order():
+    from app.api.routes.simulator import grade
+    t = {"skill": "listening", "parts": [{"groups": [{"type": "match", "any_order": True, "option_keys": list("ABCDE"),
+          "questions": [{"n": 1, "answer": "B", "explain": ""}, {"n": 2, "answer": "D", "explain": ""}]}]}]}
+    assert grade(t, {"1": "D", "2": "B"})[0] == 2
+    assert grade(t, {"1": "B", "2": "B"})[0] == 1
+    assert grade(t, {"1": "A", "2": "D"})[0] == 1

@@ -1,4 +1,5 @@
 import type {
+  Reactions,
   MemorableLevel, MemorableResult, AppNotification,
   DrillItem,  MockAllowance, MockDetail, MockSummary,
   CefrLevel, CuratedWord, Deck, Suggestion, Highlight, HighlightedAnswer, PublicReview, ReviewsOut, ImportResult, RagHit, StudioContent, StudioDoc, StudioOverview, StudioQuestion,
@@ -199,7 +200,9 @@ export const api = {
   leaveClub: (id: number) => post<void>(`/clubs/${id}/leave`),
   deleteClub: (id: number) => del(`/clubs/${id}`),
   posts: (clubId: number, before?: number) => get<{ items: ClubPost[]; has_more: boolean }>(`/clubs/${clubId}/posts`, { before }),
-  createPost: (clubId: number, body: string, shared_answer_id?: number | null) => post<ClubPost>(`/clubs/${clubId}/posts`, { body, shared_answer_id }),
+  createPost: (clubId: number, body: string, shared_answer_id?: number | null, parent_id?: number | null) =>
+    post<ClubPost>(`/clubs/${clubId}/posts`, { body, shared_answer_id, parent_id }),
+  reactToPost: (id: number, value: -1 | 0 | 1) => put<Reactions>(`/posts/${id}/reaction`, { value }),
   deletePost: (id: number) => del(`/posts/${id}`),
   myAnswers: () => get<{ id: number; question: string; part: number; band: number; created_at: string }[]>("/community/my-answers"),
   rooms: () => get<RoomSummary[]>("/rooms"),

@@ -3,6 +3,7 @@ import asyncio
 from collections import defaultdict
 
 from fastapi import WebSocket
+from fastapi.encoders import jsonable_encoder
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
@@ -65,6 +66,7 @@ class RoomHub:
 
     async def broadcast(self, room_id: int, payload: dict, skip_user_ids: set[int] | None = None) -> None:
         dead = []
+        payload = jsonable_encoder(payload)  # message rows carry datetimes; send_json can't encode them
         for ws, uid in list(self.rooms.get(room_id, {}).items()):
             if skip_user_ids and uid in skip_user_ids:
                 continue

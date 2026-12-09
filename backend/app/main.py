@@ -32,7 +32,8 @@ async def lifespan(_app: FastAPI):
 
 
 app = FastAPI(title="Smoothie API", version="1.0.0", lifespan=lifespan,
-              docs_url=None if settings.is_production else "/api/docs", openapi_url="/api/openapi.json")
+              docs_url=None if settings.is_production else "/api/docs",
+              openapi_url=None if settings.is_production else "/api/openapi.json")  # no public API map in production
 
 app.add_middleware(GZipMiddleware, minimum_size=800)
 app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins, allow_credentials=True,

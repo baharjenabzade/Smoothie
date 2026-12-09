@@ -26,3 +26,6 @@ ielts_preparation_experience_survey_fillable.pdf
 frontend/.impeccable/
 # licensed Cambridge IELTS content: never in git
 backend/content/
+
+# load-test throwaway database
+loadtest/*.db*

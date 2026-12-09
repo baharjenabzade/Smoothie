@@ -2,18 +2,30 @@ import { useEffect, useRef } from "react";
 
 /*
  * A quiet crowd for the Clubs page, inspired by the "crowd canvas" idea (zadvorsky's CodePen / Skiper UI, Open Peeps),
- * rebuilt for Smoothie: no image sprite and no animation library, just simple figures drawn in the brand palette.
+ * rebuilt for Smoothie: no image sprite and no animation library. Original flat figures (varied builds, hair, coats,
+ * bags; no faces) are drawn in code in the brand palette, layered by depth so the band reads as a real crowd.
  * People stroll across the header band in both directions with a gentle bob; now and then two who meet stop,
  * turn to each other and take turns talking (speech bubbles), then walk on. That's what clubs are for.
  * Pauses off-screen and in hidden tabs, follows the theme, and shows one still frame for reduced motion.
  */
 
+type Look = {
+  build: number; height: number; top: number; hair: number; hairTone: number; bottom: 0 | 1 | 2; bag: number; skin: number;
+};
 type Peep = {
-  x: number; depth: number; dir: 1 | -1; speed: number; phase: number;
-  tone: number; talkWith: Peep | null; talkUntil: number; cool: number; speaker: boolean;
+  x: number; depth: number; dir: 1 | -1; speed: number; phase: number; look: Look;
+  talkWith: Peep | null; talkUntil: number; cool: number; speaker: boolean;
 };
 
-const TONES = ["--coral", "--peach", "--violet", "--violet"];
+const TONES = ["--coral", "--peach", "--violet", "--violet-deep", "--ink-3"];
+const SKINS = ["#f2c7a5", "#d9a074", "#a8704a", "#7a4a2e", "#e8b48f"];
+const HAIRS = ["#2b2137", "#4a2f24", "#1c1a26", "#8a5a3b", "#c99a63"];
+
+const pick = (n: number) => (Math.random() * n) | 0;
+const newLook = (tones: number): Look => ({
+  build: 0.85 + Math.random() * 0.35, height: 0.9 + Math.random() * 0.22, top: pick(tones), hair: pick(6),
+  hairTone: pick(HAIRS.length), bottom: pick(3) as 0 | 1 | 2, bag: Math.random() < 0.3 ? 1 + pick(2) : 0, skin: pick(SKINS.length),
+});
 
 export function ClubsCrowd() {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -25,7 +37,7 @@ export function ClubsCrowd() {
     const ctx: CanvasRenderingContext2D = maybe;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let W = 0, H = 0, raf = 0, visible = true, last = performance.now(), t = 0;
-    let colors: string[] = [], surface = "#fff", ink = "#231f42";
+    let colors: string[] = [], surface = "#fff", ink = "#231f42", outline = "#231f42", legs = "#3b3560";
     const peeps: Peep[] = [];
 
     const readColors = () => {
@@ -33,13 +45,17 @@ export function ClubsCrowd() {
       colors = TONES.map((v) => cs.getPropertyValue(v).trim() || "#7a6ff0");
       surface = cs.getPropertyValue(document.documentElement.dataset.theme === "dark" ? "--surface-3" : "--surface").trim() || "#fff";
       ink = cs.getPropertyValue("--ink-3").trim() || "#6d6890";
+      const dark = document.documentElement.dataset.theme === "dark";
+      // light: inked outlines like a sketchbook; dark: outlines in the page colour so overlapping people read as cut-outs
+      outline = dark ? (cs.getPropertyValue("--surface").trim() || "#16132a") : (cs.getPropertyValue("--ink").trim() || "#231f42");
+      legs = dark ? (cs.getPropertyValue("--ink-3").trim() || "#8a84b0") : (cs.getPropertyValue("--ink-2").trim() || "#3b3560");
     };
 
     const spawn = (p: Partial<Peep> = {}): Peep => {
       const dir = (Math.random() > 0.5 ? 1 : -1) as 1 | -1;
       return {
-        x: Math.random() * W, depth: Math.random(), dir, speed: 24 + Math.random() * 16, phase: Math.random() * 6.28,
-        tone: (Math.random() * colors.length) | 0, talkWith: null, talkUntil: 0, cool: 1 + Math.random() * 3, speaker: false, ...p,
+        x: Math.random() * W, depth: Math.random() ** 0.8, dir, speed: 22 + Math.random() * 18, phase: Math.random() * 6.28,
+        look: newLook(colors.length), talkWith: null, talkUntil: 0, cool: 1 + Math.random() * 3, speaker: false, ...p,
       };
     };
 
@@ -49,52 +65,97 @@ export function ClubsCrowd() {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const want = Math.max(6, Math.min(14, Math.round(W / 70)));
+      const want = Math.max(10, Math.min(30, Math.round(W / 34)));
       while (peeps.length < want) peeps.push(spawn());
       peeps.length = want;
     };
 
-    const scaleOf = (p: Peep) => 0.55 + p.depth * 0.38;           // nearer = bigger
-    const groundOf = (p: Peep) => H - 4 - (1 - p.depth) * 14;     // nearer = lower
+    const scaleOf = (p: Peep) => (0.62 + p.depth * 0.48) * (H / 130);  // nearer = bigger
+    const groundOf = (p: Peep) => H - 3 - (1 - p.depth) * H * 0.22;    // nearer = lower
 
+    // One original flat figure: outlined shapes, no faces. Coordinates in "figure units" (~70 tall), y up from the ground.
     function drawPeep(p: Peep) {
-      const k = scaleOf(p), gx = p.x, gy = groundOf(p);
+      const L = p.look, k = scaleOf(p) * 0.95, gx = p.x, gy = groundOf(p);
       const walking = !p.talkWith;
-      const swing = walking ? Math.sin(p.phase) : 0;
-      const bob = walking ? Math.abs(Math.cos(p.phase)) * 2.2 * k : Math.sin(t * 2 + p.depth * 9) * 0.6;
-      const c = colors[p.tone];
-      ctx.globalAlpha = 0.5 + p.depth * 0.4;
-      ctx.strokeStyle = c; ctx.fillStyle = c; ctx.lineCap = "round"; ctx.lineWidth = 3.2 * k;
-      const hipY = gy - 17 * k - bob;
-      // legs
+      const s = walking ? Math.sin(p.phase) : 0;
+      const bob = walking ? Math.abs(Math.cos(p.phase)) * 1.6 : Math.sin(t * 2 + p.depth * 9) * 0.4;
+      const w = L.build, h = L.height, d = p.dir;
+      const top = colors[L.top];
+      ctx.save();
+      ctx.translate(gx, gy);
+      ctx.scale(k * d, k);
+      ctx.globalAlpha = 0.45 + p.depth * 0.55;
+      ctx.lineJoin = "round"; ctx.lineCap = "round"; ctx.strokeStyle = outline;
+      const hip = -26 * h - bob, shoulder = hip - 22 * h, headY = shoulder - 9;
+      // legs: two strides, the far leg drawn darker first
+      const leg = (sw: number, shade: string) => {
+        const footX = sw * 9, kneeX = sw * 5 + 2, kneeY = hip * 0.5 + Math.max(0, -sw) * 2;
+        ctx.strokeStyle = shade; ctx.lineWidth = 6.5 * w;
+        ctx.beginPath(); ctx.moveTo(0, hip); ctx.lineTo(kneeX, kneeY); ctx.lineTo(footX, -1); ctx.stroke();
+        ctx.strokeStyle = outline; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(footX - 1, -1); ctx.lineTo(footX + 5, -1); ctx.stroke();  // shoe
+      };
+      if (L.bottom === 2) {  // long skirt / coat hem
+        ctx.fillStyle = legs;
+        ctx.beginPath(); ctx.moveTo(-6 * w, hip - 2); ctx.lineTo(6 * w, hip - 2); ctx.lineTo(9 * w + s * 2, -6); ctx.lineTo(-9 * w + s * 2, -6); ctx.closePath();
+        ctx.fill(); ctx.strokeStyle = outline; ctx.lineWidth = 1.6; ctx.stroke();
+        leg(s * 0.4, legs); leg(-s * 0.4, legs);
+      } else {
+        leg(-s, outline); leg(s, legs);
+      }
+      // back arm
+      const arm = (sw: number) => {
+        ctx.strokeStyle = outline; ctx.lineWidth = 6 * w + 2.4;
+        ctx.beginPath(); ctx.moveTo(0, shoulder + 3); ctx.lineTo(sw * 7, shoulder + 13); ctx.lineTo(sw * 9 + 2, hip + 2); ctx.stroke();
+        ctx.strokeStyle = top; ctx.lineWidth = 6 * w;
+        ctx.beginPath(); ctx.moveTo(0, shoulder + 3); ctx.lineTo(sw * 7, shoulder + 13); ctx.lineTo(sw * 9 + 2, hip + 2); ctx.stroke();
+      };
+      arm(walking ? s : -0.2);
+      // torso: a soft trapezoid, longer for coats
+      const hem = L.bottom === 1 ? hip + 8 : hip + 2;
+      ctx.fillStyle = top; ctx.strokeStyle = outline; ctx.lineWidth = 1.6;
       ctx.beginPath();
-      ctx.moveTo(gx, hipY); ctx.lineTo(gx + swing * 6 * k, gy);
-      ctx.moveTo(gx, hipY); ctx.lineTo(gx - swing * 6 * k, gy);
-      ctx.stroke();
-      // torso (a soft capsule leaning slightly forward when walking)
-      const lean = walking ? p.dir * 1.5 * k : 0;
+      ctx.moveTo(-7 * w, shoulder + 2);
+      ctx.quadraticCurveTo(-8 * w, shoulder - 2, -3, shoulder - 1);
+      ctx.lineTo(4, shoulder - 1);
+      ctx.quadraticCurveTo(9 * w, shoulder - 1, 8 * w, shoulder + 4);
+      ctx.lineTo(9 * w, hem); ctx.lineTo(-8.5 * w, hem); ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      // bag strap + bag
+      if (L.bag) {
+        ctx.strokeStyle = outline; ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.moveTo(-5 * w, shoulder); ctx.lineTo(7 * w, hip - 3); ctx.stroke();
+        ctx.fillStyle = L.bag === 1 ? legs : colors[(L.top + 2) % colors.length];
+        ctx.beginPath(); ctx.roundRect(L.bag === 1 ? -14 * w : 6 * w, hip - 9, 8, 9, 2); ctx.fill(); ctx.stroke();
+      }
+      // neck + head
+      ctx.fillStyle = SKINS[L.skin]; ctx.strokeStyle = outline; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.roundRect(-2, shoulder - 5, 4.5, 6, 1); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(1, headY, 6.2, 7, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      // hair styles
+      ctx.fillStyle = HAIRS[L.hairTone];
       ctx.beginPath();
-      ctx.roundRect(gx - 8 * k + lean, hipY - 22 * k, 16 * k, 24 * k, 8 * k);
-      ctx.fill();
-      // arm swing
-      ctx.lineWidth = 2.6 * k;
-      ctx.beginPath();
-      ctx.moveTo(gx + lean, hipY - 16 * k);
-      ctx.lineTo(gx + lean - swing * 6 * k + (walking ? 0 : p.dir * 5 * k), hipY - 5 * k);
-      ctx.stroke();
-      // head, facing direction shown by a tiny offset
-      ctx.beginPath();
-      ctx.arc(gx + lean + p.dir * 1.2 * k, hipY - 30 * k, 7 * k, 0, Math.PI * 2);
-      ctx.fill();
+      switch (L.hair) {
+        case 0: ctx.ellipse(-0.5, headY - 3, 6.6, 4.6, -0.15, Math.PI * 0.95, Math.PI * 2.1); break;                 // short
+        case 1: ctx.ellipse(-1, headY - 2, 7, 5.5, 0, Math.PI, 0); ctx.rect(-7.6, headY - 2, 5, 11); break;         // long
+        case 2: ctx.ellipse(0, headY - 3, 6.8, 5, 0, Math.PI, 0); ctx.arc(-6.5, headY - 4, 3.6, 0, Math.PI * 2); break; // bun
+        case 3: ctx.ellipse(1, headY - 4.5, 7.4, 3.6, 0, Math.PI, 0); ctx.rect(1, headY - 5.2, 9, 2.2); break;     // cap
+        case 4: ctx.arc(0, headY - 2, 7.6, Math.PI * 0.9, Math.PI * 2.05); ctx.arc(-6, headY + 2, 3, 0, Math.PI * 2); break; // curls
+        default: ctx.ellipse(-1, headY - 3, 6.6, 4.2, 0, Math.PI, Math.PI * 2); ctx.rect(-7.4, headY - 3, 3, 6);   // side part
+      }
+      ctx.fill(); ctx.stroke();
+      // front arm (over the torso)
+      arm(walking ? -s : 0.5);
+      ctx.restore();
       ctx.globalAlpha = 1;
-      return hipY - 30 * k;
+      return gy + (headY - 8) * k;
     }
 
     function drawBubble(p: Peep, headY: number) {
       const k = scaleOf(p), bx = p.x + p.dir * 10 * k, by = headY - 20 * k;
       const w = 30 * k, h = 17 * k;
       ctx.globalAlpha = 0.95;
-      ctx.fillStyle = surface; ctx.strokeStyle = colors[p.tone]; ctx.lineWidth = 1.5;
+      ctx.fillStyle = surface; ctx.strokeStyle = colors[p.look.top]; ctx.lineWidth = 1.5;
       ctx.beginPath();
       ctx.roundRect(bx - w / 2, by - h / 2, w, h, 8 * k);
       ctx.moveTo(bx - p.dir * 4 * k, by + h / 2);
@@ -118,7 +179,7 @@ export function ClubsCrowd() {
           continue;
         }
         p.x += p.dir * p.speed * dt * scaleOf(p);
-        p.phase += dt * p.speed * 0.32;
+        p.phase += dt * p.speed * 0.26;
         if (p.x < -40 || p.x > W + 40) Object.assign(p, spawn({ dir: p.x < 0 ? 1 : -1, x: p.x < 0 ? -30 : W + 30 }));
       }
       // two people walking towards each other at a similar depth may stop for a chat

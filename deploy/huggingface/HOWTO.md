@@ -8,11 +8,14 @@ the root, plus `backend/` (without tests) and the built `frontend/dist`. Images 
 Redeploy (PowerShell or Git Bash, from the repo root):
 
 1. `cd frontend; npm run build; cd ..`
-2. Make an empty folder, copy in `backend/` (minus `backend/tests`), `frontend/dist` and the three files here.
+2. Make an empty folder, copy in the git-tracked files of `backend/` (`git ls-files backend`, minus `backend/tests`),
+   `frontend/dist` and the three files here. Tracked files only: `backend/content/` holds licensed Cambridge material
+   that must never reach the public Space, and `.env` / `*.db` stay local too.
 3. In that folder: `git init -b main`, `git lfs install --local`,
    `git lfs track "*.png" "*.webp" "*.jpg" "*.ico" "*.woff" "*.woff2" "*.ttf" "*.mp3" "*.pdf"`, commit,
    then `git push --force https://huggingface.co/spaces/BaharJBZ/smoothie main` (password = a Write token).
 
 Space secrets: GEMINI_API_KEY, JWT_SECRET, ADMIN_EMAILS, OPEN_BETA=true, and for sign-in extras GOOGLE_CLIENT_ID,
 MAIL_RELAY_URL, MAIL_RELAY_SECRET, PUBLIC_BASE_URL=https://baharjbz-smoothie.hf.space (see ../mail-relay/README.md).
-Data is a SQLite file inside the Space and is reset whenever the Space restarts or rebuilds.
+DATABASE_URL is a secret holding the Neon Postgres connection string (direct, not pooled). Without it, data falls
+back to a SQLite file inside the Space that is reset whenever the Space restarts or rebuilds.
