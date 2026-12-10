@@ -11,7 +11,6 @@ import { EmptyState, ErrorState, PageHeader, PageSkeleton, PartTag, useToast } f
 import { api } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { useCountUp, useDocumentTitle, useQuery } from "../lib/hooks";
-import { Illo } from "../components/Illustrations";
 import { useI18n } from "../lib/i18n";
 import type { Dashboard as D, SkillName } from "../lib/types";
 import type { Key } from "../lib/i18n";
@@ -21,9 +20,6 @@ function greetingKey() {
   const h = new Date().getHours();
   return h < 12 ? "dash.morning" : h < 18 ? "dash.afternoon" : "dash.evening";
 }
-
-const REC_ART = { first_answer: "practice", grammar: "dictionary", part_untried: "speaking", part_weak: "speaking", criterion: "progress",
-  vocab_review: "dictionary", story_reuse: "library", story_create: "library" } as const;
 
 function Stat({ value, label, kind }: { value: number | null; label: string; kind: "num" | "band" }) {
   const { fmt } = useI18n();
@@ -148,15 +144,27 @@ export default function Dashboard() {
 
         {main && has && (
           <section className="next" aria-labelledby="next-h">
-            <Illo name={REC_ART[d.recommendations[0].kind]} size={110} className="next-art" />
-            <span className="next-k" id="next-h">{t("dash.next")}</span>
-            <h3>{main.title}</h3>
-            <p className="muted">{main.body}</p>
-            {main.tip && <p className="tip">{main.tip}</p>}
-            <div><Link className="btn btn-secondary" to={main.to}>{main.cta}<ArrowRight className="flip" /></Link></div>
+            <h2 className="sr-only" id="next-h">{t("dash.next")}</h2>
+            <div className="next-stop is-now">
+              <span className="next-node" aria-hidden="true" />
+              <div className="next-body">
+                <h3>{main.title}</h3>
+                <p className="next-why">{main.body}</p>
+                {main.tip && <p className="tip">{main.tip}</p>}
+                <Link className="btn btn-primary" to={main.to}>{main.cta}<ArrowRight className="flip" aria-hidden="true" /></Link>
+              </div>
+            </div>
             {more.length > 0 && (
-              <div className="next-more">
-                {more.slice(0, 2).map((r) => <Link key={r.title} to={r.to}>{r.title}</Link>)}
+              <div className="next-later">
+                <span className="next-later-k">{t("dash.after")}</span>
+                <ul>
+                  {more.slice(0, 2).map((r) => (
+                    <li key={r.title} className="next-stop">
+                      <span className="next-node" aria-hidden="true" />
+                      <Link to={r.to}>{r.title}<ArrowRight className="flip" aria-hidden="true" /></Link>
+                    </li>
+                  ))}
+                </ul>
               </div>
             )}
           </section>
@@ -193,25 +201,32 @@ export default function Dashboard() {
         {d.recent_work.length === 0 ? (
           <EmptyState title={t("dash.recent.empty")} />
         ) : (
-          <div className="list-rows">
+          <ul className="work-feed">
             {d.recent_work.map((r) => {
               const Icon = WORK_ICON[r.kind];
               const to = r.kind === "speaking" ? `/app/history/${r.id}` : r.kind === "writing" ? `/app/writing/answers/${r.id}` : "/app/simulator";
               const detail = r.kind === "speaking" ? (r.count === 1 ? t("history.answer1") : t("history.answers", { n: r.count ?? 0 }))
                 : r.kind === "writing" ? t("writing.taskN", { n: r.task ?? 2 })
                 : t("dash.work.score", { score: fmt.num(r.score ?? 0), total: fmt.num(r.total ?? 40) });
+              const tier = r.band === null ? "none" : r.band >= 7 ? "hi" : r.band >= 6 ? "mid" : "lo";
               return (
-                <Link key={`${r.kind}-${r.id}`} to={to} className="srow">
-                  {r.kind === "speaking" && r.part ? <PartTag part={r.part} /> : <span className={`work-tag work-${r.kind}`}><Icon aria-hidden="true" /></span>}
-                  <div className="grow">
-                    <div className="srow-title" dir="auto">{r.title}</div>
-                    <div className="srow-sub">{t(`sim.skill.${r.kind}` as Key)} · {detail} · {fmt.relative(r.created_at)}</div>
-                  </div>
-                  <span className="srow-band">{fmt.band(r.band)}</span>
-                </Link>
+                <li key={`${r.kind}-${r.id}`}>
+                  <Link to={to} className="wrow">
+                    <span className={`wrow-icon work-${r.kind}`}><Icon aria-hidden="true" /></span>
+                    <span className="wrow-main">
+                      <span className="wrow-title" dir="auto">{r.title}</span>
+                      <span className="wrow-meta">
+                        {r.kind === "speaking" && r.part && <PartTag part={r.part} />}
+                        <span>{t(`sim.skill.${r.kind}` as Key)} · {detail} · {fmt.relative(r.created_at)}</span>
+                      </span>
+                    </span>
+                    <span className="wrow-band" data-tier={tier}>{fmt.band(r.band)}</span>
+                    <ArrowRight className="flip wrow-go" aria-hidden="true" />
+                  </Link>
+                </li>
               );
             })}
-          </div>
+          </ul>
         )}
       </section>
     </>

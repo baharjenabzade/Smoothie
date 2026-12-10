@@ -230,6 +230,12 @@ dialog.dialog[open] { animation: dialog-in 200ms var(--ease); }
 .illo { display: block; max-width: 100%; height: auto; overflow: visible; }
 .cover { position: relative; overflow: hidden; }
 .cover > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.cover > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.cover.is-photo { background: var(--surface-2); }
+/* Show the whole 16:9 picture in any box shape, with a blurred copy filling the space around it. */
+.cover.is-photo > img { object-fit: contain; }
+.cover.is-photo > .cover-fill { object-fit: cover; filter: blur(22px) saturate(1.1); transform: scale(1.15); }
+.reader-cover.is-photo { height: auto !important; aspect-ratio: 16 / 9; max-height: 360px; }
 .cover-overlay { position: relative; height: 100%; display: flex; align-items: flex-end; justify-content: space-between; padding: 10px 12px; }
 .cluster-badge { position: relative; display: inline-grid; place-items: center; border-radius: 12px; overflow: hidden; flex: none; }
 .cluster-badge .cover { position: absolute; inset: 0; }
@@ -295,4 +301,4 @@ dialog.dialog[open] { animation: dialog-in 200ms var(--ease); }
 
 /* small pill label (topic, task, mode) */
 .badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 10px; border-radius: 999px; font-size: var(--fs-xs); font-weight: 600;
-  background: var(--accent-soft); color: var(--ink-brand); text-transform: capitalize; }
+  background: var(--accent-soft); color: var(--ink); text-transform: capitalize; }

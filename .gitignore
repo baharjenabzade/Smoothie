@@ -31,3 +31,6 @@ backend/content/
 
 # load-test throwaway database
 loadtest/*.db*
+
+# source art for the covers (converted copies live in frontend/public/covers)
+card images/

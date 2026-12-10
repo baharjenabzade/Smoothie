@@ -64,6 +64,7 @@ function ClubForm({ onSaved, onCancel }: { onSaved: (c: Club) => void; onCancel:
 function ClubsTab() {
   const { t, fmt } = useI18n();
   const toast = useToast();
+  const { user } = useAuth();
   const clubs = useQuery(() => api.clubs(), []);
   const [creating, setCreating] = useState(false);
   if (clubs.error) return <ErrorState error={clubs.error} onRetry={clubs.reload} />;
@@ -74,10 +75,12 @@ function ClubsTab() {
   }
   return (
     <>
-      <div className="row-between" style={{ marginBottom: 16 }}>
-        <span />
-        <button type="button" className="btn btn-primary" onClick={() => setCreating(true)}><Plus />{t("clubs.new")}</button>
-      </div>
+      {user?.is_admin && (
+        <div className="row-between" style={{ marginBottom: 16 }}>
+          <span />
+          <button type="button" className="btn btn-primary" onClick={() => setCreating(true)}><Plus />{t("clubs.new")}</button>
+        </div>
+      )}
       <div className="club-grid">
         {clubs.data.map((c) => (
           <article key={c.id} className="club">

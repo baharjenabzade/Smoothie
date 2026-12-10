@@ -24,7 +24,7 @@ def estimate(db: Session, user_id: int) -> float | None:
 
 
 def public_user(db: Session, u: User, with_band: bool = True) -> dict:
-    return {"id": u.id, "name": display_name(u), "bio": u.bio, "target_band": u.target_band,
+    return {"id": u.id, "name": display_name(u), "bio": u.bio, "avatar": u.avatar, "target_band": u.target_band,
             "band": estimate(db, u.id) if (with_band and u.show_band) else None}
 
 

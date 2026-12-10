@@ -1,6 +1,6 @@
 # Canva cover prompts (library items and clubs)
 
-Status: 3 of 23 made (Canva media `MAHdAKtyPkI` lost-on-the-bus, `MAHdAJfWo3Q` two-cities-one-summer, `MAHdCyk5VrM` the-lighthouse-notebook).
+Status: generated with Figma (gemini-3.1-flash-image) on 2026-12-11; all rows below. Earlier Canva drafts are superseded.
 The rest stopped on "You have exceeded your credit quota". Resend once Canva credits reset.
 Plan: generate (LANDSCAPE_2_1) -> export full size -> save as `frontend/public/covers/<slug>.webp` -> show on cards.
 
@@ -30,3 +30,6 @@ Every prompt ends with this style line:
 | small-talk-daily | speaking club: two neighbours holding takeaway coffees chatting cheerfully at a sunny bus stop in the morning, a dog wagging its tail, trees and soft clouds. |
 | tech-and-society | speaking club: a diverse group debating around a round table with a laptop, smartphones and a small friendly robot, floating icons of a city, a chip and a heart above them. |
 | persian-speakers | speaking club: young friends practising English around a low table with glasses of tea, a bowl of pomegranates and a Persian patterned rug, empty speech bubbles linking them like a bridge. |
+| lost-on-the-bus | story: a worried young traveller on a city bus looking at a small map, a kind older passenger pointing the way, street lights and buildings passing outside the window. |
+| two-cities-one-summer | story: a split scene of two sunny cities joined by a winding road, a young person with a backpack and suitcase walking between them, a paper plane looping overhead. |
+| the-lighthouse-notebook | story: a tall lighthouse on a rocky coast at dusk, a small open notebook and a pencil on a wooden bench in the foreground, seagulls and gentle waves. |

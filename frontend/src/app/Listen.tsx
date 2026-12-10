@@ -125,7 +125,7 @@ function withExpressions(text: string, re: RegExp | null, meanings: Map<string, 
 
 export default function ListenItem() {
   const { slug } = useParams();
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const toast = useToast();
   const q = useQuery(() => api.listenItem(slug!), [slug]);
   useDocumentTitle(q.data?.title ?? t("stories.tabs.listen"));
@@ -256,10 +256,21 @@ export default function ListenItem() {
                 <h2 className="h-sec" style={{ fontSize: "var(--fs-lg)" }}>{t("listen.expressions")}</h2>
                 <ul className="expr-list">
                   {c.expressions.map((e) => (
-                    <li key={e.phrase}>
-                      <div><b className="en">{e.phrase}</b><span className="subtle en">{e.meaning}</span></div>
-                      <button type="button" className="btn btn-quiet btn-icon btn-sm" onClick={() => saveExpr(e.phrase, e.meaning)} disabled={saved.has(e.phrase)}
-                        aria-label={`${t("listen.saveExpr")}: ${e.phrase}`}>{saved.has(e.phrase) ? <BookmarkCheck /> : <Bookmark />}</button>
+                    <li key={e.phrase} className="expr-card">
+                      <div className="expr-head">
+                        <b className="expr-phrase en" lang="en">{e.phrase}</b>
+                        {e.level && <LevelTag level={e.level} />}
+                        <button type="button" className="btn btn-quiet btn-icon btn-sm" onClick={() => saveExpr(e.phrase, e.meaning)} disabled={saved.has(e.phrase)}
+                          aria-label={`${t("listen.saveExpr")}: ${e.phrase}`}>{saved.has(e.phrase) ? <BookmarkCheck /> : <Bookmark />}</button>
+                      </div>
+                      {lang === "fa" && e.meaning_fa && <p className="expr-fa">{e.meaning_fa}</p>}
+                      <p className="expr-mean en" lang="en">{e.meaning}</p>
+                      {e.synonyms && e.synonyms.length > 0 && (
+                        <div className="expr-syn">
+                          <span className="expr-syn-label">{t("listen.synonyms")}</span>
+                          <ul>{e.synonyms.map((w) => <li key={w} className="en" lang="en">{w}</li>)}</ul>
+                        </div>
+                      )}
                     </li>
                   ))}
                 </ul>

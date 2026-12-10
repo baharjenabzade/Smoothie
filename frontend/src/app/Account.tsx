@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Field, Modal, PageHeader, PasswordInput, useToast } from "../components/ui";
+import { AvatarArt, AVATAR_KEYS } from "../components/AvatarArt";
 import { MyReview } from "../components/Reviews";
 import { api, ApiError } from "../lib/api";
 import { useAuth } from "../lib/auth";
@@ -46,6 +47,13 @@ export default function Account() {
     } catch (x) { setProfileErr({ form: x }); } finally { setSavingProfile(false); }
   }
 
+  async function pickAvatar(avatar: string) {
+    if (!user || user.avatar === avatar) return;
+    const before = user;
+    setUser({ ...user, avatar });                     // optimistic: the sidebar updates at once
+    try { setUser(await api.updateAccount({ avatar })); } catch (x) { setUser(before); toast(errorText(x)); }
+  }
+
   async function savePassword(e: FormEvent) {
     e.preventDefault();
     if (savingPw) return;
@@ -88,6 +96,20 @@ export default function Account() {
         <section className="acct-sec" aria-labelledby="pf-h">
           <h2 id="pf-h">{t("account.profile")}</h2>
           <form className="stack" onSubmit={saveProfile} noValidate>
+            <div className="field">
+              <span className="label" id="av-l">{t("account.avatar")}</span>
+              <div className="avatar-pick" role="radiogroup" aria-labelledby="av-l">
+                <button type="button" role="radio" aria-checked={!user?.avatar} className="avatar-opt" onClick={() => pickAvatar("")} title={t("account.avatarNone")}>
+                  <span className="avatar avatar-initials" aria-hidden="true">{(user?.name ?? "").split(/\s+/).map((p) => p[0]).join("").slice(0, 2).toUpperCase()}</span>
+                  <span className="sr-only">{t("account.avatarNone")}</span>
+                </button>
+                {AVATAR_KEYS.map((k, i) => (
+                  <button key={k} type="button" role="radio" aria-checked={user?.avatar === k} className="avatar-opt" onClick={() => pickAvatar(k)}>
+                    <AvatarArt id={k} size={48} /><span className="sr-only">{t("account.avatarN", { n: i + 1 })}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
             {profileErr.form !== undefined && <div className="alert alert-error" role="alert">{errorText(profileErr.form)}</div>}
             <Field label={t("auth.name")} error={profileErr.name}>
               {({ id, describedBy, invalid }) => <input id={id} className="input" value={name} maxLength={120} autoComplete="name"

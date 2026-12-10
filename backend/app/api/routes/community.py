@@ -67,6 +67,8 @@ def list_clubs(user: User = Depends(get_current_user), db: Session = Depends(get
 
 @router.post("/clubs", status_code=201)
 def create_club(data: ClubIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    if not user.is_admin:  # clubs are curated: only admins open new ones
+        raise HTTPException(403, detail={"code": "forbidden", "message": "Only admins can create clubs."})
     if data.band_min > data.band_max:
         raise HTTPException(422, detail={"code": "validation_error", "message": "Band range is invalid.",
                                          "fields": {"band_min": "Band range is invalid"}})

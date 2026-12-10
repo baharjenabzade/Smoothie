@@ -51,6 +51,7 @@ class UserOut(ORM):
     created_at: datetime
     plan: str = "free"
     bio: str = ""
+    avatar: str = ""
     discoverable: bool = False
     show_band: bool = False
     is_admin: bool = False
@@ -73,6 +74,7 @@ class AccountUpdate(BaseModel):
     exam_date: date | None = None
     clear_exam_date: bool = False
     bio: str | None = Field(default=None, max_length=300)
+    avatar: str | None = Field(default=None, pattern=r"^(a([0-9]|1[01]))?$")
     discoverable: bool | None = None
     show_band: bool | None = None
 

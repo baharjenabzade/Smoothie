@@ -135,3 +135,12 @@ def test_exam_bank_is_seeded_with_valid_topics(client):
     register(client)
     r = client.get("/api/questions", params={"part": 3, "limit": 200, "offset": 200}).json()
     assert r["total"] > 400 and len(r["items"]) == 200
+
+
+def test_only_admins_can_create_clubs(client):
+    club = {"name": "Night Owls", "description": "Late practice.", "focus": "general", "band_min": 5.0, "band_max": 7.0}
+    register(client)
+    assert client.post("/api/clubs", json=club).status_code == 403
+    client.cookies.clear()
+    make_admin(client)
+    assert client.post("/api/clubs", json=club).status_code == 201

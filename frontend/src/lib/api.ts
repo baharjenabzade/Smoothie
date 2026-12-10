@@ -94,7 +94,7 @@ export const api = {
   logout: () => post<void>("/auth/logout"),
   // account
   updateAccount: (b: Partial<{ name: string; target_band: number; exam_date: string | null; clear_exam_date: boolean;
-    bio: string; discoverable: boolean; show_band: boolean }>) =>
+    bio: string; avatar: string; discoverable: boolean; show_band: boolean }>) =>
     patch<User>("/account", b),
   changePassword: (current_password: string, new_password: string) => post<void>("/account/password", { current_password, new_password }),
   deleteAccount: (password: string) => post<void>("/account/delete", { password }),

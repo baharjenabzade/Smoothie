@@ -1,3 +1,4 @@
+import { AvatarArt, AVATARS } from "./AvatarArt";
 import { Flag } from "lucide-react";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
@@ -7,7 +8,8 @@ import { useI18n } from "../lib/i18n";
 import type { PublicUser } from "../lib/types";
 import { Field, Modal, useToast } from "./ui";
 
-export function Avatar({ name, size = 36 }: { name: string; size?: number }) {
+export function Avatar({ name, size = 36, avatar }: { name: string; size?: number; avatar?: string }) {
+  if (avatar && AVATARS[avatar]) return <AvatarArt id={avatar} size={size} />;
   const initials = name.split(/\s+/).map((p) => p[0]).join("").slice(0, 2).toUpperCase();
   // stable colour from the brand palette
   const hue = ["var(--violet)", "var(--coral)", "var(--peach)", "var(--violet-deep)"][[...name].reduce((a, c) => a + c.charCodeAt(0), 0) % 4];
@@ -19,7 +21,7 @@ export function PersonCard({ u, children }: { u: PublicUser; children?: ReactNod
   return (
     <article className="person">
       <div className="person-top">
-        <Avatar name={u.name} size={44} />
+        <Avatar name={u.name} avatar={u.avatar} size={44} />
         <div className="person-id">
           <b>{u.name}</b>
           <span className="subtle">

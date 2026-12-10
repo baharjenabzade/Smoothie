@@ -13,6 +13,7 @@ export interface User {
   onboarded_at?: string | null;
   plan: string;
   bio: string;
+  avatar?: string;
   discoverable: boolean;
   show_band: boolean;
   is_admin: boolean;
@@ -301,7 +302,7 @@ export interface ContentSummary {
 }
 export interface ContentSection { title: string; paragraphs?: string[]; lines?: { speaker: string; text: string }[] }
 export interface ContentDetail extends ContentSummary {
-  body: ContentSection[]; expressions: { phrase: string; meaning: string }[]; cue_question: QuestionOut | null;
+  body: ContentSection[]; expressions: { phrase: string; meaning: string; level?: Level; synonyms?: string[]; meaning_fa?: string }[]; cue_question: QuestionOut | null;
 }
 
 export type QuotaKind = "text_evaluation" | "voice_evaluation" | "story_adapt" | "sample_answer" | "vocab_generate" | "dictionary_ai" | "writing_evaluation";
@@ -321,7 +322,7 @@ export interface MissionsOverview {
   history: { kind: string; ref: string; points: number; created_at: string }[];
 }
 
-export interface PublicUser { id: number; name: string; bio: string; target_band: number; band: number | null; shared_club?: boolean }
+export interface PublicUser { id: number; name: string; bio: string; avatar?: string; target_band: number; band: number | null; shared_club?: boolean }
 export interface Club {
   id: number; slug: string; name: string; description: string; focus: string; band_min: number; band_max: number;
   is_official: boolean; member_count: number; is_member: boolean; role: "owner" | "member" | null; created_at: string;
