@@ -225,26 +225,7 @@ export function JournalSpreads({ stories, rtl, labels, onAction, height = "min(7
   return (
     <div ref={rootRef} className="jr-root" style={{ height }} tabIndex={0} role="region" aria-roledescription="carousel"
       aria-label={labels.region} onKeyDown={onKeyDown}>
-      <div className="jr-desk" aria-hidden="true">
-        <i className="jr-lamp" />
-        <svg className="jr-pencil" viewBox="0 0 200 24">
-          <rect x="14" y="4" width="150" height="16" rx="2" fill="#ffa37b" />
-          <rect x="14" y="4" width="150" height="5" rx="2" fill="#fff" opacity=".25" />
-          <rect x="164" y="4" width="20" height="16" fill="#e9dcc3" />
-          <path d="M184 4l14 8-14 8z" fill="#f2d7b0" />
-          <path d="M193 9l5 3-5 3z" fill="#2a2742" />
-          <rect x="2" y="4" width="14" height="16" rx="3" fill="#f26d5b" />
-          <rect x="14" y="4" width="6" height="16" fill="#c9c3d9" />
-        </svg>
-        <svg className="jr-ring" viewBox="0 0 100 100">
-          <circle cx="50" cy="50" r="40" fill="none" stroke="#c98a5a" strokeWidth="5" strokeDasharray="190 12 30 20" opacity=".55" />
-          <circle cx="52" cy="49" r="37" fill="none" stroke="#c98a5a" strokeWidth="1.5" opacity=".35" />
-        </svg>
-        <svg className="jr-clip" viewBox="0 0 30 70">
-          <path d="M10 60V14a8 8 0 0 1 16 0v40a12 12 0 0 1-24 0V20" fill="none" stroke="#d7d3e6" strokeWidth="3" strokeLinecap="round" />
-        </svg>
-        {[0, 1, 2, 3, 4, 5].map((i) => <i key={i} className={`jr-spark s${i}`} />)}
-      </div>
+      <div className="jr-glow" aria-hidden="true" />
       <div ref={stageRef} className="jr-stage" data-drag={dragging ? "" : undefined} dir="ltr"
         onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp}>
         <div className="jr-floor" aria-hidden="true" />
