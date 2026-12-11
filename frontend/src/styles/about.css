@@ -4,11 +4,13 @@
 .about-hero-text { display: grid; gap: var(--s-4); align-content: center; }
 .about-hero h1 { margin: 0; font-size: clamp(2.4rem, 5vw, 3.8rem); line-height: 1.05; text-wrap: balance; }
 .about-lead { margin: 0; font-size: var(--fs-lg); line-height: 1.6; color: var(--ink-2); max-width: 46ch; }
-.about-lanyard { position: relative; height: 620px; border-radius: 28px; overflow: hidden;
+.about-lanyard { position: relative; height: 620px; isolation: isolate; }
+/* no panel: the card hangs on the page itself, with a soft glow of the palette behind it */
+.about-lanyard::before { content: ""; position: absolute; left: 50%; top: 52%; width: 100%; aspect-ratio: 1; translate: -50% -50%; z-index: -1; pointer-events: none;
   background:
-    radial-gradient(70% 50% at 50% 0%, rgba(255, 196, 150, .25), transparent 70%),
-    radial-gradient(80% 60% at 100% 100%, rgba(242, 109, 91, .25), transparent 60%),
-    linear-gradient(160deg, #3b2f86, #1a1440); }
+    radial-gradient(closest-side, color-mix(in oklab, var(--violet) 22%, transparent), transparent 70%),
+    radial-gradient(closest-side at 65% 70%, color-mix(in oklab, var(--coral) 16%, transparent), transparent 70%);
+  filter: blur(10px); }
 .about-sec { display: grid; gap: var(--s-3); max-width: 760px; }
 .about-sec h2 { margin: 0; font-size: var(--fs-2xl, 1.8rem); }
 .about-p { margin: 0; font-size: var(--fs-md); line-height: 1.75; color: var(--ink-2); max-width: 68ch; }

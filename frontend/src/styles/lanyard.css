@@ -67,6 +67,6 @@
 .idc-sig small { display: block; margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--idc-line); font-size: 8px; letter-spacing: .08em;
   text-transform: uppercase; color: var(--idc-soft); }
 .idc-hint { position: absolute; left: 50%; bottom: 8px; translate: -50% 0; padding: 7px 14px; border-radius: 999px; white-space: nowrap; pointer-events: none;
-  background: color-mix(in oklab, var(--ink) 80%, transparent); color: var(--bg); font-size: 12px; transition: opacity .4s ease; }
+  background: var(--surface); color: var(--ink-2); border: 1px solid var(--line); font-size: 12px; transition: opacity .4s ease; }
 .idc-hint.is-hidden { opacity: 0; }
 @media (prefers-reduced-motion: reduce) { .idc-holo { animation: none; } .idc-face::after, .idc-hint { transition: none; } }
