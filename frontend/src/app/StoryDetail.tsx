@@ -1,4 +1,4 @@
-import { ArrowLeft, CheckCircle2, Pencil, Sparkles, Trash2 } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Mic, Pencil, Sparkles, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ConfirmDialog, ErrorState, Modal, PageSkeleton, PartTag, useToast } from "../components/ui";
@@ -7,6 +7,7 @@ import { useDocumentTitle, useQuery } from "../lib/hooks";
 import { useI18n } from "../lib/i18n";
 import type { AdaptResult } from "../lib/types";
 import { StoryForm } from "./Stories";
+import { StoryPolish } from "../components/StoryPolish";
 
 function highlightGaps(s: string) {
   return s.split(/(\[[^\]]+\])/g).map((part, i) => (part.startsWith("[") ? <mark key={i}>{part}</mark> : part));
@@ -66,29 +67,37 @@ export default function StoryDetail() {
       <p className="story-body" dir="auto">{s.body}</p>
       {s.topics.length > 0 && <div className="row" style={{ gap: 6, marginTop: 16 }}>{s.topics.map((tp) => <span key={tp.id} className="chip">{topicName(tp)}</span>)}</div>}
 
+      <StoryPolish story={s} onSaved={story.reload} />
+
       <section className="section-gap" aria-labelledby="cues-h">
-        <h2 className="h-sec" id="cues-h">{t("stories.detail.cueCards")}</h2>
+        <div className="cues-head">
+          <h2 className="h-sec" id="cues-h">{t("stories.detail.cueCards")}</h2>
+          {s.matches.length > 0 && <p className="muted">{t("stories.detail.cueSub", { n: fmt.num(s.matches.length) })}</p>}
+        </div>
         {s.matches.length === 0 ? <p className="muted">{t("stories.detail.noMatches")}</p> : (
           <div className="cue-list">
             {s.matches.map(({ question: q, practised }) => {
               const a = adapt[q.id];
               return (
-                <article key={q.id} className="cue-item">
-                  <div className="cue-item-top">
-                    <div className="stack" style={{ gap: 6 }}>
-                      <div className="row" style={{ gap: 8 }}>
-                        <PartTag part={2} />
-                        {practised && <span className="badge-done"><CheckCircle2 aria-hidden="true" />{t("stories.detail.practised")}</span>}
-                      </div>
-                      <h3 className="en" style={{ fontSize: "var(--fs-lg)" }}>{q.text}</h3>
-                      <ul className="en subtle" style={{ listStyle: "none", display: "grid", gap: 2 }}>{q.cue_points.map((c) => <li key={c}>– {c}</li>)}</ul>
+                <article key={q.id} className={`cue-item ${practised ? "is-done" : ""}`}>
+                  <div className="cue-card" dir="ltr" lang="en">
+                    <div className="cue-card-top">
+                      <PartTag part={2} />
+                      {practised && <span className="badge-done"><CheckCircle2 aria-hidden="true" />{t("stories.detail.practised")}</span>}
                     </div>
+                    <h3 className="cue-card-q">{q.text}</h3>
+                    {q.cue_points.length > 0 && (
+                      <>
+                        <span className="cue-card-say">You should say:</span>
+                        <ol className="cue-card-points">{q.cue_points.map((c) => <li key={c}>{c.replace(/^and /, "")}</li>)}</ol>
+                      </>
+                    )}
                   </div>
-                  <div className="row">
-                    <button type="button" className="btn btn-secondary btn-sm" onClick={() => runAdapt(q.id)} disabled={a?.busy}>
+                  <div className="cue-actions">
+                    <button type="button" className="btn btn-primary btn-sm" onClick={() => runAdapt(q.id)} disabled={a?.busy}>
                       {a?.busy ? <span className="spinner" aria-hidden="true" /> : <Sparkles />}{a?.busy ? t("stories.adapting") : t("stories.adapt")}
                     </button>
-                    <Link className="btn btn-quiet btn-sm" to={`/app/practice?part=2&q=${q.id}&story=${sid}`}>{t("stories.adapt.practise")}</Link>
+                    <Link className="btn btn-secondary btn-sm" to={`/app/practice?part=2&q=${q.id}&story=${sid}`}><Mic aria-hidden="true" />{t("stories.adapt.practise")}</Link>
                   </div>
                   {a?.error !== undefined && (
                     <div className="alert alert-error" role="alert"><div className="alert-body"><span>{errorText(a.error)}</span>

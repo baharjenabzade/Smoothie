@@ -74,7 +74,7 @@ class AccountUpdate(BaseModel):
     exam_date: date | None = None
     clear_exam_date: bool = False
     bio: str | None = Field(default=None, max_length=300)
-    avatar: str | None = Field(default=None, pattern=r"^(a([0-9]|1[01]))?$")
+    avatar: str | None = Field(default=None, pattern=r"^(a[0-7])?$")
     discoverable: bool | None = None
     show_band: bool | None = None
 
@@ -296,6 +296,11 @@ class AdaptOut(BaseModel):
     details_not_fitting: list[str]
     missing_information_questions: list[str]
     tips: list[str]
+
+
+class PolishIn(BaseModel):
+    level: Literal["realistic", "vivid", "wild"] = "realistic"
+    feedback_language: Lang = "en"
 
 
 class MemorableIn(BaseModel):

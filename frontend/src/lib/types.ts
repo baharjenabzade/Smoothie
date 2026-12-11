@@ -197,7 +197,12 @@ export interface QuestionTypeStat {
   examples: { n: number; question: string; given: string; answer: string; explain: string; test: string; created_at: string }[];
 }
 export interface CoachState {
-  report: { summary: string; focus: { skill: SkillName; title: string; why: string; practice: string }[]; language: string; created_at: string } | null;
+  report: {
+    summary: string; focus: { skill: SkillName; title: string; why: string; practice: string }[];
+    /** 7-day study plan built on the focus items (reports made before coach-2.0 have none) */
+    plan?: { day: number; skill: SkillName | "grammar" | "vocabulary"; task: string; minutes: number; focus: number }[];
+    language: string; created_at: string;
+  } | null;
   next_at: string | null;
   ready: boolean;
 }
@@ -401,6 +406,12 @@ export interface MockAllowance { premium: boolean; limit: number | null; remaini
 export interface DrillItem { id: number; category: string; original: string; correction: string; explanation: string; source?: "speaking" | "writing" }
 
 export type MemorableLevel = "realistic" | "vivid" | "wild";
+export interface StoryPolishResult {
+  body: string;
+  highlights: (Highlight & { note: string })[];
+  suggestions: { original: string; suggestion: string; why: string; kind: "grammar" | "vocabulary" | "collocation" | "detail" }[];
+  improved: string; tips: string[]; level: MemorableLevel;
+}
 export interface MemorableResult {
   answer: string;
   memory_hook: string;

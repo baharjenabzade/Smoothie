@@ -10,6 +10,7 @@ import { Landing } from "./pages/Landing";
 const AuthPage = lazy(() => import("./pages/Auth"));
 const Recovery = lazy(() => import("./pages/Recovery"));
 const Privacy = lazy(() => import("./pages/Privacy"));
+const About = lazy(() => import("./pages/About"));
 const LevelTest = lazy(() => import("./pages/LevelTest"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 const AppLayout = lazy(() => import("./app/AppLayout"));
@@ -70,6 +71,7 @@ export function App() {
                 <Route path="/forgot-password" element={<GuestOnly><Recovery mode="forgot" /></GuestOnly>} />
                 <Route path="/reset-password" element={<Recovery mode="reset" />} />
                 <Route path="/privacy" element={<Privacy />} />
+                <Route path="/about" element={<About />} />
                 <Route path="/level-test" element={<LevelTest />} />
                 <Route path="/app" element={<RequireAuth><AppLayout /></RequireAuth>}>
                   <Route index element={<Suspense fallback={<PageSkeleton />}><Dashboard /></Suspense>} />

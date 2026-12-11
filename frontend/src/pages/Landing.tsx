@@ -1,5 +1,5 @@
-import { ArrowRight, BookOpen, Check, Clock, Headphones, Menu, Lock, MessageCircle, Mic, PenLine, RotateCcw, Sparkles, Target, X } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { ArrowRight, BookOpen, Check, Clock, Headphones, Lock, MessageCircle, Mic, PenLine, RotateCcw, Sparkles, Target, X } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { HeroDeck } from "../components/HeroDeck";
 import { Intro, shouldPlayIntro } from "../components/Intro";
@@ -15,66 +15,14 @@ import { ScrollPath, useInView } from "../components/ScrollPath";
 import { api } from "../lib/api";
 import { usePrefersReducedMotion, useQuery } from "../lib/hooks";
 import { money } from "../lib/format";
-import { LangToggle, Logo, ThemeToggle } from "../components/ui";
+import { LangToggle, Logo } from "../components/ui";
 import { useAuth } from "../lib/auth";
 import { useDocumentTitle } from "../lib/hooks";
 import { useI18n, type Key } from "../lib/i18n";
 import "../styles/landing.css";
 import { LevelClimb } from "../components/LevelClimb";
+import { SiteNav } from "../components/SiteNav";
 
-function SiteNav() {
-  const { t } = useI18n();
-  const { user } = useAuth();
-  const [open, setOpen] = useState(false);
-  const btnRef = useRef<HTMLButtonElement>(null);
-  const links: [string, Key][] = [["#parts", "landing.nav.parts"], ["#features", "landing.nav.features"], ["#beyond", "landing.nav.beyond"], ["#pricing", "landing.nav.pricing"], ["#faq", "landing.nav.faq"]];
-
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") { setOpen(false); btnRef.current?.focus(); } };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [open]);
-
-  return (
-    <header className="site-nav">
-      <div className="site-nav-inner">
-        <Logo size={30} />
-        <nav className={`site-links ${open ? "is-open" : ""}`} id="site-links" aria-label={t("nav.main")}>
-          {links.map(([href, key]) => (
-            <a key={href} href={href} onClick={() => setOpen(false)}>{t(key)}</a>
-          ))}
-          <div className="site-links-mobile-actions">
-            {user ? (
-              <Link className="btn btn-primary btn-block" to="/app">{t("landing.nav.open")}</Link>
-            ) : (
-              <>
-                <Link className="btn btn-secondary btn-block" to="/login">{t("landing.nav.login")}</Link>
-                <Link className="btn btn-primary btn-block" to="/register">{t("landing.nav.start")}</Link>
-              </>
-            )}
-          </div>
-        </nav>
-        <div className="site-actions">
-          <LangToggle compact />
-          <ThemeToggle />
-          {user ? (
-            <Link className="btn btn-primary hide-sm" to="/app">{t("landing.nav.open")}</Link>
-          ) : (
-            <>
-              <Link className="btn btn-quiet hide-sm" to="/login">{t("landing.nav.login")}</Link>
-              <Link className="btn btn-primary hide-sm" to="/register">{t("landing.nav.start")}</Link>
-            </>
-          )}
-          <button ref={btnRef} type="button" className="btn btn-quiet btn-icon show-sm" aria-expanded={open}
-            aria-controls="site-links" aria-label={t("landing.nav.menu")} onClick={() => setOpen((o) => !o)}>
-            {open ? <X /> : <Menu />}
-          </button>
-        </div>
-      </div>
-    </header>
-  );
-}
 
 /* tiny live scenes under each step: pick -> answer -> fix (decorative; play once when the steps come into view) */
 /* One small, real-looking screen per step. Each plays once as the connector reaches it; only the skill picker keeps
@@ -463,6 +411,7 @@ export function Landing() {
         <div className="row-between">
           <Logo size={26} />
           <nav className="row" aria-label="Footer">
+            <Link to="/about">{t("landing.footer.about")}</Link>
             <Link to="/privacy">{t("landing.footer.privacy")}</Link>
             <LangToggle />
           </nav>

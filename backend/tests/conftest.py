@@ -14,7 +14,7 @@ from app.ai.schemas import (
     KeyPhrase, MemorableSampleOutput, BandCheckOutput, CriterionHow, ModelAnswerOutput,
     CriterionFeedback, Correction, DictionaryEnrichment, EvaluationOutput, GeneratedVocabItem, GrammarIssueOut, TermLevel, TermLevelsOutput,
     MockTestOutput, PartComment, PronunciationIssue, StoryAdaptationOutput, VocabularyGenerationOutput, VocabularyUpgrade, VoiceEvaluationOutput,
-    ParagraphNote, WritingEvaluationOutput, CoachOutput, CoachFocus, LexicalProfile, WordLevel,
+    ParagraphNote, WritingEvaluationOutput, CoachOutput, CoachFocus, CoachDay, StoryPolishOutput, StoryLanguage, StorySuggestion, LexicalProfile, WordLevel,
 )
 from app.services.dictionary import get_fetcher
 from app.core.ratelimit import limiter
@@ -59,9 +59,17 @@ class FakeProvider:
                 lexical_profile=LexicalProfile(level="B1", next_level="C1", summary="Mostly B1 words like 'good'.",
                                                words=[WordLevel(word="people", level="A1")]),
                 model_answer="Model.", limitations="")
+        if schema is StoryPolishOutput:
+            return StoryPolishOutput(
+                used_language=[StoryLanguage(phrase="Grew up", kind="collocation", note="natural"),
+                               StoryLanguage(phrase="not in the story", kind="idiom", note="x")],
+                suggestions=[StorySuggestion(original="was very happy", suggestion="was over the moon", why="idiom", kind="vocabulary"),
+                             StorySuggestion(original="made up text", suggestion="y", why="z", kind="grammar")],
+                improved="A better story.", tips=["Slow down."])
         if schema is CoachOutput:
             return CoachOutput(summary="You mostly lose marks on agreement.", focus=[
-                CoachFocus(skill="writing", title="Plural subjects", why="Seen 3 times.", practice="Do the agreement drill.")] * 3)
+                CoachFocus(skill="writing", title="Plural subjects", why="Seen 3 times.", practice="Do the agreement drill.")] * 3,
+                plan=[CoachDay(day=d, skill="grammar", task="Agreement drill", minutes=20, focus=1) for d in range(7, 0, -1)])
         if schema is DictionaryEnrichment:
             return DictionaryEnrichment(level="B2", entry_type="word", is_collocation=False, meaning="m",
                                         collocations=["make a decision"], speaking_example="e", usage_register="neutral")

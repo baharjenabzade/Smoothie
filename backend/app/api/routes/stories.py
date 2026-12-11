@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.ai import prompts
 from app.ai.provider import LLMProvider, get_provider
-from app.ai.schemas import MemorableSampleOutput, StoryAdaptationOutput
+from app.ai.schemas import MemorableSampleOutput, StoryAdaptationOutput, StoryPolishOutput
 from app.core.deps import ai_rate_limit, get_current_user
 from app.db import get_db
 from app.models import Answer, PracticeSession, Question, Story, Topic, User
@@ -14,7 +14,7 @@ from app.services import knowledge
 from app.services.bands import round_half
 from app.services.plans import check_quota, record_usage
 from app.services.sample_answers import write_checked
-from app.schemas import AdaptIn, AdaptOut, MemorableIn, MemorableOut, QuestionOut, StoryDetail, StoryIn, StoryOut, TopicOut
+from app.schemas import AdaptIn, AdaptOut, MemorableIn, PolishIn, MemorableOut, QuestionOut, StoryDetail, StoryIn, StoryOut, TopicOut
 
 router = APIRouter(prefix="/stories", tags=["stories"])
 
@@ -121,6 +121,47 @@ async def adapt_story(story_id: int, data: AdaptIn, user: User = Depends(ai_rate
     record_usage(db, user, "story_adapt")
     db.commit()
     return out.model_dump()
+
+
+def locate(body: str, phrases: list[tuple[str, str, str]]) -> list[dict]:
+    """Character ranges of quoted phrases in the story (first free occurrence; quotes not in the story are dropped)."""
+    out: list[dict] = []
+    low = body.lower()
+    for phrase, kind, note in phrases:
+        p = phrase.strip().lower()
+        if not p:
+            continue
+        i = low.find(p)
+        while i != -1 and any(i < h["end"] and i + len(p) > h["start"] for h in out):
+            i = low.find(p, i + 1)
+        if i != -1:
+            out.append({"start": i, "end": i + len(p), "kind": kind, "note": note})
+    return sorted(out, key=lambda h: h["start"])
+
+
+@router.post("/{story_id}/polish")
+async def polish_story(story_id: int, data: PolishIn, user: User = Depends(ai_rate_limit),
+                       db: Session = Depends(get_db), provider: LLMProvider = Depends(get_provider)):
+    """AI check of the learner's own story. Nothing is changed: the learner picks which edits to keep."""
+    s = _owned(db, user, story_id)
+    check_quota(db, user, "story_adapt")
+    title, body, target = s.title, s.body, user.target_band
+    db.commit()
+    out = await provider.generate(
+        system=prompts.STORY_POLISH_SYSTEM, schema=StoryPolishOutput, temperature=0.8 if data.level == "wild" else 0.5,
+        prompt=prompts.story_polish_prompt(title=title, body=body, level=data.level, target_band=target,
+                                           feedback_language=data.feedback_language))
+    record_usage(db, user, "story_adapt")
+    db.commit()
+    return {
+        "body": body,
+        "highlights": locate(body, [(u.phrase, u.kind, u.note) for u in out.used_language[:8]]),
+        # only edits whose original text really is in the story, so "accept" always has something to replace
+        "suggestions": [x.model_dump() for x in out.suggestions[:8] if x.original.strip() and x.original.strip().lower() in body.lower()],
+        "improved": out.improved.strip(),
+        "tips": out.tips[:3],
+        "level": data.level,
+    }
 
 
 @router.post("/memorable", response_model=MemorableOut)

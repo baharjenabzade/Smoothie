@@ -1,0 +1,29 @@
+/* About page (pages/About.tsx). Shares the homepage top bar (components/SiteNav.tsx). */
+.about-main { width: min(1080px, 100% - 40px); margin: 0 auto; padding: 40px 0 96px; display: grid; gap: var(--s-10); }
+.about-hero { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: var(--s-8); align-items: center; }
+.about-hero-text { display: grid; gap: var(--s-4); align-content: center; }
+.about-hero h1 { margin: 0; font-size: clamp(2.4rem, 5vw, 3.8rem); line-height: 1.05; text-wrap: balance; }
+.about-lead { margin: 0; font-size: var(--fs-lg); line-height: 1.6; color: var(--ink-2); max-width: 46ch; }
+.about-lanyard { position: relative; height: 620px; border-radius: 28px; overflow: hidden;
+  background:
+    radial-gradient(70% 50% at 50% 0%, rgba(255, 196, 150, .25), transparent 70%),
+    radial-gradient(80% 60% at 100% 100%, rgba(242, 109, 91, .25), transparent 60%),
+    linear-gradient(160deg, #3b2f86, #1a1440); }
+.about-sec { display: grid; gap: var(--s-3); max-width: 760px; }
+.about-sec h2 { margin: 0; font-size: var(--fs-2xl, 1.8rem); }
+.about-p { margin: 0; font-size: var(--fs-md); line-height: 1.75; color: var(--ink-2); max-width: 68ch; }
+.about-beliefs { list-style: none; margin: var(--s-2) 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--s-4); max-width: none; }
+.about-sec:has(.about-beliefs) { max-width: none; }
+.about-beliefs li { display: grid; gap: var(--s-2); align-content: start; padding: var(--s-5); border-radius: 20px; background: var(--surface); border: 1px solid var(--line); }
+.about-beliefs h3 { margin: 0; font-size: var(--fs-md); }
+.about-beliefs p { margin: 0; font-size: var(--fs-sm); line-height: 1.65; color: var(--ink-2); }
+.about-icon { width: 42px; height: 42px; border-radius: 13px; display: grid; place-items: center; color: #fff; background: var(--violet); }
+.about-beliefs li:nth-child(2) .about-icon { background: var(--coral); }
+.about-beliefs li:nth-child(3) .about-icon { background: var(--violet-deep); }
+.about-icon svg { width: 20px; height: 20px; }
+.about-who { padding: var(--s-6); border-radius: 24px; max-width: none;
+  background: linear-gradient(135deg, color-mix(in oklab, var(--violet) 12%, var(--surface)), color-mix(in oklab, var(--coral) 8%, var(--surface))); }
+@media (max-width: 820px) {
+  .about-hero { grid-template-columns: 1fr; }
+  .about-lanyard { height: 560px; }
+}

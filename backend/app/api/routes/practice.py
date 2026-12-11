@@ -283,7 +283,9 @@ async def make_coach(body: CoachIn, user: User = Depends(ai_rate_limit), db: Ses
                                                               feedback_language=body.feedback_language),
                                   schema=CoachOutput, temperature=0.3, timeout_seconds=60)
     content = {"summary": out.summary.strip(), "prompt_version": prompts.COACH_PROMPT_VERSION,
-               "focus": [f.model_dump() for f in out.focus[:3]]}
+               "focus": [f.model_dump() for f in out.focus[:3]],
+               "plan": [{**d.model_dump(), "day": i + 1, "minutes": min(90, max(5, d.minutes)), "focus": min(3, max(1, d.focus))}
+                        for i, d in enumerate(sorted(out.plan, key=lambda d: d.day)[:7])]}
     r = CoachReport(user_id=user.id, content=content, language=body.feedback_language)
     db.add(r)
     db.commit()
