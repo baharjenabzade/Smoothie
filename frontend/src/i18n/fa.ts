@@ -15,6 +15,10 @@ export const fa: Record<keyof typeof en, string> = {
   "nav.more": "بیشتر",
   "nav.main": "منوی اصلی",
   "nav.skip": "رفتن به محتوا",
+  "auth.signedIn.title": "الان وارد حسابت شده‌ای",
+  "auth.signedIn.as": "وارد شده با حساب {name} ({email}).",
+  "auth.signedIn.continue": "ادامه به داشبورد",
+  "auth.signedIn.switch": "خروج و ورود با حساب دیگر",
   "nav.logout": "خروج",
   "nav.startPractice": "اسپیکینگ تمرین کن",
 

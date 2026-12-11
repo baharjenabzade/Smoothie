@@ -13,6 +13,10 @@ export const en = {
   "nav.more": "More",
   "nav.main": "Main navigation",
   "nav.skip": "Skip to content",
+  "auth.signedIn.title": "You're already signed in",
+  "auth.signedIn.as": "Signed in as {name} ({email}).",
+  "auth.signedIn.continue": "Continue to your dashboard",
+  "auth.signedIn.switch": "Sign out and use another account",
   "nav.logout": "Log out",
   "nav.startPractice": "Practise speaking",
 
