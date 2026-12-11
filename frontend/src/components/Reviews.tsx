@@ -7,6 +7,7 @@ import { usePrefersReducedMotion } from "../lib/hooks";
 import { useI18n } from "../lib/i18n";
 import type { PublicReview, ReviewsOut } from "../lib/types";
 import { ConfirmDialog, Field, useToast } from "./ui";
+import { SecHead } from "./SecHead";
 
 /*
  * Real learner reviews. Everything shown comes from signed-in users through /api/reviews:
@@ -260,7 +261,7 @@ export function MyReview() {
   if (mine === undefined) return null;
   return (
     <section id="review" className="acct-sec" aria-labelledby="rv-h">
-      <h2 id="rv-h">{t("reviews.mineTitle")}</h2>
+      <SecHead id="rv-h" icon={Star} title={t("reviews.mineTitle")} />
       <form className="stack" onSubmit={submit} noValidate>
         <p className="muted">{t("reviews.mineBody")}</p>
         {mine?.hidden && <div className="alert alert-info">{t("reviews.hiddenNote")}</div>}
