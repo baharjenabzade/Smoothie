@@ -94,6 +94,7 @@
 .ex-divider { cursor: col-resize; background: var(--x-bar); border-inline: 1px solid var(--x-line); touch-action: none; }
 .ex-divider:hover { background: var(--x-line); }
 .ex-hl { background: var(--x-hl); color: inherit; cursor: pointer; }
+::highlight(ex-hl) { background-color: var(--x-hl); color: inherit; }
 .ex-hltool { position: fixed; transform: translate(-50%, calc(-100% - 8px)); z-index: 10; display: flex; gap: 2px; padding: 3px;
   background: var(--x-head); border-radius: 4px; box-shadow: 0 4px 14px rgb(0 0 0 / .25); }
 .ex-hltool button { display: inline-flex; align-items: center; gap: 4px; padding: 5px 10px; border: 0; border-radius: 3px; background: transparent; color: var(--x-head-ink); font: inherit; font-size: .85em; cursor: pointer; }
@@ -163,3 +164,4 @@
   .ex-nav-actions { margin-inline-start: auto; }
 }
 .ex-chart { display: block; max-width: 100%; height: auto; margin-top: 12px; background: #fff; }
+.ex-audio-ctl { display: inline-flex; flex-wrap: wrap; gap: 8px; }

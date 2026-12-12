@@ -158,25 +158,47 @@
 .sim-shelf-head { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--s-3); flex-wrap: wrap; margin-top: var(--s-6); }
 .sim-shelf-head .sim-h { margin: 0 0 var(--s-1); }
 .sim-shelf-head p { margin: 0; }
-.sim-shelf { list-style: none; margin: var(--s-4) 0 var(--s-6); padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: var(--s-3); }
+.sim-shelf { list-style: none; margin: var(--s-4) 0 var(--s-5); padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: var(--s-3); }
 .sim-book { display: flex; padding: 0; overflow: hidden; animation: sim-in .45s var(--ease) both; animation-delay: calc(min(var(--i), 12) * 30ms); }
 /* the spine: the book's number set large on a violet strip, darker for newer books */
 .sim-spine { flex-shrink: 0; width: 56px; display: grid; place-items: center; font-size: 1.5rem; font-weight: 800; font-variant-numeric: tabular-nums;
   color: #fff; background: linear-gradient(180deg, var(--violet), color-mix(in srgb, var(--violet) 55%, #231F42)); }
 .sim-book-body { flex: 1; min-width: 0; padding: var(--s-3) var(--s-4); display: grid; gap: var(--s-2); }
 .sim-book-body h3 { margin: 0; font-size: var(--fs-md); }
+.sim-tests > li { display: grid; }
 .sim-tests { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 .sim-test { display: flex; align-items: center; gap: 6px; min-height: 36px; padding: 6px 10px; border-radius: var(--r-sm); border: 1px solid var(--line);
   font-size: var(--fs-sm); font-weight: 600; color: var(--ink); text-decoration: none; background: var(--surface);
   transition: border-color var(--dur) var(--ease), background-color var(--dur) var(--ease); }
-.sim-test svg { width: 14px; height: 14px; margin-inline-start: auto; flex-shrink: 0; }
+.sim-test svg { width: 14px; height: 14px; flex-shrink: 0; }
+.sim-test-top svg { margin-inline-start: auto; }
+/* ready tests stack: the label row, then one icon per section the test has (a missing one is shown faint) */
+a.sim-test { flex-direction: column; align-items: stretch; gap: 6px; padding: 8px 10px; }
+.sim-test-top { display: flex; align-items: center; gap: 6px; }
+.sim-skills { display: flex; gap: 6px; }
+.sim-test .sim-skills svg { width: 15px; height: 15px; color: var(--tone); }
+.sim-test .sim-skills svg.is-missing { color: var(--ink-3); opacity: .35; }
+
+/* how much of the Cambridge shelf is ready */
+.sim-progress { display: flex; align-items: center; gap: var(--s-3); margin-top: var(--s-3); font-size: var(--fs-sm); color: var(--ink-2); }
+.sim-progress-bar { flex: 1; max-width: 320px; height: 6px; border-radius: 999px; background: var(--line); overflow: hidden; }
+.sim-progress-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--violet); }
+
+/* books not started yet: one quiet row of book numbers instead of a wall of empty tests */
+.sim-waiting { margin: 0 0 var(--s-6); padding: var(--s-4) var(--s-5); border: 1px dashed var(--line-strong); border-radius: var(--r-md); }
+.sim-waiting h3 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: var(--fs-md); }
+.sim-waiting h3 svg { width: 18px; height: 18px; color: var(--ink-3); }
+.sim-waiting p { margin: var(--s-1) 0 var(--s-3); }
+.sim-waiting ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.sim-waiting li { min-width: 40px; height: 40px; display: grid; place-items: center; padding: 0 8px; border-radius: var(--r-sm);
+  font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink-2); background: color-mix(in srgb, var(--violet) 8%, var(--surface)); }
 .sim-test .num { font-size: var(--fs-xs); color: var(--success); }
 .sim-test .sim-tag { margin-inline-start: auto; }
 .sim-test .sim-tag ~ svg, .sim-test svg ~ .sim-tag { margin-inline-start: 0; }
 a.sim-test:hover { border-color: var(--violet); background: var(--accent-soft); }
-.sim-test.is-open svg { color: var(--success); margin-inline-start: auto; }
+.sim-test.is-open .sim-test-top svg { color: var(--success); }
 .sim-test.is-locked { color: var(--ink-2); }
-.sim-test.is-locked svg { color: var(--ink-3); }
+.sim-test.is-locked .sim-test-top svg { color: var(--ink-3); }
 .sim-test.is-soon { color: var(--ink-3); border-style: dashed; background: transparent; cursor: default; }
 @keyframes sim-in { from { opacity: 0; transform: translateY(6px); } }
 @media (prefers-reduced-motion: reduce) { .sim-book { animation: none; } .sim-feature:hover { transform: none; } }

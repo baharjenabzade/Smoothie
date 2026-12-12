@@ -308,16 +308,28 @@ a.srow:hover .srow-title { color: var(--link); text-decoration: underline; text-
 .corr-why { font-size: var(--fs-sm); color: var(--ink-2); padding-top: var(--s-2); border-top: 1px dashed var(--line); }
 
 .upgrades { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--s-3); }
-.upgrade { display: grid; gap: var(--s-2); padding: var(--s-4); border-radius: var(--r-md); border: 1px solid var(--line); background: var(--surface); align-content: start; }
-.upgrade-term { display: flex; align-items: baseline; gap: var(--s-2); flex-wrap: wrap; }
-.upgrade-term .was { color: var(--ink-3); text-decoration: line-through; text-decoration-color: var(--line-strong); }
-.upgrade-term b { font-weight: 650; }
-.upgrade p { font-size: var(--fs-sm); color: var(--ink-2); }
-.upgrade .btn { justify-self: start; }
-.upgrades-note { margin-bottom: var(--s-4); max-width: 70ch; }
-.upgrade-type { justify-self: start; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--ink-2); }
-.upgrade-type.t-collocation { background: color-mix(in srgb, var(--coral) 18%, transparent); }
-.upgrade-type.t-phrasal_verb { background: color-mix(in srgb, var(--peach) 30%, transparent); }
+/* vocabulary upgrade card: the learner's word and level, then the better word and level, then it in use */
+.upg { --tone: var(--violet); position: relative; display: grid; gap: var(--s-3); align-content: start; padding: var(--s-4);
+  border-radius: 18px; border: 1px solid var(--line); background: var(--surface); overflow: hidden; }
+.upg-word { --tone: var(--violet); } .upg-collocation { --tone: var(--coral); } .upg-phrasal_verb { --tone: var(--peach); }
+.upg-idiom { --tone: var(--link); } .upg-expression { --tone: var(--violet-deep); }
+.upg-top { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); }
+.upg-type { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 650;
+  color: var(--ink); background: color-mix(in oklab, var(--tone) 20%, transparent); }
+.upg-type svg { width: 13px; height: 13px; color: var(--tone); }
+.upg-swap { display: grid; gap: 6px; padding: var(--s-3); border-radius: 14px; text-align: left;
+  background: color-mix(in oklab, var(--tone) 9%, var(--surface-2)); border: 1px solid color-mix(in oklab, var(--tone) 22%, transparent); }
+.upg-was { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; color: var(--ink-3); font-size: var(--fs-sm); }
+.upg-k { width: 100%; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; }
+.upg-was s { text-decoration-color: var(--line-strong); }
+.upg-arrow { width: 16px; height: 16px; color: var(--tone); }
+.upg-now { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.upg-now b { font-size: var(--fs-lg); font-weight: 700; color: var(--ink); line-height: 1.3; }
+.upg-meaning { margin: 0; font-size: var(--fs-sm); color: var(--ink-2); line-height: 1.5; }
+.upg-example { margin: 0; padding-inline-start: var(--s-3); border-inline-start: 2px solid var(--line-strong); font-style: italic;
+  font-size: var(--fs-sm); color: var(--ink-2); line-height: 1.55; text-align: left; }
+.upg-example mark { font-style: normal; font-weight: 650; color: var(--ink); background: color-mix(in oklab, var(--tone) 22%, transparent); border-radius: 4px; padding: 0 2px; }
+.upg-save { justify-self: start; }
 
 .model { padding: var(--s-6); border-radius: var(--r-lg); background: var(--surface-2); display: grid; gap: var(--s-3); }
 .model p.en { font-size: var(--fs-md); line-height: 1.75; white-space: pre-line; max-width: 72ch; }
@@ -1365,7 +1377,7 @@ mark.cefr-C { font-weight: 600; }
 }
 @keyframes goal-arc { from { stroke-dashoffset: var(--c); } }
 @keyframes goal-rise { from { transform: scaleY(0.15); } }
-#review { scroll-margin-top: 24px; }
+#review { scroll-margin-top: 72px; }   /* clear the sticky section menu on the Account page */
 
 /* ---------- scrollbars: a slim rail with a blend-coloured thumb, no arrow buttons ---------- */
 * { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--violet) 55%, transparent) transparent; }
@@ -1802,13 +1814,6 @@ mark.cefr-C { font-weight: 600; }
 .coach-icon { flex: none; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; color: var(--violet); background: var(--accent-soft); }
 .coach-icon svg { width: 20px; height: 20px; }
 .coach-summary { margin: 0; font-size: var(--fs-lg); line-height: 1.55; color: var(--ink); max-width: 70ch; }
-.coach-focus { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: var(--s-3); counter-reset: focus; }
-.coach-focus li { counter-increment: focus; position: relative; display: grid; gap: 6px; align-content: start; padding: var(--s-4); border-radius: var(--r-md);
-  background: var(--surface-2); border: 1px solid var(--line); }
-.coach-focus li::after { content: counter(focus); position: absolute; top: 10px; inset-inline-end: 14px; font-family: var(--font-display); font-size: 1.6rem; color: var(--ink-3); opacity: .45; }
-.coach-focus h3 { margin: 0; font-size: var(--fs-md); padding-inline-end: 24px; }
-.coach-focus p { margin: 0; font-size: var(--fs-sm); line-height: 1.5; }
-.coach-practice b { color: var(--ink); }
 .coach-skill { justify-self: start; display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 650; padding: 2px 8px; border-radius: 999px;
   color: var(--tone, var(--violet)); background: color-mix(in srgb, var(--tone, var(--violet)) 14%, transparent); }
 .coach-skill svg { width: 13px; height: 13px; }
@@ -1816,6 +1821,43 @@ mark.cefr-C { font-weight: 600; }
 .coach-skill.sk-reading { --tone: var(--peach); } .coach-skill.sk-listening { --tone: var(--link); }
 .coach-skill.sk-grammar { --tone: var(--violet-deep); } .coach-skill.sk-vocabulary { --tone: var(--coral); }
 .coach-next { margin: 0; }
+/* focus: a ranked list, most important first; each ends in a clear next step with a button into the app */
+.coach-focus { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-3); }
+.coach-focus li { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: var(--s-3); padding: var(--s-4); border-radius: 18px;
+  background: var(--surface-2); border: 1px solid var(--line); }
+.coach-focus li:first-child { border-color: color-mix(in oklab, var(--violet) 45%, var(--line));
+  background: linear-gradient(135deg, color-mix(in oklab, var(--violet) 12%, var(--surface-2)), var(--surface-2)); }
+.coach-rank { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; font-family: var(--font-display);
+  font-size: 1.4rem; color: #fff; background: var(--violet-deep); }
+.coach-focus li:first-child .coach-rank { background: linear-gradient(135deg, var(--coral), var(--violet)); }
+.coach-focus-body { display: grid; gap: 6px; min-width: 0; }
+.coach-focus h3 { margin: 0; font-size: var(--fs-md); text-align: start; }
+.coach-focus p { margin: 0; font-size: var(--fs-sm); line-height: 1.55; text-align: start; }
+.coach-practice { display: grid; gap: 6px; margin-top: var(--s-2); padding: var(--s-3); border-radius: 14px; background: var(--surface); }
+.coach-practice b { font-size: var(--fs-xs); color: var(--link); text-transform: uppercase; letter-spacing: .04em; }
+.coach-practice p { color: var(--ink); }
+.coach-practice .btn { justify-self: start; }
+/* plan: a 7-day timeline with today marked and days the learner can tick off */
+.coach-plan { display: grid; gap: var(--s-3); }
+.coach-plan-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3); }
+.coach-plan-head h3 { margin: 0; font-size: var(--fs-md); flex: 1 1 auto; }
+.coach-progress { width: 120px; height: 8px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+.coach-progress span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--coral), var(--violet)); transition: width 400ms cubic-bezier(.16, 1, .3, 1); }
+.coach-plan ol { list-style: none; margin: 0; padding: 0 0 var(--s-2); display: grid; grid-auto-flow: column; grid-auto-columns: minmax(190px, 1fr);
+  gap: var(--s-2); overflow-x: auto; scroll-snap-type: x mandatory; }
+.coach-plan li { scroll-snap-align: start; display: grid; gap: 8px; align-content: start; padding: var(--s-3); border-radius: 16px;
+  background: var(--surface); border: 1px solid var(--line); transition: opacity 200ms var(--ease), border-color 200ms var(--ease); }
+.coach-plan li.is-today { border-color: var(--coral); box-shadow: 0 8px 20px -12px var(--coral); }
+.coach-plan li.is-done { opacity: .6; }
+.coach-plan li.is-done p { text-decoration: line-through; text-decoration-color: color-mix(in oklab, var(--ink) 40%, transparent); }
+.coach-plan li p { margin: 0; font-size: var(--fs-sm); color: var(--ink); line-height: 1.5; text-align: start; }
+.coach-day-top { display: flex; align-items: center; gap: 8px; }
+.coach-day { font-family: var(--font-display); font-size: var(--fs-md); color: var(--ink); }
+.coach-today { padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; color: #fff; background: var(--coral); }
+.coach-check { margin-inline-start: auto; display: grid; }
+.coach-check input { width: 20px; height: 20px; accent-color: var(--violet); cursor: pointer; }
+.coach-mins { font-size: var(--fs-xs); color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.coach-plan .coach-skill { justify-self: start; }
 .story-starter { position: relative; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: var(--s-6); align-items: center;
   padding: var(--s-7, 28px); border-radius: 26px; border: 1px solid color-mix(in oklab, var(--violet) 30%, var(--line));
   background: radial-gradient(90% 120% at 100% 0%, color-mix(in oklab, var(--coral) 16%, transparent), transparent 60%),
@@ -1872,14 +1914,6 @@ mark.cefr-C { font-weight: 600; }
   border-radius: 14px; background: var(--accent-soft); font-weight: 600; }
 .polish-rewrite { min-height: 180px; line-height: 1.7; }
 @media (prefers-reduced-motion: reduce) { .polish-sugs li { animation: none; } }
-.coach-plan { display: grid; gap: var(--s-3); }
-.coach-plan h3 { margin: 0; font-size: var(--fs-md); }
-.coach-plan ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: var(--s-2); }
-.coach-plan li { display: grid; gap: 6px; align-content: start; padding: var(--s-3); border-radius: var(--r-md); background: var(--surface); border: 1px solid var(--line); }
-.coach-plan li p { margin: 0; font-size: var(--fs-sm); color: var(--ink); line-height: 1.5; }
-.coach-day { font-family: var(--font-display); font-size: var(--fs-md); color: var(--ink); }
-.coach-mins { font-size: var(--fs-xs); color: var(--ink-3); font-variant-numeric: tabular-nums; }
-.coach-plan .coach-skill { justify-self: start; }
 .coach-reading { display: grid; gap: 10px; }
 .coach-reading i { height: 10px; border-radius: 5px; background: linear-gradient(90deg, var(--line) 0 40%, color-mix(in srgb, var(--violet) 35%, var(--line)) 50%, var(--line) 60% 100%) 0 0 / 250% 100%; }
 .coach-reading i:nth-child(2) { width: 85%; } .coach-reading i:nth-child(3) { width: 60%; }
@@ -1983,3 +2017,4 @@ mark.cefr-C { font-weight: 600; }
 .quiz-feedback.is-wrong > b { color: var(--danger); }
 @media (prefers-reduced-motion: reduce) { .quiz-bar span, .quiz-option { transition: none; } }
 .cluster-title .en-name, .topic-name .en-name { justify-self: start; }
+.acct-level { display: grid; gap: 6px; justify-items: start; }

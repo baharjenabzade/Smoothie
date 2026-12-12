@@ -394,7 +394,7 @@ def import_content(data: ImportIn, _: User = A, db: Session = Depends(get_db)):
 
 class DocIn(BaseModel):
     title: str = Field(min_length=2, max_length=200)
-    kind: Literal["sample_answer", "band_notes", "vocabulary", "tips", "notes"] = "notes"
+    kind: Literal["sample_answer", "band_notes", "vocabulary", "tips", "notes", "writing_task1", "writing_task2"] = "notes"
     source: str = Field(default="", max_length=120)
     part: int | None = Field(default=None, ge=1, le=3)
     text: str = Field(min_length=20, max_length=500_000)

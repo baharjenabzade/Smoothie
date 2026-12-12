@@ -11,6 +11,8 @@ import { useI18n, type Key } from "../lib/i18n";
 import type { Cluster, Story } from "../lib/types";
 
 // pictures for whole topic groups (public/story-art/<group>.webp); groups without one get drawn art
+// a picture for one topic beats its group's picture (public/story-art/<name>.webp)
+const TOPIC_ART: Record<string, string> = { food: "food" };
 const STORY_ART: Record<string, string> = Object.fromEntries(
   ["work_study", "technology", "places", "people", "education", "environment", "health", "money", "time", "culture"].map((g) => [g, g]));
 
@@ -142,7 +144,7 @@ function MyStories() {
 
   if ((stories.loading && !stories.data) || (topics.loading && !topics.data)) return <PageSkeleton />;
   const groupOf = new Map((topics.data ?? []).flatMap((c) => c.topics.map((tp) => [tp.slug, c.key] as const)));
-  const storyArt = (slug?: string) => { const g = slug ? STORY_ART[groupOf.get(slug) ?? ""] : undefined; return g ? `/story-art/${g}.webp` : undefined; };
+  const storyArt = (slug?: string) => { const g = slug ? TOPIC_ART[slug] ?? STORY_ART[groupOf.get(slug) ?? ""] : undefined; return g ? `/story-art/${g}.webp` : undefined; };
   if (stories.error || topics.error) return <ErrorState error={stories.error || topics.error} onRetry={() => { stories.reload(); topics.reload(); }} />;
 
   return (

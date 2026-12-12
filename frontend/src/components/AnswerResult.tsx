@@ -1,9 +1,9 @@
-import { AlertTriangle, ArrowRight, AudioLines, Bookmark, BookmarkCheck, Check, CircleAlert, Info, Mic, Volume2 } from "lucide-react";
+import { AlertTriangle, ArrowRight, AudioLines, Check, CircleAlert, Info, Mic, Volume2 } from "lucide-react";
 import { speak, ttsSupported } from "../lib/speech";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { api, ApiError } from "../lib/api";
-import { useI18n, type Key } from "../lib/i18n";
+import { useI18n } from "../lib/i18n";
 import type { AnswerOut } from "../lib/types";
 import { useToast } from "./ui";
 import { CriteriaBoard } from "./CriteriaBoard";
@@ -11,6 +11,7 @@ import { AutoCardsNote, CompareCard, SpeakingStats } from "./AnswerProgress";
 import { ModelHighlighter } from "./Highlighter";
 import { LexicalProfilePanel } from "./LexicalProfile";
 import { ShadowWithProgress } from "./Shadowing";
+import { UpgradeCard } from "./UpgradeCard";
 import { MemorableSample } from "./MemorableSample";
 import { BandSelect, CheckBadge, snapBand } from "./SampleBand";
 
@@ -46,7 +47,7 @@ export function AnswerResult({ answer, actions, showAnswer = false, headingLevel
     setSaved((s) => ({ ...s, [i]: "saving" }));
     try {
       await api.addVocab({
-        term: u.upgrade, type: (u.type as never) || "word", meaning: u.meaning, example: u.example,
+        term: u.upgrade, type: (u.type as never) || "word", meaning: u.meaning, example: u.example, level: u.level ?? "",
         topic: answer.question.topics[0] ? topicName(answer.question.topics[0]) : "", source: "suggestion",
       });
       setSaved((s) => ({ ...s, [i]: "saved" }));
@@ -135,17 +136,7 @@ export function AnswerResult({ answer, actions, showAnswer = false, headingLevel
           <p className="subtle upgrades-note">{t("result.upgradesNote")}</p>
           <div className="upgrades">
             {f.vocabulary_upgrades.map((u, i) => (
-              <div key={i} className="upgrade">
-                {u.type && <span className={`upgrade-type t-${u.type}`}>{t(`vocab.type.${u.type}` as Key)}</span>}
-                <div className="upgrade-term en"><span className="was">{u.original}</span><b>{u.upgrade}</b></div>
-                {u.meaning && <p>{u.meaning}</p>}
-                {u.example && <p className="en"><i>{u.example}</i></p>}
-                <button type="button" className="btn btn-secondary btn-sm" onClick={() => saveUpgrade(i)} disabled={!!saved[i]}
-                  aria-label={`${saved[i] === "saved" ? t("result.savedWord") : t("result.saveWord")}: ${u.upgrade}`}>
-                  {saved[i] === "saved" ? <BookmarkCheck /> : <Bookmark />}
-                  {saved[i] === "saved" ? t("result.savedWord") : t("result.saveWord")}
-                </button>
-              </div>
+              <UpgradeCard key={i} u={u} saved={saved[i]} onSave={() => saveUpgrade(i)} />
             ))}
           </div>
         </section>

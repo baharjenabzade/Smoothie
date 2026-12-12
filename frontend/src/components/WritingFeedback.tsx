@@ -2,6 +2,7 @@ import { ArrowRight, BookA, CheckCircle2, Layers, ListChecks, Shapes, Target } f
 import { Link } from "react-router-dom";
 import { api } from "../lib/api";
 import { ModelHighlighter } from "./Highlighter";
+import { UpgradeCard } from "./UpgradeCard";
 import { CefrText, LexicalProfilePanel } from "./LexicalProfile";
 import { useAuth } from "../lib/auth";
 import { useI18n, type Key } from "../lib/i18n";
@@ -82,15 +83,9 @@ export function WritingFeedback({ a }: { a: WritingAnswer }) {
       {f.vocabulary_upgrades.length > 0 && (
         <section className="panel">
           <h3>{t("result.upgrades")}</h3>
-          <ul className="wfb-fixes">
-            {f.vocabulary_upgrades.map((v, i) => (
-              <li key={i}>
-                <p dir="ltr" lang="en">{v.original} → <b>{v.upgrade}</b></p>
-                <p className="muted">{v.meaning}</p>
-                <p className="subtle" dir="ltr" lang="en">{v.example}</p>
-              </li>
-            ))}
-          </ul>
+          <div className="upgrades">
+            {f.vocabulary_upgrades.map((v, i) => <UpgradeCard key={i} u={v} written />)}
+          </div>
         </section>
       )}
 

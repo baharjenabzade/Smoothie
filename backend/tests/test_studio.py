@@ -144,3 +144,25 @@ def test_only_admins_can_create_clubs(client):
     client.cookies.clear()
     make_admin(client)
     assert client.post("/api/clubs", json=club).status_code == 201
+
+
+def test_writing_course_notes_reach_writing_marking_but_not_speaking(client, provider):
+    make_admin(client)
+    note = ("Zoos and animal conservation: a band 9 discussion essay presents both views on zoos, then gives a clear "
+            "opinion. Useful language: habitat protection, breeding programmes, endangered species.")
+    r = client.post("/api/studio/docs", json={"title": "Zoo essay notes", "kind": "writing_task2", "text": note,
+                                              "source": "Course pack", "rights_confirmed": True})
+    assert r.status_code == 201, r.text
+    p = next(x for x in client.get("/api/writing/prompts").json()["items"] if x["task"] == 2)
+    text = "Zoos keep endangered species safe, but some people say animals suffer there. " * 6
+    assert client.post("/api/writing/evaluate", json={"prompt_id": p["id"], "text": text}).status_code == 201
+    # the evaluation may or may not match this prompt's topic; the note must at least be offered when the topic fits
+    from app.api.routes.writing import writing_refs
+    from app.db import get_db
+    from app.main import app
+    db = next(app.dependency_overrides[get_db]())
+    assert [r["title"] for r in writing_refs(db, "Some people think zoos are cruel. Discuss both views.", 2)] == ["Zoo essay notes"]
+    assert writing_refs(db, "Some people think zoos are cruel. Discuss both views.", 1) == []   # Task 1 only gets Task 1 notes
+    # speaking feedback never sees Writing course notes
+    from app.services import knowledge
+    assert all(not r["kind"].startswith("writing") for r in knowledge.search(db, "zoos animal conservation endangered species", k=5))

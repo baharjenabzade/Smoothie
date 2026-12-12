@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import func, or_, select
@@ -29,6 +30,7 @@ def list_vocab(
     type: str | None = Query(None, max_length=30),
     source: str | None = Query(None, max_length=30),
     level: str | None = Query(None, max_length=2),
+    group: Literal["words", "grammar"] | None = Query(None),  # grammar = saved corrections, words = everything else
     limit: int = Query(50, ge=1, le=200),
     offset: int = Query(0, ge=0),
     user: User = Depends(get_current_user),
@@ -47,6 +49,10 @@ def list_vocab(
         stmt = stmt.where(VocabularyItem.source == source)
     if level:
         stmt = stmt.where(VocabularyItem.level == level)
+    if group == "grammar":
+        stmt = stmt.where(VocabularyItem.source == "correction")
+    elif group == "words":
+        stmt = stmt.where(VocabularyItem.source != "correction")
     total = db.scalar(select(func.count()).select_from(stmt.subquery())) or 0
     items = list(db.scalars(stmt.order_by(VocabularyItem.created_at.desc(), VocabularyItem.id.desc())
                             .limit(limit).offset(offset)))
@@ -84,7 +90,7 @@ async def generate_vocab(data: GenerateIn, user: User = Depends(ai_rate_limit), 
     existing = {k: i for k, i in db.execute(select(VocabularyItem.term_key, VocabularyItem.id)
                                              .where(VocabularyItem.user_id == user.id)).all()}
     check_quota(db, user, "vocab_generate")
-    target = user.target_band
+    target, lv = user.target_band, user.level_cefr
     from app.services import knowledge
     refs = knowledge.search(db, data.topic, k=2)
     db.commit()
@@ -92,7 +98,7 @@ async def generate_vocab(data: GenerateIn, user: User = Depends(ai_rate_limit), 
         system=prompts.VOCAB_SYSTEM,
         prompt=prompts.vocab_prompt(topic=data.topic, count=data.count, target_band=target,
                                     feedback_language=data.feedback_language, exclude=list(existing),
-                                    references=refs, level=data.level),
+                                    references=refs, level=data.level) + ("" if data.level else prompts.level_note(lv)),  # a level picked here wins
         schema=VocabularyGenerationOutput, temperature=0.5,
     )
     result = []

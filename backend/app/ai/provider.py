@@ -25,7 +25,7 @@ class LLMProvider(Protocol):
     async def generate(self, *, system: str, prompt: str, schema: type[T], temperature: float = 0.3,
                        audio: tuple[bytes, str] | None = None,
                        audio_parts: list[tuple[str, bytes, str]] | None = None,
-                       timeout_seconds: int | None = None) -> T: ...
+                       timeout_seconds: int | None = None, model: str | None = None) -> T: ...
 
 
 class GeminiProvider:
@@ -44,7 +44,17 @@ class GeminiProvider:
     async def generate(self, *, system: str, prompt: str, schema: type[T], temperature: float = 0.3,
                        audio: tuple[bytes, str] | None = None,
                        audio_parts: list[tuple[str, bytes, str]] | None = None,
-                       timeout_seconds: int | None = None) -> T:
+                       timeout_seconds: int | None = None, model: str | None = None) -> T:
+        if model and model != self.model:
+            # a stronger model for this task; fall back to the default one if it is out of quota or unavailable
+            try:
+                return await self._generate(system, prompt, schema, temperature, audio, audio_parts, timeout_seconds, model)
+            except AIError as exc:
+                if exc.code not in ("ai_quota", "ai_unavailable"):  # not timeouts: the learner would wait twice
+                    raise
+        return await self._generate(system, prompt, schema, temperature, audio, audio_parts, timeout_seconds, self.model)
+
+    async def _generate(self, system, prompt, schema, temperature, audio, audio_parts, timeout_seconds, use_model):
         types = self._types
         if audio_parts:  # several labelled recordings in order (a whole mock test)
             contents: list | str = []
@@ -64,7 +74,7 @@ class GeminiProvider:
             # Gemini answers "503 UNAVAILABLE" in short demand spikes: two quick retries usually get through
             for attempt in range(3):
                 try:
-                    resp = await self._client.aio.models.generate_content(model=self.model, contents=contents, config=config)
+                    resp = await self._client.aio.models.generate_content(model=use_model, contents=contents, config=config)
                     break
                 except Exception as exc:
                     if attempt == 2 or not ("503" in str(exc) or "unavailable" in str(exc).lower()):

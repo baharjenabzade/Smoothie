@@ -109,8 +109,13 @@ def _ensure(db: Session) -> None:
                       avgdl=(sum(e.length for e in entries) / len(entries)) if entries else 1.0)
 
 
+WRITING_KINDS = {"writing_task1", "writing_task2"}
+
+
 def search(db: Session, query: str, k: int = 3, part: int | None = None, min_score: float = 1.0,
-           k1: float = 1.4, b: float = 0.75) -> list[dict]:
+           k1: float = 1.4, b: float = 0.75, kinds: set[str] | None = None) -> list[dict]:
+    """BM25 over the reference library. `kinds` limits it to those kinds; without it, Writing material is left out
+    (it would only be noise for Speaking)."""
     _ensure(db)
     q = set(tokens(query))
     if not q:
@@ -120,6 +125,8 @@ def search(db: Session, query: str, k: int = 3, part: int | None = None, min_sco
         n = len(entries)
         scored = []
         for e in entries:
+            if (e.kind not in kinds) if kinds else (e.kind in WRITING_KINDS):
+                continue
             if part and e.part and e.part != part:
                 continue  # a document tagged for another speaking part is noise here (e.g. Part 2 stories for Part 1)
             score = 0.0

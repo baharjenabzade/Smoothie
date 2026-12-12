@@ -44,7 +44,9 @@ class GrammarIssueOut(BaseModel):
 
 class VocabularyUpgrade(BaseModel):
     original: str
+    original_level: Literal["A1", "A2", "B1", "B2", "C1", "C2"]  # CEFR level of the learner's own word
     upgrade: str
+    level: Literal["A1", "A2", "B1", "B2", "C1", "C2"]  # CEFR level of the suggested word or phrase
     type: VocabType
     meaning: str
     example: str

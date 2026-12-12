@@ -99,13 +99,13 @@ async def submit_test(
         clip_stats = []
     clip_stats += [{}] * (len(t.questions) - len(clip_stats))
     lang = feedback_language if feedback_language in ("en", "fa") else "en"
-    target = user.target_band
+    target, level = user.target_band, user.level_cefr
     questions = list(t.questions)
     db.commit()  # don't hold the connection while the AI grades
 
     out = await provider.generate(
         system=prompts.MOCK_SYSTEM,
-        prompt=prompts.mock_prompt(questions=questions, target_band=target, feedback_language=lang),
+        prompt=prompts.mock_prompt(questions=questions, target_band=target, feedback_language=lang) + prompts.level_note(level),
         schema=MockTestOutput, temperature=0.2, audio_parts=clips, timeout_seconds=180,
     )
     t = _owned(db, user, test_id)
