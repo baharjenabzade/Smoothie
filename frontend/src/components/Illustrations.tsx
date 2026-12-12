@@ -160,12 +160,31 @@ function rng(seed: number) {
 const TINTS = ["var(--accent-soft)", "var(--peach-soft)", "var(--coral-soft)", "var(--surface-2)"];
 const INKS = ["var(--violet)", "var(--coral)", "var(--peach)", "var(--violet-deep)"];
 
+/** Slugs with an illustrated cover in public/covers (generated from docs/cover-prompts.md). */
+const PHOTO_COVERS = new Set([
+  "the-new-cafe", "podcast-talking-about-your-day", "podcast-extend-part-1", "podcast-signposting-part-2",
+  "podcast-balanced-opinions", "bbc-6-minute-english", "bbc-the-english-we-speak", "reader-city-gardens",
+  "reader-why-we-remember-stories", "reader-power-of-pauses", "two-cities-one-summer", "lost-on-the-bus",
+  "part-2-storytellers", "the-interview-i-almost-missed", "grandmothers-recipe-book", "the-lighthouse-notebook",
+  "the-swimming-lesson", "the-quiet-carriage", "voa-learning-english", "band-7-push", "small-talk-daily",
+  "tech-and-society", "persian-speakers",
+]);
+
 /** A unique, repeatable composition for any seed (a story slug, a club, a topic): sun + blended S-waves. */
 export function Cover({ seed, height = 96, className = "", children, story }: {
   seed: string; height?: number; className?: string; children?: ReactNode;
   /** library items: pass the title to get a hand-drawn scene that matches the story (falls back to waves) */
   story?: string;
 }) {
+  if (story !== undefined && PHOTO_COVERS.has(seed)) {
+    return (
+      <div className={`cover is-photo ${className}`} style={{ height }}>
+        <img className="cover-fill" src={`/covers/${seed}.webp`} alt="" loading="lazy" decoding="async" />
+        <img src={`/covers/${seed}.webp`} alt="" loading="lazy" decoding="async" />
+        {children && <div className="cover-overlay">{children}</div>}
+      </div>
+    );
+  }
   const scene = story !== undefined ? storyScene(seed, story) : null;
   if (scene) {
     return (

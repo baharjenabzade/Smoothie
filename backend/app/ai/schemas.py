@@ -87,6 +87,27 @@ class StoryAdaptationOutput(BaseModel):
     tips: list[str]
 
 
+class StoryLanguage(BaseModel):
+    phrase: str
+    kind: Literal["collocation", "grammar", "linking", "idiom"]
+    note: str
+
+
+class StorySuggestion(BaseModel):
+    original: str
+    suggestion: str
+    why: str
+    kind: Literal["grammar", "vocabulary", "collocation", "detail"]
+
+
+class StoryPolishOutput(BaseModel):
+    """A check of the learner's own story: the good language they used, edits they can take or leave, and a rewrite."""
+    used_language: list[StoryLanguage]
+    suggestions: list[StorySuggestion]
+    improved: str
+    tips: list[str]
+
+
 CEFR = Literal["A1", "A2", "B1", "B2", "C1", "C2"]
 
 
@@ -220,7 +241,16 @@ class CoachFocus(BaseModel):
     practice: str
 
 
+class CoachDay(BaseModel):
+    day: int
+    skill: Literal["speaking", "writing", "reading", "listening", "grammar", "vocabulary"]
+    task: str
+    minutes: int
+    focus: int  # which focus item (1-3) this day works on
+
+
 class CoachOutput(BaseModel):
-    """The AI coach: what the learner's own data says, and three concrete things to practise next."""
+    """The AI coach: what the learner's own data says, three things to practise, and a 7-day plan built on them."""
     summary: str
     focus: list[CoachFocus]
+    plan: list[CoachDay]

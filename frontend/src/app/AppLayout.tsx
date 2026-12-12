@@ -1,3 +1,4 @@
+import { AvatarArt, AVATARS } from "../components/AvatarArt";
 import {
   Bell, BookA, BookOpen, ClipboardCheck, Flag, Home, Star, PenTool, History, Layers, LayoutDashboard, LineChart, LogOut, MessagesSquare, MoreHorizontal, PenLine, Sparkles, Timer, UserRound, UsersRound,
 } from "lucide-react";
@@ -90,7 +91,7 @@ export default function AppLayout() {
       <a className="skip-link" href="#app-main">{t("nav.skip")}</a>
 
       <aside className="sidebar">
-        <div className="sidebar-logo"><Logo to="/app" size={28} /></div>
+        <div className="sidebar-logo"><Logo size={28} /></div>
         <nav aria-label={t("nav.main")} className="sidenav" ref={navRef} onScroll={updateFades}>
           <NavLink to="/app/notifications" className="sidenav-link" aria-label={bellLabel}>
             <span className="notif-icon"><Bell aria-hidden="true" />{badge}</span><span>{t("nav.notifications")}</span>
@@ -121,7 +122,7 @@ export default function AppLayout() {
             <LangToggle />
           </div>
           <div className="sidebar-user">
-            <span className="avatar" aria-hidden="true">{initials}</span>
+            {user?.avatar && AVATARS[user.avatar] ? <AvatarArt id={user.avatar} size={30} /> : <span className="avatar" aria-hidden="true">{initials}</span>}
             <span className="grow sidebar-user-name" title={user?.email}>{user?.name}</span>
             <button type="button" className="btn btn-quiet btn-icon btn-sm" onClick={doLogout} aria-label={t("nav.logout")} title={t("nav.logout")}>
               <LogOut className="flip" />
@@ -131,7 +132,7 @@ export default function AppLayout() {
       </aside>
 
       <header className="topbar">
-        <Logo to="/app" size={26} />
+        <Logo size={26} />
         <div className="row" style={{ gap: 0 }}>
           <NavLink to="/app/notifications" className="btn btn-quiet btn-icon notif-top" aria-label={bellLabel} title={bellLabel}>
             <span className="notif-icon"><Bell aria-hidden="true" />{badge}</span>

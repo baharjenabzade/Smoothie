@@ -1,8 +1,9 @@
 import { lazy, Suspense, type ReactNode } from "react";
-import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { BrowserRouter, Link, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { Loader } from "./components/Loader";
 import { PageSkeleton, ToastProvider } from "./components/ui";
 import { AuthProvider, useAuth } from "./lib/auth";
+import { useI18n } from "./lib/i18n";
 import { PrefsProvider } from "./lib/prefs";
 import { Landing } from "./pages/Landing";
 
@@ -10,6 +11,7 @@ import { Landing } from "./pages/Landing";
 const AuthPage = lazy(() => import("./pages/Auth"));
 const Recovery = lazy(() => import("./pages/Recovery"));
 const Privacy = lazy(() => import("./pages/Privacy"));
+const About = lazy(() => import("./pages/About"));
 const LevelTest = lazy(() => import("./pages/LevelTest"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 const AppLayout = lazy(() => import("./app/AppLayout"));
@@ -49,10 +51,22 @@ function RequireAuth({ children }: { children: ReactNode }) {
   return <>{children}</>;
 }
 
+/** Login, sign-up and password pages. Someone already signed in sees who they are and can switch account,
+ *  instead of being bounced to the dashboard with no way to use another email. */
 function GuestOnly({ children }: { children: ReactNode }) {
-  const { user, status } = useAuth();
+  const { user, status, logout } = useAuth();
+  const { t } = useI18n();
   if (status === "loading") return <div className="boot"><Loader /></div>;
-  if (user) return <Navigate to="/app" replace />;
+  if (user) return (
+    <div className="signed-in-gate">
+      <div className="signed-in-card" role="status">
+        <h1>{t("auth.signedIn.title")}</h1>
+        <p className="muted">{t("auth.signedIn.as", { name: user.name, email: user.email })}</p>
+        <Link className="btn btn-primary btn-block" to="/app">{t("auth.signedIn.continue")}</Link>
+        <button type="button" className="btn btn-secondary btn-block" onClick={logout}>{t("auth.signedIn.switch")}</button>
+      </div>
+    </div>
+  );
   return <>{children}</>;
 }
 
@@ -70,6 +84,7 @@ export function App() {
                 <Route path="/forgot-password" element={<GuestOnly><Recovery mode="forgot" /></GuestOnly>} />
                 <Route path="/reset-password" element={<Recovery mode="reset" />} />
                 <Route path="/privacy" element={<Privacy />} />
+                <Route path="/about" element={<About />} />
                 <Route path="/level-test" element={<LevelTest />} />
                 <Route path="/app" element={<RequireAuth><AppLayout /></RequireAuth>}>
                   <Route index element={<Suspense fallback={<PageSkeleton />}><Dashboard /></Suspense>} />

@@ -1,5 +1,6 @@
 import asyncio
 import logging
+import mimetypes
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -138,6 +139,7 @@ app.include_router(api)
 
 # Serve the built frontend (npm run build) from the same origin in production.
 DIST = Path(__file__).resolve().parents[2] / "frontend" / "dist"
+mimetypes.add_type("image/webp", ".webp")  # missing from some OS tables (Windows), so covers came back as octet-stream
 class HashedAssets(StaticFiles):
     """Vite puts a content hash in every asset name, so browsers may keep them for a year."""
     async def get_response(self, path, scope):

@@ -64,8 +64,8 @@ export default function SimPaperPage() {
 
           <h2 className="sim-h">{t("sim.oneSkill")}</h2>
           <div className="wmodes">
-            <div className="panel wmode"><Target aria-hidden="true" /><div><h3>{t("sim.practice")}</h3><p className="muted">{t("sim.practiceSub")}</p></div></div>
-            <div className="panel wmode"><Clock aria-hidden="true" /><div><h3>{t("sim.exam")}</h3><p className="muted">{t("sim.examSub")}</p></div></div>
+            <div className="panel wmode is-practice"><span className="wmode-icon"><Target aria-hidden="true" /></span><div><h3>{t("sim.practice")}</h3><p className="muted">{t("sim.practiceSub")}</p></div></div>
+            <div className="panel wmode is-exam"><span className="wmode-icon"><Clock aria-hidden="true" /></span><div><h3>{t("sim.exam")}</h3><p className="muted">{t("sim.examSub")}</p></div></div>
           </div>
           <ul className="simlist">
             {skills.map((s) => {

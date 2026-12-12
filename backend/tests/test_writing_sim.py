@@ -101,6 +101,7 @@ def test_dashboard_skills_insights_and_coach(authed, provider):
     r = authed.post("/api/insights/coach", json={"feedback_language": "en"})
     assert r.status_code == 201, r.text
     assert len(r.json()["report"]["focus"]) == 3
+    assert [d["day"] for d in r.json()["report"]["plan"]] == list(range(1, 8))   # 7-day plan, in day order
     assert '"tfng"' in provider.calls[-1]["prompt"]
     # once a week at most
     assert authed.post("/api/insights/coach", json={}).status_code == 429

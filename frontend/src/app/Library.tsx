@@ -1,4 +1,4 @@
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { ArrowRight, Pencil, Plus, Trash2 } from "lucide-react";
 import { useEffect, useId, useMemo, useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { ClusterBadge, Illo } from "../components/Illustrations";
@@ -101,7 +101,7 @@ function GroupForm({ clusters, initial, onSaved, onCancel }: {
 }
 
 export default function Library() {
-  const { t, lang, topicName } = useI18n();
+  const { t, fmt, lang, topicName } = useI18n();
   const toast = useToast();
   useDocumentTitle(t("library.title"));
   const [params, setParams] = useSearchParams();
@@ -112,26 +112,12 @@ export default function Library() {
   const [editing, setEditing] = useState<Group | "new" | null>(null);
   const [deleting, setDeleting] = useState<Group | null>(null);
   const [delBusy, setDelBusy] = useState(false);
-  const [flash, setFlash] = useState<string | null>(null);
-
-  const bySlug = useMemo(() => new Map((topics.data ?? []).flatMap((c) => c.topics).map((tp) => [tp.slug, tp])), [topics.data]);
 
   if ((topics.loading && !topics.data) || (groups.loading && !groups.data)) return <PageSkeleton />;
   if (topics.error) return <ErrorState error={topics.error} onRetry={topics.reload} />;
   const clusters = topics.data!;
   const query = q.trim().toLowerCase();
   const match = (tp: TopicDetail) => !query || tp.name_en.toLowerCase().includes(query) || tp.name_fa.includes(q.trim());
-
-  function goTopic(slug: string) {
-    setQ("");
-    setFlash(slug);
-    requestAnimationFrame(() => {
-      const el = document.getElementById(`topic-${slug}`);
-      el?.scrollIntoView({ behavior: "smooth", block: "center" });
-      el?.querySelector<HTMLElement>("h3")?.focus();
-    });
-    setTimeout(() => setFlash(null), 1300);
-  }
 
   async function confirmDelete() {
     if (!deleting) return;
@@ -169,30 +155,31 @@ export default function Library() {
             if (!list.length) return null;
             return (
               <section key={c.key} className="cluster" aria-labelledby={`cl-${c.key}`}>
-                <div className="cluster-head"><ClusterBadge cluster={c.key} /><h2 id={`cl-${c.key}`}>{lang === "fa" ? c.name_fa : c.name_en}</h2>{lang === "fa" && <span className="en-name" lang="en" dir="ltr">{c.name_en}</span>}</div>
-                <div className="topic-grid">
+                <div className="cluster-head">
+                  <ClusterBadge cluster={c.key} />
+                  <div className="cluster-title">
+                    <h2 id={`cl-${c.key}`}>{lang === "fa" ? c.name_fa : c.name_en}</h2>
+                    {lang === "fa" && <span className="en-name" lang="en" dir="ltr">{c.name_en}</span>}
+                  </div>
+                  <span className="cluster-count">{t("library.topicCount", { n: fmt.num(list.length) })}</span>
+                </div>
+                <ul className="topic-grid">
                   {list.map((tp) => (
-                    <article key={tp.slug} id={`topic-${tp.slug}`} className={`topic ${flash === tp.slug ? "is-flash" : ""}`}>
-                      <div className="topic-top">
-                        <div className="topic-name">
-                          <h3 tabIndex={-1}>{topicName(tp)}</h3>
+                    <li key={tp.slug}>
+                      <Link id={`topic-${tp.slug}`} className="topic" to={`/app/practice?topic=${tp.slug}&part=${firstPart(tp.counts)}`}>
+                        <span className="topic-name">
+                          <b>{topicName(tp)}</b>
                           {/* in Persian the English topic name too, since the exam asks the question in English */}
                           {lang === "fa" && <span className="en-name" lang="en" dir="ltr">{tp.name_en}</span>}
-                        </div>
-                        <Link className="btn btn-secondary btn-sm" to={`/app/practice?topic=${tp.slug}&part=${firstPart(tp.counts)}`}>{t("library.practise")}</Link>
-                      </div>
-                      <Counts c={tp.counts} />
-                      {tp.related.length > 0 && (
-                        <div className="related">
-                          <span>{t("library.related")}:</span>
-                          {tp.related.map((s) => bySlug.get(s) && (
-                            <button key={s} type="button" className="link-btn" onClick={() => goTopic(s)}>{topicName(bySlug.get(s)!)}{lang === "fa" && <span className="en-name" lang="en" dir="ltr">{bySlug.get(s)!.name_en}</span>}</button>
-                          ))}
-                        </div>
-                      )}
-                    </article>
+                        </span>
+                        <span className="topic-foot">
+                          <span>{t("library.qCount", { n: fmt.num(tp.counts.p1 + tp.counts.p2 + tp.counts.p3) })}</span>
+                          <span className="topic-go">{t("library.practise")}<ArrowRight className="flip" aria-hidden="true" /></span>
+                        </span>
+                      </Link>
+                    </li>
                   ))}
-                </div>
+                </ul>
               </section>
             );
           })}

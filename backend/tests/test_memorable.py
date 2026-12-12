@@ -37,3 +37,21 @@ def test_bold_phrases():
     from app.api.routes.stories import bold_phrases
     out = bold_phrases("I **kept calm** in the Bustling stalls, then the bustling stalls again.", ["kept calm", "bustling stalls", "missing"])
     assert out == "I **kept calm** in the **Bustling stalls**, then the bustling stalls again."
+
+
+def test_story_polish_highlights_real_phrases_and_keeps_story_private(authed, client):
+    s = authed.post("/api/stories", json={"title": "Seaside", "body": "I grew up near the sea and I was very happy there.", "topic_ids": []}).json()
+    r = authed.post(f"/api/stories/{s['id']}/polish", json={"level": "wild"})
+    assert r.status_code == 200, r.text
+    out = r.json()
+    # only phrases that really are in the story are highlighted, at their real position
+    assert [(h["start"], h["end"], h["kind"]) for h in out["highlights"]] == [(2, 9, "collocation")]
+    assert [x["original"] for x in out["suggestions"]] == ["was very happy"]
+    assert out["improved"] and out["level"] == "wild"
+    assert authed.get(f"/api/stories/{s['id']}").json()["body"] == s["body"]   # nothing changed until the learner saves
+    # another learner can't read or check it
+    client.cookies.clear()
+    from tests.conftest import register
+    register(client, email="other@example.com")
+    assert client.post(f"/api/stories/{s['id']}/polish", json={}).status_code == 404
+    assert client.get(f"/api/stories/{s['id']}").status_code == 404

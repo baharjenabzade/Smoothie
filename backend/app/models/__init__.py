@@ -80,6 +80,7 @@ class User(Base):
 
     # community profile (partner discovery is opt-in)
     bio: Mapped[str] = mapped_column(String(300), default="", server_default="")
+    avatar: Mapped[str] = mapped_column(String(8), default="", server_default="")  # built-in avatar key ("a0".."a7"), "" = initials
     discoverable: Mapped[bool] = mapped_column(default=False, server_default="0")
     show_band: Mapped[bool] = mapped_column(default=False, server_default="0")
     is_admin: Mapped[bool] = mapped_column(default=False, server_default="0")

@@ -1,9 +1,8 @@
-import { BookOpen, Headphones, MessagesSquare, PenLine, Sparkles, type LucideIcon } from "lucide-react";
+import { BookOpen, Headphones, Languages, MessagesSquare, PenLine, Sparkles, SpellCheck, type LucideIcon } from "lucide-react";
 import { useState } from "react";
 import { api, ApiError } from "../lib/api";
 import { useQuery } from "../lib/hooks";
 import { useI18n, type Key } from "../lib/i18n";
-import type { SkillName } from "../lib/types";
 
 /*
  * The AI coach: reads the learner's own stored mistakes and results (Speaking, Writing, Reading, Listening) and names
@@ -11,7 +10,7 @@ import type { SkillName } from "../lib/types";
  * While it is being written the card shows three lines being "read"; the focus items then settle in one by one.
  */
 
-const ICON: Record<SkillName, LucideIcon> = { speaking: MessagesSquare, writing: PenLine, reading: BookOpen, listening: Headphones };
+const ICON: Record<string, LucideIcon> = { speaking: MessagesSquare, writing: PenLine, reading: BookOpen, listening: Headphones, grammar: SpellCheck, vocabulary: Languages };
 
 export function CoachCard() {
   const { t, fmt, lang } = useI18n();
@@ -70,6 +69,24 @@ export function CoachCard() {
               );
             })}
           </ol>
+          {report.plan && report.plan.length > 0 && (
+            <section className="coach-plan" aria-labelledby="coach-plan-h">
+              <h3 id="coach-plan-h">{t("coach.planTitle")}</h3>
+              <ol>
+                {report.plan.map((d) => {
+                  const Icon = ICON[d.skill] ?? Sparkles;
+                  return (
+                    <li key={d.day} style={{ ["--i" as string]: d.day }}>
+                      <span className="coach-day">{t("coach.day", { n: fmt.num(d.day) })}</span>
+                      <span className={`coach-skill sk-${d.skill}`}><Icon aria-hidden="true" />{t(`coach.skill.${d.skill}` as Key)}</span>
+                      <p>{d.task}</p>
+                      <span className="coach-mins">{t("coach.minutes", { n: fmt.num(d.minutes) })} · {t("coach.forFocus", { n: fmt.num(d.focus) })}</span>
+                    </li>
+                  );
+                })}
+              </ol>
+            </section>
+          )}
           {!canRefresh && next_at && <p className="subtle coach-next">{t("coach.next", { date: fmt.dateShort(next_at) })}</p>}
         </>
       )}

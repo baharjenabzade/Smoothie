@@ -19,6 +19,8 @@ def update_account(data: AccountUpdate, user: User = Depends(get_current_user), 
         user.target_band = data.target_band
     if data.bio is not None:
         user.bio = data.bio.strip()
+    if data.avatar is not None:
+        user.avatar = data.avatar
     if data.discoverable is not None:
         user.discoverable = data.discoverable
     if data.show_band is not None:

@@ -1,6 +1,6 @@
 import type {
   Reactions,
-  MemorableLevel, MemorableResult, AppNotification,
+  MemorableLevel, StoryPolishResult, MemorableResult, AppNotification,
   DrillItem,  MockAllowance, MockDetail, MockSummary,
   CefrLevel, CuratedWord, Deck, Suggestion, Highlight, HighlightedAnswer, PublicReview, ReviewsOut, ImportResult, RagHit, StudioContent, StudioDoc, StudioOverview, StudioQuestion,
   AdaptResult, AnswerOut, Billing, Checkout, Club, ClubDetail, ClubPost, Cluster, ContentDetail, ContentSummary, Dashboard,
@@ -94,7 +94,7 @@ export const api = {
   logout: () => post<void>("/auth/logout"),
   // account
   updateAccount: (b: Partial<{ name: string; target_band: number; exam_date: string | null; clear_exam_date: boolean;
-    bio: string; discoverable: boolean; show_band: boolean }>) =>
+    bio: string; avatar: string; discoverable: boolean; show_band: boolean }>) =>
     patch<User>("/account", b),
   changePassword: (current_password: string, new_password: string) => post<void>("/account/password", { current_password, new_password }),
   deleteAccount: (password: string) => post<void>("/account/delete", { password }),
@@ -144,6 +144,8 @@ export const api = {
   deleteStory: (id: number) => del(`/stories/${id}`),
   memorable: (b: { question_id: number; story_id?: number | null; answer_id?: number | null; level: MemorableLevel; band?: number; feedback_language: string }) =>
     post<MemorableResult>("/stories/memorable", b),
+  polishStory: (id: number, level: MemorableLevel, feedback_language: string) =>
+    post<StoryPolishResult>(`/stories/${id}/polish`, { level, feedback_language }),
   adaptStory: (id: number, question_id: number, feedback_language: string) =>
     post<AdaptResult>(`/stories/${id}/adapt`, { question_id, feedback_language }),
   // vocabulary

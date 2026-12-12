@@ -60,8 +60,8 @@ function WritingHome() {
         actions={<Link to="/app/simulator" className="btn btn-secondary"><TimerIcon aria-hidden="true" />{t("nav.simulator")}</Link>} />
 
       <div className="wmodes">
-        <div className="panel wmode"><PenLine aria-hidden="true" /><div><h3>{t("writing.practice")}</h3><p className="muted">{t("writing.practiceSub")}</p></div></div>
-        <div className="panel wmode"><Clock aria-hidden="true" /><div><h3>{t("writing.exam")}</h3><p className="muted">{t("writing.examSub")}</p></div></div>
+        <div className="panel wmode is-practice"><span className="wmode-icon"><PenLine aria-hidden="true" /></span><div><h3>{t("writing.practice")}</h3><p className="muted">{t("writing.practiceSub")}</p></div></div>
+        <div className="panel wmode is-exam"><span className="wmode-icon"><Clock aria-hidden="true" /></span><div><h3>{t("writing.exam")}</h3><p className="muted">{t("writing.examSub")}</p></div></div>
       </div>
 
       <div className="seg" role="tablist" aria-label={t("writing.task")}>
@@ -75,9 +75,15 @@ function WritingHome() {
       <ul className="wlist">
         {items.map((p) => (
           <li key={p.id} className="panel wcard">
-            <div className="wcard-top"><span className="badge">{p.topic}</span><span className="subtle">{t("writing.minWords", { n: p.min_words })} · {t("writing.minutes", { n: p.minutes })}</span></div>
+            <div className="wcard-top">
+              <span className="badge">{p.topic}</span>
+              <span className="wcard-meta">
+                <span><FileText aria-hidden="true" />{t("writing.minWords", { n: p.min_words })}</span>
+                <span><Clock aria-hidden="true" />{t("writing.minutes", { n: p.minutes })}</span>
+              </span>
+            </div>
             <p className="wcard-prompt" dir="ltr" lang="en">{p.prompt}</p>
-            <div className="row">
+            <div className="row wcard-actions">
               <Link className="btn btn-primary btn-sm" to={`/app/writing/${p.id}?mode=practice`}><PenLine aria-hidden="true" />{t("writing.practice")}</Link>
               <Link className="btn btn-secondary btn-sm" to={`/app/writing/${p.id}?mode=exam`}><Clock aria-hidden="true" />{t("writing.exam")}</Link>
             </div>
@@ -92,7 +98,7 @@ function WritingHome() {
           {history.data.items.map((a) => (
             <li key={a.id}>
               <Link to={`/app/writing/answers/${a.id}`} className="panel whist-row">
-                <b className="whist-band">{fmt.band(a.overall_band)}</b>
+                <b className="whist-band" data-tier={a.overall_band == null ? "none" : a.overall_band >= 7 ? "hi" : a.overall_band >= 6 ? "mid" : "lo"}>{fmt.band(a.overall_band)}</b>
                 <span className="whist-text">
                   <span dir="ltr" lang="en">{byId.get(a.prompt_id)?.prompt.slice(0, 90) ?? a.prompt_id}…</span>
                   <span className="subtle">{t("writing.taskN", { n: a.task })} · {t(a.mode === "exam" ? "writing.exam" : "writing.practice")} · {t("writing.words", { n: a.word_count })} · {fmt.dateShort(a.created_at)}</span>

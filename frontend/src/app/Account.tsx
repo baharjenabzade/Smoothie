@@ -1,14 +1,18 @@
+import { CalendarClock, KeyRound, ShieldCheck, SlidersHorizontal, Target, TriangleAlert, UserRound, Users } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Field, Modal, PageHeader, PasswordInput, useToast } from "../components/ui";
+import { Field, Modal, PasswordInput, useToast } from "../components/ui";
+import { AvatarArt, AVATAR_KEYS } from "../components/AvatarArt";
 import { MyReview } from "../components/Reviews";
+import { SecHead } from "../components/SecHead";
 import { api, ApiError } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { useDocumentTitle, useQuery } from "../lib/hooks";
-import { useI18n } from "../lib/i18n";
+import { useI18n, type Key } from "../lib/i18n";
 import { usePrefs } from "../lib/prefs";
 
 const BANDS = [5, 5.5, 6, 6.5, 7, 7.5, 8, 8.5, 9];
+
 
 export default function Account() {
   const { t, fmt, errorText } = useI18n();
@@ -18,6 +22,8 @@ export default function Account() {
   const toast = useToast();
   const nav = useNavigate();
   useDocumentTitle(t("account.title"));
+  const initials = (user?.name ?? "").split(/\s+/).map((p) => p[0]).join("").slice(0, 2).toUpperCase();
+  const daysLeft = user?.exam_date ? Math.ceil((new Date(user.exam_date + "T00:00:00").getTime() - Date.now()) / 86400000) : null;
 
   const [name, setName] = useState(user!.name);
   const [target, setTarget] = useState(user!.target_band);
@@ -44,6 +50,13 @@ export default function Account() {
       setUser(u);
       toast(t("account.saved"));
     } catch (x) { setProfileErr({ form: x }); } finally { setSavingProfile(false); }
+  }
+
+  async function pickAvatar(avatar: string) {
+    if (!user || user.avatar === avatar) return;
+    const before = user;
+    setUser({ ...user, avatar });                     // optimistic: the sidebar updates at once
+    try { setUser(await api.updateAccount({ avatar })); } catch (x) { setUser(before); toast(errorText(x)); }
   }
 
   async function savePassword(e: FormEvent) {
@@ -83,11 +96,44 @@ export default function Account() {
 
   return (
     <>
-      <PageHeader title={t("account.title")} sub={`${user!.email} · ${t("account.memberSince", { date: fmt.dateLong(user!.created_at) })}`} />
+      <header className="acct-hero">
+        <div className="acct-hero-avatar">
+          {user!.avatar && AVATAR_KEYS.includes(user!.avatar) ? <AvatarArt id={user!.avatar} size={96} />
+            : <span className="acct-hero-initials" aria-hidden="true">{initials}</span>}
+        </div>
+        <div className="acct-hero-text">
+          <h1>{user!.name}</h1>
+          <p className="muted"><span dir="ltr">{user!.email}</span> · {t("account.memberSince", { date: fmt.dateLong(user!.created_at) })}</p>
+          <ul className="acct-chips">
+            <li><Target aria-hidden="true" />{t("partners.target", { band: fmt.band(user!.target_band) })}</li>
+            {daysLeft !== null && daysLeft >= 0 && <li><CalendarClock aria-hidden="true" />{fmt.num(daysLeft)} {t("goal.daysLeft")}</li>}
+            {user!.open_beta && <li className="is-beta">{t("plan.beta")}</li>}
+          </ul>
+        </div>
+      </header>
+      <nav className="acct-nav" aria-label={t("account.title")}>
+        {[["pf", "account.profile"], ["pr", "account.prefs"], ["cm", "account.community"], ["pw", "account.password"], ["review", "reviews.mineTitle"], ["pv", "account.privacy"], ["dz", "account.danger"]].map(([id, key]) => (
+          <a key={id} href={`#${id === "review" ? "review" : id + "-sec"}`}>{t(key as Key)}</a>
+        ))}
+      </nav>
       <div className="acct">
-        <section className="acct-sec" aria-labelledby="pf-h">
-          <h2 id="pf-h">{t("account.profile")}</h2>
+        <section id="pf-sec" className="acct-sec" aria-labelledby="pf-h">
+          <SecHead id="pf-h" icon={UserRound} title={t("account.profile")} />
           <form className="stack" onSubmit={saveProfile} noValidate>
+            <div className="field">
+              <span className="label" id="av-l">{t("account.avatar")}</span>
+              <div className="avatar-pick" role="radiogroup" aria-labelledby="av-l">
+                <button type="button" role="radio" aria-checked={!user?.avatar} className="avatar-opt" onClick={() => pickAvatar("")} title={t("account.avatarNone")}>
+                  <span className="avatar avatar-initials" aria-hidden="true">{initials}</span>
+                  <span className="sr-only">{t("account.avatarNone")}</span>
+                </button>
+                {AVATAR_KEYS.map((k, i) => (
+                  <button key={k} type="button" role="radio" aria-checked={user?.avatar === k} className="avatar-opt" onClick={() => pickAvatar(k)}>
+                    <AvatarArt id={k} size={48} /><span className="sr-only">{t("account.avatarN", { n: i + 1 })}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
             {profileErr.form !== undefined && <div className="alert alert-error" role="alert">{errorText(profileErr.form)}</div>}
             <Field label={t("auth.name")} error={profileErr.name}>
               {({ id, describedBy, invalid }) => <input id={id} className="input" value={name} maxLength={120} autoComplete="name"
@@ -112,8 +158,8 @@ export default function Account() {
           </form>
         </section>
 
-        <section className="acct-sec" aria-labelledby="pr-h">
-          <h2 id="pr-h">{t("account.prefs")}</h2>
+        <section id="pr-sec" className="acct-sec" aria-labelledby="pr-h">
+          <SecHead id="pr-h" icon={SlidersHorizontal} title={t("account.prefs")} />
           <div className="stack">
             <div className="field">
               <span className="label" id="theme-l">{t("account.theme")}</span>
@@ -135,8 +181,8 @@ export default function Account() {
 
         <CommunitySettings />
 
-        <section className="acct-sec" aria-labelledby="pw-h">
-          <h2 id="pw-h">{t("account.password")}</h2>
+        <section id="pw-sec" className="acct-sec" aria-labelledby="pw-h">
+          <SecHead id="pw-h" icon={KeyRound} title={t("account.password")} />
           <form className="stack" onSubmit={savePassword} noValidate>
             {pwErr.form !== undefined && <div className="alert alert-error" role="alert">{errorText(pwErr.form)}</div>}
             {hasPw ? (
@@ -155,13 +201,13 @@ export default function Account() {
 
         <MyReview />
 
-        <section className="acct-sec" aria-labelledby="pv-h">
-          <h2 id="pv-h">{t("account.privacy")}</h2>
+        <section id="pv-sec" className="acct-sec" aria-labelledby="pv-h">
+          <SecHead id="pv-h" icon={ShieldCheck} title={t("account.privacy")} />
           <p className="muted">{t("account.privacyBody")} <Link to="/privacy">{t("landing.footer.privacy")}</Link></p>
         </section>
 
-        <section className="acct-sec acct-danger" aria-labelledby="dz-h">
-          <h2 id="dz-h">{t("account.danger")}</h2>
+        <section id="dz-sec" className="acct-sec acct-danger" aria-labelledby="dz-h">
+          <SecHead id="dz-h" icon={TriangleAlert} title={t("account.danger")} tone="danger" />
           <div className="stack">
             <p className="muted">{t("account.dangerBody")}</p>
             <div><button type="button" className="btn btn-danger" onClick={() => setDelOpen(true)}>{t("account.deleteConfirm")}</button></div>
@@ -200,8 +246,8 @@ function CommunitySettings() {
     try { setUser(await api.updateAccount(b)); toast(t("account.saved")); } catch (e) { toast(errorText(e)); }
   }
   return (
-    <section className="acct-sec" aria-labelledby="cm-h">
-      <h2 id="cm-h">{t("account.community")}</h2>
+    <section id="cm-sec" className="acct-sec" aria-labelledby="cm-h">
+      <SecHead id="cm-h" icon={Users} title={t("account.community")} />
       <div className="stack">
         <label className="check"><input type="checkbox" checked={user!.discoverable} onChange={(e) => patch({ discoverable: e.target.checked })} />{t("account.discoverable")}</label>
         <label className="check"><input type="checkbox" checked={user!.show_band} onChange={(e) => patch({ show_band: e.target.checked })} />{t("account.showBand")}</label>

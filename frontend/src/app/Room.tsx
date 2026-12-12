@@ -150,7 +150,7 @@ export default function Room() {
                 <p key={m.id} className="msg-sys">{sysText(m)} · {fmt.dateTime(m.created_at)}</p>
               ) : (
                 <div key={m.id} className={`msg ${m.mine ? "is-mine" : ""}`}>
-                  {!m.mine && m.author && <Avatar name={m.author.name} size={30} />}
+                  {!m.mine && m.author && <Avatar name={m.author.name} avatar={m.author.avatar} size={30} />}
                   <div className="msg-bubble">
                     {!m.mine && <b className="msg-author">{m.author?.name}</b>}
                     {m.kind === "voice" ? (
@@ -193,7 +193,7 @@ export default function Room() {
               <ul className="member-list">
                 {r.members.map((m) => (
                   <li key={m.id}>
-                    <span className="presence-wrap"><Avatar name={m.name} size={28} />{online.includes(m.id) && <i className="presence" aria-label="online" />}</span>
+                    <span className="presence-wrap"><Avatar name={m.name} avatar={m.avatar} size={28} />{online.includes(m.id) && <i className="presence" aria-label="online" />}</span>
                     <span>{m.name}</span>
                     <span className="subtle">{t("partners.target", { band: fmt.band(m.target_band) })}</span>
                   </li>

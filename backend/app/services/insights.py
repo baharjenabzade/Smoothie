@@ -359,6 +359,7 @@ def coach_data(db: Session, user: User) -> dict:
     patterns = grammar_patterns(db, user, recent=120)
     return {
         "target_band": user.target_band,
+        "exam_days_left": (user.exam_date - date.today()).days if user.exam_date else None,
         "recurring_mistakes": [{"category": p["category"], "count": p["count"], "from": p["sources"],
                                 "examples": [{"original": e["original"], "correction": e["correction"], "source": e["source"]}
                                              for e in p["examples"]]} for p in patterns[:6]],

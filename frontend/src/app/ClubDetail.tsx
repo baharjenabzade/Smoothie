@@ -1,7 +1,8 @@
-import { ArrowLeft, MessageCircle, Plus, ShieldCheck, ThumbsDown, ThumbsUp, Trash2, Users } from "lucide-react";
+import { ArrowLeft, Lock, MessageCircle, Plus, ShieldCheck, ThumbsDown, ThumbsUp, Trash2, Users } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { Avatar, NewSessionForm, ReportButton } from "../components/Community";
+import { Cover } from "../components/Illustrations";
 import { ConfirmDialog, ErrorState, Modal, PageSkeleton, PartTag, useToast } from "../components/ui";
 import { api } from "../lib/api";
 import { useDocumentTitle, useQuery } from "../lib/hooks";
@@ -57,33 +58,42 @@ export default function ClubDetail() {
   return (
     <>
       <Link to="/app/clubs" className="btn btn-quiet btn-sm" style={{ marginBottom: 16, marginInlineStart: -12 }}><ArrowLeft className="flip" />{t("clubs.title")}</Link>
-      <header className="page-head">
-        <div className="page-head-text">
-          <div className="row" style={{ gap: 10 }}>
-            {c.is_official && <span className="club-official"><ShieldCheck aria-hidden="true" />{t("clubs.official")}</span>}
-            <span className="subtle">{t("clubs.bands", { min: fmt.band(c.band_min), max: fmt.band(c.band_max) })}</span>
-            <span className="subtle"><Users size={14} style={{ display: "inline", verticalAlign: "-2px" }} aria-hidden="true" /> {t("clubs.members", { n: c.member_count })}</span>
+      <header className="club-hero">
+        <Cover seed={c.slug} story={c.name} height={280} className="club-hero-art" />
+        <div className="club-hero-plate">
+          <div className="club-hero-text">
+            <h1>{c.name}</h1>
+            <p className="muted" dir="auto">{c.description}</p>
+            <ul className="club-hero-meta">
+              {c.is_official && <li className="is-official"><ShieldCheck aria-hidden="true" />{t("clubs.official")}</li>}
+              <li>{t("clubs.bands", { min: fmt.band(c.band_min), max: fmt.band(c.band_max) })}</li>
+              <li><Users aria-hidden="true" />{t("clubs.members", { n: c.member_count })}</li>
+            </ul>
           </div>
-          <h1>{c.name}</h1>
-          <p className="muted" dir="auto">{c.description}</p>
-        </div>
-        <div className="page-head-actions">
-          {c.is_member ? (
-            <>
-              <button type="button" className="btn btn-primary" onClick={() => setCreating(true)}><Plus />{t("clubs.newSession")}</button>
-              {c.role === "owner" && !c.is_official
-                ? <button type="button" className="btn btn-quiet" onClick={() => setDeleting(true)}><Trash2 />{t("clubs.deleteClub")}</button>
-                : c.role !== "owner" && <button type="button" className="btn btn-quiet" onClick={leave}>{t("clubs.leave")}</button>}
-            </>
-          ) : <button type="button" className="btn btn-primary" onClick={join}>{t("clubs.join")}</button>}
-          {!c.is_official && <ReportButton type="club" id={c.id} />}
+          <div className="club-hero-actions">
+            {c.is_member ? (
+              <>
+                <button type="button" className="btn btn-primary" onClick={() => setCreating(true)}><Plus />{t("clubs.newSession")}</button>
+                {c.role === "owner" && !c.is_official
+                  ? <button type="button" className="btn btn-quiet" onClick={() => setDeleting(true)}><Trash2 />{t("clubs.deleteClub")}</button>
+                  : c.role !== "owner" && <button type="button" className="btn btn-quiet" onClick={leave}>{t("clubs.leave")}</button>}
+              </>
+            ) : <button type="button" className="btn btn-primary" onClick={join}>{t("clubs.join")}</button>}
+            {!c.is_official && <ReportButton type="club" id={c.id} />}
+          </div>
         </div>
       </header>
 
       <div className="club-layout">
         <section aria-labelledby="feed-h">
           <h2 className="h-sec" id="feed-h">{t("clubs.feed")}</h2>
-          {!c.is_member ? <p className="muted">{t("clubs.joinToRead")}</p> : (
+          {!c.is_member ? (
+            <div className="club-locked">
+              <span className="club-locked-icon"><Lock aria-hidden="true" /></span>
+              <p>{t("clubs.joinToRead")}</p>
+              <button type="button" className="btn btn-primary btn-sm" onClick={join}>{t("clubs.join")}</button>
+            </div>
+          ) : (
             <>
               <form className="composer" onSubmit={post}>
                 <textarea className="textarea" rows={3} value={body} onChange={(e) => setBody(e.target.value)} maxLength={2000}
@@ -111,16 +121,16 @@ export default function ClubDetail() {
           )}
         </section>
 
-        <aside className="stack" style={{ gap: 32 }}>
-          <section>
+        <aside className="club-side">
+          <section className="club-panel">
             <h2 className="h-sec">{t("clubs.sessions")}</h2>
             {c.rooms.length === 0 ? <p className="subtle">{t("clubs.sessionsEmpty")}</p> : <RoomList rooms={c.rooms} />}
           </section>
-          <section>
+          <section className="club-panel">
             <h2 className="h-sec">{t("clubs.membersTitle")}</h2>
             <ul className="member-list">
               {c.members.map((m) => (
-                <li key={m.id}><Avatar name={m.name} size={28} /><span>{m.name}</span>
+                <li key={m.id}><Avatar name={m.name} avatar={m.avatar} size={28} /><span>{m.name}</span>
                   <span className="subtle">{t("partners.target", { band: fmt.band(m.target_band) })}</span></li>
               ))}
             </ul>
@@ -199,7 +209,7 @@ function PostItem({ p, clubId, onChange, onDelete }: {
 
   const head = (x: ClubPost, size: number) => (
     <div className="post-head">
-      {x.author && <Avatar name={x.author.name} size={size} />}
+      {x.author && <Avatar name={x.author.name} avatar={x.author.avatar} size={size} />}
       <b>{x.author?.name}</b>
       <span className="subtle">{fmt.relative(x.created_at)}</span>
       <span className="grow" />
