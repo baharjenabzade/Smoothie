@@ -11,7 +11,8 @@ import { useI18n, type Key } from "../lib/i18n";
 import type { Cluster, Story } from "../lib/types";
 
 // pictures for whole topic groups (public/story-art/<group>.webp); groups without one get drawn art
-const STORY_ART: Record<string, string> = { technology: "technology", places: "places", people: "people", work_study: "work_study", education: "work_study" };
+const STORY_ART: Record<string, string> = Object.fromEntries(
+  ["work_study", "technology", "places", "people", "education", "environment", "health", "money", "time", "culture"].map((g) => [g, g]));
 
 const IDEAS = ["trip", "skill", "helper", "lucky", "mistake"] as const;
 

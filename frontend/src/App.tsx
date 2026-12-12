@@ -1,4 +1,4 @@
-import { lazy, Suspense, type ReactNode } from "react";
+import { lazy, Suspense, useRef, type ReactNode } from "react";
 import { BrowserRouter, Link, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { Loader } from "./components/Loader";
 import { PageSkeleton, ToastProvider } from "./components/ui";
@@ -56,7 +56,16 @@ function RequireAuth({ children }: { children: ReactNode }) {
 function GuestOnly({ children }: { children: ReactNode }) {
   const { user, status, logout } = useAuth();
   const { t } = useI18n();
+  const loc = useLocation();
+  // was someone already signed in when this page opened? Only then show the card; signing in here goes straight on.
+  const wasSignedIn = useRef<boolean | null>(null);
   if (status === "loading") return <div className="boot"><Loader /></div>;
+  if (!user) wasSignedIn.current = false;   // after signing out here, the next sign-in goes straight on too
+  wasSignedIn.current ??= !!user;
+  if (user && !wasSignedIn.current) {
+    const from = (loc.state as { from?: string } | null)?.from;
+    return <Navigate to={from?.startsWith("/app") ? from : "/app"} replace />;
+  }
   if (user) return (
     <div className="signed-in-gate">
       <div className="signed-in-card" role="status">
