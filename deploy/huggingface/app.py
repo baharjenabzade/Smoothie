@@ -31,6 +31,27 @@ os.environ.setdefault("PAYMENTS_PROVIDER", "none")
 os.chdir(BACKEND)
 sys.path.insert(0, str(BACKEND))
 
+
+def fetch_cambridge() -> None:
+    """Download the licensed Cambridge tests from the private dataset named by CAMBRIDGE_DATASET.
+
+    The tests never go in this public Space. HF_TOKEN (a read token, kept as a Space secret) opens the dataset.
+    If anything fails the site still starts; the Cambridge shelf then shows the books as coming soon.
+    """
+    repo, token = os.environ.get("CAMBRIDGE_DATASET"), os.environ.get("HF_TOKEN")
+    if not repo or not token:
+        print("Cambridge tests: CAMBRIDGE_DATASET or HF_TOKEN not set, skipping", flush=True)
+        return
+    try:
+        from huggingface_hub import snapshot_download
+        snapshot_download(repo_id=repo, repo_type="dataset", token=token,
+                          local_dir=BACKEND / "content" / "cambridge", allow_patterns=["*.json", "*.mp3", "*.png"])
+        print("Cambridge tests: downloaded", flush=True)
+    except Exception as e:  # never block the site on licensed content
+        print(f"Cambridge tests: download failed ({type(e).__name__}: {e})", flush=True)
+
+
+fetch_cambridge()
 subprocess.run([sys.executable, "-m", "alembic", "upgrade", "head"], check=True)
 subprocess.run([sys.executable, "-m", "app.seed.copy_from_sqlite"], check=True)  # no-op unless MIGRATE_FROM is set
 subprocess.run([sys.executable, "-m", "app.seed.seed"], check=True)

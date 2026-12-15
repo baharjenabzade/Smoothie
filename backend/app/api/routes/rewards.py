@@ -177,3 +177,13 @@ class RedeemIn(BaseModel):
 def redeem(data: RedeemIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     c = ms.redeem(db, user, data.percent)
     return {"code": c.code, "percent": c.percent, "expires_at": c.expires_at, "balance": ms.balance(db, user)}
+
+
+class CreditsIn(BaseModel):
+    credits: int
+
+
+@router.post("/rewards/credits")
+def redeem_credits(data: CreditsIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    total = ms.redeem_credits(db, user, data.credits)
+    return {"ai_credits": total, "balance": ms.balance(db, user)}

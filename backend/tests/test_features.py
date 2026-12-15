@@ -85,6 +85,30 @@ def test_free_quota_then_premium(authed):
     assert authed.get("/api/billing").json()["plan"] == "premium"
 
 
+
+def test_points_buy_ai_credits_used_past_the_free_limit(authed):
+    qu = q(authed)
+    voice = lambda: authed.post("/api/practice/voice-answers", data={"question_id": qu["id"]},
+                                files={"audio": ("a.wav", wav(), "audio/wav")})
+    for _ in range(get_settings().free_voice_evaluations_per_day):
+        assert voice().status_code == 201
+    assert voice().status_code == 402
+    assert authed.post("/api/rewards/credits", json={"credits": 5}).json()["detail"]["code"] == "not_enough_points"
+    from app.main import app
+    from app.db import get_db
+    from app.models import PointsEvent, User
+    db = next(app.dependency_overrides[get_db]())
+    u = db.query(User).first()
+    db.add(PointsEvent(user_id=u.id, kind="mission", ref="test-topup", points=200))
+    db.commit()
+    assert authed.post("/api/rewards/credits", json={"credits": 7}).status_code == 404
+    r = authed.post("/api/rewards/credits", json={"credits": 5}).json()
+    assert r == {"ai_credits": 5, "balance": 50}
+    assert voice().status_code == 201
+    m = authed.get("/api/missions").json()
+    assert m["ai_credits"] == 4 and m["ai_packs"][0] == {"credits": 5, "points": 150}
+    assert authed.get("/api/billing").json()["ai_credits"] == 4
+
 def test_public_plans_and_checkout(client):
     assert client.get("/api/plans").json()["free_limits"]["text_evaluation"] > 0
     register(client)

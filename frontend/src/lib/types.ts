@@ -324,6 +324,7 @@ export interface MissionsOverview {
   balance: number; missions: Mission[]; referral_code: string;
   referrals: { ref: string; kind: "referral" | "welcome"; friend: string | null; points: number; ready: boolean; claimed: boolean }[];
   rewards: { percent: number; points: number }[];
+  ai_packs: { credits: number; points: number }[]; ai_credits: number;
   codes: { code: string; percent: number; expires_at: string; used: boolean }[];
   history: { kind: string; ref: string; points: number; created_at: string }[];
 }

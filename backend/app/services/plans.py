@@ -59,6 +59,10 @@ def check_quota(db: Session, user: User, kind: str) -> None:
         return
     limit = limits()[kind]
     if usage_today(db, user, kind) >= limit:
+        if user.ai_credits > 0:
+            # Spent in the request's own transaction, so a request that fails before commit keeps the credit.
+            user.ai_credits -= 1
+            return
         raise HTTPException(402, detail={
             "code": "quota_reached", "message": "You've used today's free limit for this feature.",
             "kind": kind, "limit": limit, "retryable": False})
@@ -77,6 +81,7 @@ def plan_summary(db: Session, user: User) -> dict:
         "limits": None if premium else limits(),
         "mock_tests_per_week": None if premium else s.free_mock_tests_per_week,
         "usage": {k: usage_today(db, user, k) for k in QUOTA_KINDS},
+        "ai_credits": user.ai_credits,
         "prices": {"currency": s.price_currency, "monthly": s.price_monthly, "yearly": s.price_yearly},
         "open_beta": s.open_beta,
         "payments_connected": s.payments_provider != "none" and bool(s.zarinpal_merchant_id),

@@ -72,6 +72,7 @@ class User(Base):
 
     # plan
     plan: Mapped[str] = mapped_column(String(20), default="free", server_default="free")
+    ai_credits: Mapped[int] = mapped_column(Integer, default=0, server_default="0")  # bought with points; one per AI use past the daily free limit
     premium_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     # referrals

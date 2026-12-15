@@ -82,6 +82,10 @@ REWARDS = [                # points -> % off one Premium purchase
     {"percent": 30, "points": 1500},
 ]
 CODE_DAYS = 90
+AI_PACKS = [               # points -> AI credits, one credit = one AI use past the daily free limit
+    {"credits": 5, "points": 150},
+    {"credits": 15, "points": 400},
+]
 
 
 def balance(db: Session, user: User) -> int:
@@ -127,6 +131,8 @@ def overview(db: Session, user: User) -> dict:
         "missions": missions,
         "referrals": referral_rewards(db, user),
         "rewards": REWARDS,
+        "ai_packs": AI_PACKS,
+        "ai_credits": user.ai_credits,
         "codes": [{"code": c.code, "percent": c.percent, "expires_at": c.expires_at, "used": c.used_at is not None}
                   for c in codes],
         "history": [{"kind": e.kind, "ref": e.ref, "points": e.points, "created_at": e.created_at} for e in history],
@@ -179,3 +185,15 @@ def redeem(db: Session, user: User, percent: int) -> DiscountCode:
                                           "expires_at": code.expires_at.isoformat()}, link="/app/plans")
     db.commit()
     return code
+
+
+def redeem_credits(db: Session, user: User, credits: int) -> int:
+    pack = next((p for p in AI_PACKS if p["credits"] == credits), None)
+    if not pack:
+        raise HTTPException(404, detail={"code": "not_found", "message": "Reward not found."})
+    if balance(db, user) < pack["points"]:
+        raise HTTPException(400, detail={"code": "not_enough_points", "message": "You don't have enough points yet."})
+    db.add(PointsEvent(user_id=user.id, kind="redeem", ref=f"credits:{new_code(length=10)}", points=-pack["points"]))
+    user.ai_credits += credits
+    db.commit()
+    return user.ai_credits

@@ -200,6 +200,7 @@ export const api = {
   answerVocabQuiz: (index: number, choice: string) => post<QuizAnswerResult>("/games/vocab-quiz/answer", { index, choice }),
   claimReferral: (ref: string) => post<{ points: number; balance: number }>("/referrals/claim", { ref }),
   redeem: (percent: number) => post<{ code: string; percent: number; expires_at: string; balance: number }>("/rewards/redeem", { percent }),
+  redeemCredits: (credits: number) => post<{ ai_credits: number; balance: number }>("/rewards/credits", { credits }),
   clubs: () => get<Club[]>("/clubs"),
   club: (id: number) => get<ClubDetail>(`/clubs/${id}`),
   createClub: (b: { name: string; description: string; focus: string; band_min: number; band_max: number }) => post<Club>("/clubs", b),

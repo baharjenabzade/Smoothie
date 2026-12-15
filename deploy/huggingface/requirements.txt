@@ -13,3 +13,5 @@ httpx==0.29.0
 python-multipart==0.0.34
 # PostgreSQL driver (used when the DATABASE_URL secret points at Postgres, e.g. Neon)
 psycopg[binary]==3.3.9
+# Downloads the licensed Cambridge tests from a private dataset at startup
+huggingface_hub>=0.30
