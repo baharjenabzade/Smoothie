@@ -7,8 +7,10 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.ai import prompts
+from app.services import knowledge
 from app.ai.provider import AIError, LLMProvider, get_provider
 from app.ai.schemas import WritingEvaluationOutput
+from app.core.config import get_settings
 from app.core.deps import ai_rate_limit, get_current_user
 from app.db import get_db
 from app.models import GrammarIssue, User, WritingAnswer
@@ -45,6 +47,24 @@ def _out(a: WritingAnswer, full: bool = True) -> dict:
     return d
 
 
+# the task's own instruction words; without them the search finds model essays on the same subject
+TASK_WORDS = {"discuss", "views", "view", "opinion", "give", "extent", "agree", "disagree", "people", "think", "some",
+              "others", "believe", "advantages", "disadvantages", "outweigh", "reasons", "examples", "relevant",
+              "include", "knowledge", "experience", "summarise", "information", "selecting", "reporting", "main",
+              "features", "make", "comparisons", "where", "shows", "below", "chart", "graph", "table", "diagram"}
+
+
+def writing_refs(db, prompt: str, task: int) -> list[dict]:
+    """Course notes for Writing Task 1/2: guidance for this kind of task, plus model answers on the same subject."""
+    kinds = {f"writing_task{task}"}
+    topic = " ".join(w for w in knowledge.tokens(prompt) if w not in TASK_WORDS)
+    out, seen = [], set()
+    for r in knowledge.search(db, prompt, k=2, kinds=kinds) + knowledge.search(db, topic, k=2, kinds=kinds):
+        if r["chunk_id"] not in seen:
+            seen.add(r["chunk_id"]); out.append(r)
+    return out[:4]
+
+
 @router.get("/prompts")
 def list_prompts(user: User = Depends(get_current_user)):
     return {"items": [content.public(p) for p in content.PROMPTS]}
@@ -63,15 +83,17 @@ async def evaluate(body: WritingIn, user: User = Depends(ai_rate_limit), db: Ses
     if n < 20:
         raise HTTPException(422, detail={"code": "writing_too_short", "message": "Write at least 20 words before asking for marking."})
     check_quota(db, user, "writing_evaluation")
-    target = user.target_band
+    target, level = user.target_band, user.level_cefr
+    # the course notes for this task (Writing Task 1 or 2) closest to the question
+    refs = writing_refs(db, p["prompt"], p["task"])
     db.commit()  # don't hold the connection while the AI marks
 
     out = await provider.generate(
         system=prompts.WRITING_SYSTEM,
         prompt=prompts.writing_prompt(task=p["task"], prompt=p["prompt"], visual=content.describe_visual(p.get("visual")) or p.get("image_description", ""),
                                       answer=text, word_count=n, target_band=target,
-                                      feedback_language=body.feedback_language),
-        schema=WritingEvaluationOutput, temperature=0.2, timeout_seconds=120,
+                                      feedback_language=body.feedback_language, references=refs) + prompts.level_note(level),
+        schema=WritingEvaluationOutput, temperature=0.2, timeout_seconds=120, model=get_settings().gemini_writing_model or None,
     )
     bands: dict[str, float] = {}
     for k in CRITERIA:
@@ -94,7 +116,7 @@ async def evaluate(body: WritingIn, user: User = Depends(ai_rate_limit), db: Ses
     }
     a = WritingAnswer(user_id=user.id, prompt_id=p["id"], task=p["task"], mode=body.mode, text=text, word_count=n,
                       seconds=body.seconds, overall_band=overall, bands=bands, feedback=feedback,
-                      provider=provider.name, model=provider.model)
+                      provider=provider.name, model=get_settings().gemini_writing_model or provider.model)  # shortcut: records the Writing model even after a fallback
     db.add(a)
     db.flush()
     for gi in real_issues(out.grammar_issues):

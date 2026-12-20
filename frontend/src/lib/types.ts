@@ -56,7 +56,8 @@ export interface QuestionDetail extends QuestionOut {
 }
 
 export interface Correction { original: string; corrected: string; explanation: string; natural_alternative: string }
-export interface VocabUpgrade { original: string; upgrade: string; type: string; meaning: string; example: string }
+// levels are missing on feedback made before they were added
+export interface VocabUpgrade { original: string; original_level?: CefrLevel; upgrade: string; level?: CefrLevel; type: string; meaning: string; example: string }
 
 export interface Feedback {
   is_relevant: boolean;
@@ -450,7 +451,7 @@ export interface WritingFeedback {
   strengths: string[]; priorities: string[];
   corrections: { original: string; corrected: string; explanation: string; natural_alternative: string }[];
   paragraph_notes: { paragraph: number; comment: string }[];
-  vocabulary_upgrades: { original: string; upgrade: string; meaning: string; example: string }[];
+  vocabulary_upgrades: VocabUpgrade[];
   lexical_profile?: LexicalProfile;
   model_answer: string; limitations: string;
 }

@@ -35,6 +35,9 @@ class Settings(BaseSettings):
     llm_provider: str = "gemini"
     gemini_api_key: str = ""
     gemini_model: str = "gemini-3.5-flash-lite"
+    # Writing marking uses a stronger model: tested against examiner-marked scripts, the default marks ~1.4 bands
+    # low and this one ~1.0. Falls back to gemini_model when it is out of quota or unavailable. Empty: use gemini_model.
+    gemini_writing_model: str = "gemini-3.8-flash"
     llm_timeout_seconds: int = 60
 
     # Sign in with Google: the OAuth "Web application" client id from Google Cloud Console. Empty: no Google button.

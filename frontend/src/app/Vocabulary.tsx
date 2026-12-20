@@ -142,6 +142,8 @@ export default function Vocabulary() {
   const [type, setType] = useState("");
   const [source, setSource] = useState("");
   const [level, setLevel] = useState("");
+  // saved grammar corrections live in their own tab, so they don't get mixed in with words and phrases
+  const [group, setGroup] = useState<"words" | "grammar">("words");
   const [deckKey, setDeckKey] = useState(0);
   const levelsTried = useRef(false);
   const dq = useDebounced(q, 150);
@@ -155,11 +157,12 @@ export default function Vocabulary() {
   const [deleting, setDeleting] = useState<VocabItem | null>(null);
 
   const filtered = !!(dq || topic || type || source || level);
+  const grammar = group === "grammar";
 
   async function load(offset: number, signal?: AbortSignal) {
     setLoading(true); setError(null);
     try {
-      const page = await api.vocabulary({ q: dq, topic, type, source, level, limit: PAGE, offset }, signal);
+      const page = await api.vocabulary({ q: dq, topic, type: grammar ? "" : type, source: grammar ? "" : source, level: grammar ? "" : level, group, limit: PAGE, offset }, signal);
       setItems((prev) => (offset ? [...prev, ...page.items] : page.items));
       setTotal(page.total); setTopics(page.topics);
     } catch (e) { if ((e as Error).name !== "AbortError") setError(e); }
@@ -170,7 +173,7 @@ export default function Vocabulary() {
     const c = new AbortController();
     load(0, c.signal);
     return () => c.abort();
-  }, [dq, topic, type, source, level, tick]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [dq, topic, type, source, level, group, tick]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Older or hand-added terms have no CEFR level yet: estimate them once per visit (dictionary cache first, then AI).
   useEffect(() => {
@@ -219,24 +222,34 @@ export default function Vocabulary() {
       <FlashcardsPanel refreshKey={deckKey + tick} onMastery={applyMastery} />
 
       <h2 className="h-sec">{t("vocab.title")}</h2>
+      <div className="seg" role="tablist" aria-label={t("vocab.title")} style={{ marginBottom: 16 }}>
+        <button type="button" role="tab" aria-selected={!grammar} onClick={() => setGroup("words")}>{t("vocab.group.words")}</button>
+        <button type="button" role="tab" aria-selected={grammar} onClick={() => setGroup("grammar")}>{t("vocab.group.grammar")}</button>
+      </div>
       <div className="vocab-tools">
         <input type="search" className="input search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("vocab.search")} aria-label={t("vocab.search")} />
         <select className="select" value={topic} onChange={(e) => setTopic(e.target.value)} aria-label={t("vocab.filter.topic")}>
           <option value="">{t("vocab.filter.topic")}: {t("vocab.filter.all")}</option>
           {topics.map((x) => <option key={x} value={x}>{x}</option>)}
         </select>
-        <select className="select" value={type} onChange={(e) => setType(e.target.value)} aria-label={t("vocab.filter.type")}>
-          <option value="">{t("vocab.filter.type")}: {t("vocab.filter.all")}</option>
-          {TYPES.map((x) => <option key={x} value={x}>{t(`vocab.type.${x}` as Key)}</option>)}
-        </select>
-        <select className="select" value={source} onChange={(e) => setSource(e.target.value)} aria-label={t("vocab.filter.source")}>
-          <option value="">{t("vocab.filter.source")}: {t("vocab.filter.all")}</option>
-          {SOURCES.map((x) => <option key={x} value={x}>{t(`vocab.source.${x}` as Key)}</option>)}
-        </select>
-        <select className="select" value={level} onChange={(e) => setLevel(e.target.value)} aria-label={t("vocab.filter.level")}>
-          <option value="">{t("vocab.filter.level")}: {t("vocab.filter.all")}</option>
-          {CEFR_LEVELS.map((x) => <option key={x} value={x}>{x} · {t(`cefr.${x}` as Key)}</option>)}
-        </select>
+        {!grammar && (
+          <select className="select" value={type} onChange={(e) => setType(e.target.value)} aria-label={t("vocab.filter.type")}>
+            <option value="">{t("vocab.filter.type")}: {t("vocab.filter.all")}</option>
+            {TYPES.map((x) => <option key={x} value={x}>{t(`vocab.type.${x}` as Key)}</option>)}
+          </select>
+        )}
+        {!grammar && (
+          <select className="select" value={source} onChange={(e) => setSource(e.target.value)} aria-label={t("vocab.filter.source")}>
+            <option value="">{t("vocab.filter.source")}: {t("vocab.filter.all")}</option>
+            {SOURCES.map((x) => <option key={x} value={x}>{t(`vocab.source.${x}` as Key)}</option>)}
+          </select>
+        )}
+        {!grammar && (
+          <select className="select" value={level} onChange={(e) => setLevel(e.target.value)} aria-label={t("vocab.filter.level")}>
+            <option value="">{t("vocab.filter.level")}: {t("vocab.filter.all")}</option>
+            {CEFR_LEVELS.map((x) => <option key={x} value={x}>{x} · {t(`cefr.${x}` as Key)}</option>)}
+          </select>
+        )}
       </div>
 
       {error !== null ? <ErrorState error={error} onRetry={() => setTick((x) => x + 1)} /> : loading && !items.length ? (
@@ -248,7 +261,7 @@ export default function Vocabulary() {
         )
       ) : (
         <>
-          <p className="subtle" style={{ marginBottom: 8 }} aria-live="polite">{t("vocab.count", { n: total })}</p>
+          <p className="subtle" style={{ marginBottom: 8 }} aria-live="polite">{t(grammar ? "vocab.countGrammar" : "vocab.count", { n: total })}</p>
           <ul className="vocab-list" style={{ listStyle: "none" }}>
             {items.map((v, k) => (
               <li key={v.id} className="vocab-item" data-band={v.level ? v.level[0] : undefined} style={{ ["--i" as string]: Math.min(k, 12) }}>

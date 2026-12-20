@@ -79,12 +79,12 @@ async def submit_answer(
     if prev is not None:
         session = prev.session  # a retry stays next to the answer it improves on
     check_quota(db, user, "text_evaluation")
-    target = user.target_band
+    target, level = user.target_band, user.level_cefr
     refs = find_references(db, question)
     db.commit()  # release the connection while waiting on the AI provider
 
     out = await run_evaluation(provider, question=question, text=data.text, target_band=target,
-                               feedback_language=data.feedback_language, references=refs)
+                               feedback_language=data.feedback_language, references=refs, level=level)
     return save_answer(db, user=user, question=question, session=session, group_id=data.group_id,
                        story_id=data.story_id, text=data.text, out=out,
                        feedback_language=data.feedback_language, provider=provider,
@@ -126,12 +126,12 @@ async def submit_voice_answer(
     if prev is not None:
         session = prev.session
     check_quota(db, user, "voice_evaluation")
-    target = user.target_band
+    target, level = user.target_band, user.level_cefr
     refs = find_references(db, question)
     db.commit()
 
     out = await run_voice_evaluation(provider, question=question, audio=data, mime=mime, target_band=target,
-                                     feedback_language=lang, references=refs)
+                                     feedback_language=lang, references=refs, level=level)
     return save_answer(db, user=user, question=question, session=session, group_id=group_id, story_id=story_id,
                        text="", out=out, feedback_language=lang, provider=provider,
                        prompt_version=prompts.EVALUATION_PROMPT_VERSION + "-voice", references=refs, retry_of=prev,
@@ -156,7 +156,7 @@ async def model_answer_at_band(answer_id: int, data: ModelAnswerIn, user: User =
         raise _not_found("Answer")
     check_quota(db, user, "sample_answer")
     q = a.question
-    part, qtext, cue, learner = q.part, q.text, list(q.cue_points or []), a.text
+    part, qtext, cue, learner, level = q.part, q.text, list(q.cue_points or []), a.text, user.level_cefr
     refs = find_references(db, q)
     db.commit()
 
@@ -165,7 +165,7 @@ async def model_answer_at_band(answer_id: int, data: ModelAnswerIn, user: User =
             system=prompts.MODEL_ANSWER_SYSTEM, schema=ModelAnswerOutput, temperature=0.5,
             prompt=prompts.model_answer_prompt(part=part, question=qtext, cue_points=cue, band=data.band,
                                                feedback_language=data.feedback_language, learner_answer=learner,
-                                               references=refs, retry_note=note))
+                                               references=refs, retry_note=note) + prompts.level_note(level))
 
     out, check = await write_checked(provider, data.band, write, part=part, question=qtext,
                                      text_of=lambda o: o.model_answer)

@@ -115,3 +115,23 @@ def test_choose_two_any_order():
     assert grade(t, {"1": "D", "2": "B"})[0] == 2
     assert grade(t, {"1": "B", "2": "B"})[0] == 1
     assert grade(t, {"1": "A", "2": "D"})[0] == 1
+
+
+def test_writing_marking_uses_the_writing_model_and_falls_back_when_it_is_out_of_quota(authed, provider):
+    import asyncio
+    from app.ai.provider import AIError, GeminiProvider
+    from app.core.config import get_settings
+    p = next(x for x in authed.get("/api/writing/prompts").json()["items"] if x["task"] == 2)
+    assert authed.post("/api/writing/evaluate", json={"prompt_id": p["id"], "text": "word " * 260}).status_code == 201
+    assert provider.calls[-1]["model"] == get_settings().gemini_writing_model
+
+    # the real provider: a quota error on the Writing model retries once on the default model
+    g = GeminiProvider.__new__(GeminiProvider); g.model = "default-model"; used = []
+    async def fake(system, prompt, schema, temperature, audio, audio_parts, timeout_seconds, use_model):
+        used.append(use_model)
+        if use_model == "writing-model":
+            raise AIError("ai_quota", "limit")
+        return "ok"
+    g._generate = fake
+    assert asyncio.run(g.generate(system="s", prompt="p", schema=None, model="writing-model")) == "ok"
+    assert used == ["writing-model", "default-model"]

@@ -11,7 +11,7 @@ from typing import Any
 LEVELS = {"A1", "A2", "B1", "B2", "C1", "C2"}
 VOCAB_TYPES = {"word", "collocation", "idiom", "phrasal_verb", "expression"}
 KINDS = {"story", "audiobook", "podcast", "reader"}
-DOC_KINDS = {"sample_answer", "band_notes", "vocabulary", "tips", "notes"}
+DOC_KINDS = {"sample_answer", "band_notes", "vocabulary", "tips", "notes", "writing_task1", "writing_task2"}
 
 
 class ImportFormatError(ValueError):

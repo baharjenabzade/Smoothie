@@ -405,7 +405,7 @@ function DocForm({ initial, onSaved, onCancel }: { initial?: StudioDoc; onSaved:
       {err !== null && <div className="alert alert-error">{errorText(err)}</div>}
       <Field label={t("studio.d.title")}>{({ id }) => <input id={id} className="input" value={f.title} onChange={set("title")} required dir="auto" />}</Field>
       <div className="grid-2" style={{ gridTemplateColumns: "1fr 1fr 1fr" }}>
-        <Field label={t("studio.d.kind")}>{({ id }) => <select id={id} className="select" value={f.kind} onChange={set("kind")}>{["sample_answer", "band_notes", "vocabulary", "tips", "notes"].map((k) => <option key={k} value={k}>{t(`studio.d.kind.${k}` as Key)}</option>)}</select>}</Field>
+        <Field label={t("studio.d.kind")}>{({ id }) => <select id={id} className="select" value={f.kind} onChange={set("kind")}>{["sample_answer", "band_notes", "vocabulary", "tips", "notes", "writing_task1", "writing_task2"].map((k) => <option key={k} value={k}>{t(`studio.d.kind.${k}` as Key)}</option>)}</select>}</Field>
         <Field label={t("studio.d.part")}>{({ id }) => <select id={id} className="select" value={f.part} onChange={set("part")}><option value="">{t("studio.d.anyPart")}</option>{[1, 2, 3].map((p) => <option key={p} value={p}>{t("part.label", { n: p })}</option>)}</select>}</Field>
         <Field label={t("studio.source")}>{({ id }) => <input id={id} className="input" value={f.source} onChange={set("source")} placeholder={t("studio.sourcePlaceholder")} />}</Field>
       </div>

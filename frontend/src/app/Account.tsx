@@ -1,10 +1,11 @@
-import { CalendarClock, KeyRound, ShieldCheck, SlidersHorizontal, Target, TriangleAlert, UserRound, Users } from "lucide-react";
-import { useState, type FormEvent } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { CalendarClock, Gauge, KeyRound, ShieldCheck, SlidersHorizontal, Target, TriangleAlert, UserRound, Users } from "lucide-react";
+import { useEffect, useState, type FormEvent } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Field, Modal, PasswordInput, useToast } from "../components/ui";
 import { AvatarArt, AVATAR_KEYS } from "../components/AvatarArt";
 import { MyReview } from "../components/Reviews";
 import { SecHead } from "../components/SecHead";
+import { LevelMeter } from "../components/LevelMeter";
 import { api, ApiError } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { useDocumentTitle, useQuery } from "../lib/hooks";
@@ -22,6 +23,18 @@ export default function Account() {
   const toast = useToast();
   const nav = useNavigate();
   useDocumentTitle(t("account.title"));
+  // links like /app/account#review: the review section loads a moment later, so wait for it before scrolling
+  const { hash } = useLocation();
+  useEffect(() => {
+    const id = decodeURIComponent(hash.slice(1));
+    if (!id) return;
+    let tries = 0;
+    const timer = setInterval(() => {
+      const el = document.getElementById(id);
+      if (el || ++tries > 30) { clearInterval(timer); el?.scrollIntoView({ block: "start" }); }
+    }, 100);
+    return () => clearInterval(timer);
+  }, [hash]);
   const initials = (user?.name ?? "").split(/\s+/).map((p) => p[0]).join("").slice(0, 2).toUpperCase();
   const daysLeft = user?.exam_date ? Math.ceil((new Date(user.exam_date + "T00:00:00").getTime() - Date.now()) / 86400000) : null;
 
@@ -107,6 +120,7 @@ export default function Account() {
           <ul className="acct-chips">
             <li><Target aria-hidden="true" />{t("partners.target", { band: fmt.band(user!.target_band) })}</li>
             {daysLeft !== null && daysLeft >= 0 && <li><CalendarClock aria-hidden="true" />{fmt.num(daysLeft)} {t("goal.daysLeft")}</li>}
+            {user!.level_cefr && <li><Gauge aria-hidden="true" />{t("account.levelChip", { level: user!.level_cefr })}</li>}
             {user!.open_beta && <li className="is-beta">{t("plan.beta")}</li>}
           </ul>
         </div>
@@ -133,6 +147,21 @@ export default function Account() {
                   </button>
                 ))}
               </div>
+            </div>
+            <div className="field">
+              <span className="label">{t("account.level")}</span>
+              {user!.level_cefr ? (
+                <div className="acct-level">
+                  <LevelMeter level={user!.level_cefr} />
+                  <span className="hint">{t("account.levelNote", { level: user!.level_cefr })}</span>
+                  <Link to="/level-test">{t("account.levelRetake")}</Link>
+                </div>
+              ) : (
+                <div className="acct-level">
+                  <span className="hint">{t("account.levelNone")}</span>
+                  <Link to="/level-test">{t("onb.level.take")}</Link>
+                </div>
+              )}
             </div>
             {profileErr.form !== undefined && <div className="alert alert-error" role="alert">{errorText(profileErr.form)}</div>}
             <Field label={t("auth.name")} error={profileErr.name}>

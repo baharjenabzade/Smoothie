@@ -20,7 +20,7 @@ export function clearSavedLevelTest() { localStorage.removeItem(KEY); }
 /** Free placement test, open to visitors: 20 questions from A2 to C1, graded to a CEFR level and a rough IELTS band. */
 export default function LevelTest() {
   const { t, fmt, errorText } = useI18n();
-  const { user } = useAuth();
+  const { user, setUser } = useAuth();
   const toast = useToast();
   useDocumentTitle(t("level.title"));
   const q = useQuery(() => api.levelTest(), []);
@@ -41,6 +41,7 @@ export default function LevelTest() {
       const r = await api.gradeLevelTest(answers);
       localStorage.setItem(KEY, JSON.stringify({ answers, result: r }));
       setResult(r); setStep(null);
+      if (user) setUser({ ...user, level_cefr: r.level });   // the server saved it on the account too
     } catch (e) { toast(errorText(e)); }
     finally { setBusy(false); }
   }

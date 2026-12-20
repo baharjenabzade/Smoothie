@@ -212,6 +212,22 @@ def test_vocabulary_crud_filters_and_generation(authed):
     assert authed.delete(f"/api/vocabulary/{r.json()['id']}").status_code == 204
 
 
+def test_vocabulary_keeps_grammar_fixes_apart_from_words(authed):
+    from app.db import get_db
+    from sqlalchemy import select
+    from app.models import User, VocabularyItem
+    db = next(app.dependency_overrides[get_db]())  # corrections are only saved from feedback, so add them directly
+    uid = db.scalar(select(User.id).where(User.email == "learner@example.com"))
+    db.add_all([VocabularyItem(user_id=uid, term="it's much easier for me", term_key="it's much easier for me", type="expression", source="correction"),
+                VocabularyItem(user_id=uid, term="chat constantly", term_key="chat constantly", type="collocation", source="upgrade")])
+    db.commit()
+    grammar = authed.get("/api/vocabulary", params={"group": "grammar"}).json()
+    words = authed.get("/api/vocabulary", params={"group": "words"}).json()
+    assert [v["term"] for v in grammar["items"]] == ["it's much easier for me"]
+    assert [v["term"] for v in words["items"]] == ["chat constantly"]
+    assert authed.get("/api/vocabulary").json()["total"] == 2
+
+
 # ---- account ------------------------------------------------------------------------
 
 def test_account_update_password_and_delete(authed):
@@ -260,7 +276,7 @@ def test_speaking_vocab_priority():
     for system in (prompts.EVALUATION_SYSTEM, prompts.VOICE_EVALUATION_SYSTEM, prompts.MOCK_SYSTEM):
         assert "topic-specific vocabulary and natural collocations, 2) phrasal verbs" in system
         assert "Idioms are not necessary" in system
-    up = lambda t: VocabularyUpgrade(original="o", upgrade=t, type=t, meaning="m", example="e")
+    up = lambda t: VocabularyUpgrade(original="o", original_level="B1", upgrade=t, level="B2", type=t, meaning="m", example="e")
     got = [u["type"] for u in speaking_upgrades([up("idiom"), up("collocation"), up("phrasal_verb"), up("word")])]
     assert got == ["collocation", "phrasal_verb", "word", "idiom"]
 
@@ -275,8 +291,11 @@ def test_copied_sentences_are_not_corrections():
     gi = [GrammarIssueOut(category="verb_tense", original="It is nice", correction="it is nice.", explanation="")]
     assert real_issues(gi) == []
     for system in (prompts.EVALUATION_SYSTEM, prompts.VOICE_EVALUATION_SYSTEM, prompts.MOCK_SYSTEM, prompts.WRITING_SYSTEM):
-        assert "a little stricter than the real test" in system and "give the lower one" in system
         assert 'Never list a sentence that is already correct' in system
+    for system in (prompts.EVALUATION_SYSTEM, prompts.VOICE_EVALUATION_SYSTEM, prompts.MOCK_SYSTEM):
+        assert "a little stricter than the real test" in system and "give the lower one" in system
+    # Writing was tested against examiner-marked scripts and already marks about 1.4 bands low: no extra strictness
+    assert "stricter than the real test" not in prompts.WRITING_SYSTEM and "best fit" in prompts.WRITING_SYSTEM
 
 
 def test_lexical_resource_capped_by_cefr_profile():
@@ -289,3 +308,21 @@ def test_lexical_resource_capped_by_cefr_profile():
     assert lexical_cap(LexicalProfile(level="B1", next_level="B2", summary="", words=w("B1"))) == 6.0
     assert "Two or\n  three C1 words among otherwise B1-B2 vocabulary is Band 7 at most" in prompts.EVALUATION_SYSTEM
     assert "Band 7 at most" in prompts.MOCK_SYSTEM
+
+
+def test_ai_suggestions_are_pitched_at_the_learners_level(authed, provider, monkeypatch):
+    from app.core.config import get_settings
+    monkeypatch.setattr(get_settings(), "open_beta", True)   # no daily free limit, as on the live beta
+    gen = {"topic": "Technology", "count": 5, "save": False}
+    authed.post("/api/vocabulary/generate", json=gen)
+    assert "Smoothie's level test" not in provider.calls[-1]["prompt"]   # no level yet: nothing added
+    # take the level test while signed in: the level is saved on the account
+    test = authed.get("/api/level-test").json()
+    authed.post("/api/level-test/grade", json={"answers": {str(q["id"]): q["options"][0] for q in test["questions"]}})
+    level = authed.get("/api/auth/me").json()["level_cefr"]
+    assert level
+    authed.post("/api/vocabulary/generate", json=gen)
+    assert f"(from Smoothie's level test): {level}" in provider.calls[-1]["prompt"]
+    # a level chosen for the list itself wins over the account level
+    authed.post("/api/vocabulary/generate", json={**gen, "level": "C1"})
+    assert "Smoothie's level test" not in provider.calls[-1]["prompt"]

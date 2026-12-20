@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, Check, Eraser, Highlighter, Pause, Play, Settings, Volume2, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Eraser, Highlighter, Pause, Play, RotateCcw, Settings, Volume2, X } from "lucide-react";
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { ConfirmDialog, EmptyState, ErrorState, PageSkeleton } from "../components/ui";
@@ -55,41 +55,88 @@ function unwrap(mark: HTMLElement) {
   parent.normalize();
 }
 
-/** Text the candidate can highlight. Memoised so the timer's re-renders never touch the marked-up DOM. */
-const Highlightable = memo(function Highlightable({ children, className }: { children: React.ReactNode; className: string }) {
+/*
+ * Highlights use the CSS Custom Highlight API where the browser has it: the marks are painted over text ranges
+ * without touching the DOM, so they are safe on the question pane, which re-renders as answers are typed. Older
+ * browsers fall back to wrapping text in <mark>, which is safe only on static text (the reading passage).
+ */
+const HL_API = typeof CSS !== "undefined" && "highlights" in CSS && typeof Highlight !== "undefined";
+const painted = HL_API ? new Highlight() : null;
+if (painted) CSS.highlights.set("ex-hl", painted);
+
+/** The text position under the pointer, as a collapsed range. */
+function pointRange(x: number, y: number): Range | null {
+  const d = document as Document & { caretPositionFromPoint?: (x: number, y: number) => { offsetNode: Node; offset: number } | null };
+  if (d.caretPositionFromPoint) {
+    const p = d.caretPositionFromPoint(x, y);
+    if (!p) return null;
+    const r = document.createRange();
+    r.setStart(p.offsetNode, p.offset);
+    return r;
+  }
+  return document.caretRangeFromPoint?.(x, y) ?? null;
+}
+
+/** Text the candidate can highlight (select, then Highlight; click a mark to remove it). `live` marks a pane that
+ * re-renders, which can only be highlighted through the Highlight API. Memoised for the static passage, so the timer's
+ * re-renders never touch its marked-up DOM. */
+const Highlightable = memo(function Highlightable({ children, className, live = false }: {
+  children: React.ReactNode; className: string; live?: boolean;
+}) {
   const ref = useRef<HTMLDivElement>(null);
   const [tool, setTool] = useState<{ x: number; y: number } | null>(null);
   const rangeRef = useRef<Range | null>(null);
+  const mine = useRef(new Set<Range>());
+  const usable = HL_API || !live;
+  useEffect(() => () => { mine.current.forEach((r) => painted?.delete(r)); }, []);
   const onUp = () => {
     const sel = window.getSelection();
-    if (!sel || sel.isCollapsed || !ref.current?.contains(sel.anchorNode)) return setTool(null);
+    if (!usable || !sel || sel.isCollapsed || !ref.current?.contains(sel.anchorNode)) return setTool(null);
     const r = sel.getRangeAt(0);
     rangeRef.current = r.cloneRange();
     const b = r.getBoundingClientRect();
     setTool({ x: b.left + b.width / 2, y: b.top });
   };
+  const add = () => {
+    const r = rangeRef.current;
+    if (r && ref.current) {
+      if (painted) { painted.add(r); mine.current.add(r); } else wrapRange(r, ref.current);
+    }
+    window.getSelection()?.removeAllRanges();
+    setTool(null);
+  };
+  const clear = () => {
+    mine.current.forEach((r) => painted?.delete(r));
+    mine.current.clear();
+    ref.current?.querySelectorAll<HTMLElement>("mark.ex-hl").forEach(unwrap);
+    setTool(null);
+  };
   const onClick = (e: ReactMouseEvent) => {
+    if (!window.getSelection()?.isCollapsed) return;
+    if (painted) {
+      const at = pointRange(e.clientX, e.clientY);
+      if (!at) return;
+      for (const r of mine.current) {
+        if (r.isPointInRange(at.startContainer, at.startOffset)) { painted.delete(r); mine.current.delete(r); return; }
+      }
+      return;
+    }
     const m = (e.target as HTMLElement).closest("mark.ex-hl") as HTMLElement | null;
-    if (m && window.getSelection()?.isCollapsed) unwrap(m);
+    if (m) unwrap(m);
   };
   return (
     <div ref={ref} className={className} onMouseUp={onUp} onClick={onClick}>
       {children}
       {tool && (
         <div className="ex-hltool" style={{ left: tool.x, top: tool.y }} role="toolbar" onMouseDown={(e) => e.preventDefault()}>
-          <button type="button" onClick={() => { if (rangeRef.current && ref.current) wrapRange(rangeRef.current, ref.current); window.getSelection()?.removeAllRanges(); setTool(null); }}>
-            <Highlighter aria-hidden="true" />Highlight
-          </button>
-          <button type="button" onClick={() => { ref.current?.querySelectorAll<HTMLElement>("mark.ex-hl").forEach(unwrap); setTool(null); }}>
-            <Eraser aria-hidden="true" />Clear
-          </button>
+          <button type="button" onClick={add}><Highlighter aria-hidden="true" />Highlight</button>
+          <button type="button" onClick={clear}><Eraser aria-hidden="true" />Clear</button>
         </div>
       )}
     </div>
   );
 });
 
-/* ---------------------------------------------------------------- questions */
 function Mark({ m }: { m?: SimMark }) {
   if (!m) return null;
   return (
@@ -222,8 +269,10 @@ function useListening(parts: SimPart[], mode: Mode, onPart: (i: number) => void)
   }, [playPart]);
 
   const stop = useCallback(() => { run.current++; halt(); setPlaying(null); }, []);
+  // practice only: jump back 10 seconds in a recorded file (spoken scripts can only be replayed from the start)
+  const back10 = useCallback(() => { const a = file.current; if (a && !a.paused) a.currentTime = Math.max(0, a.currentTime - 10); }, []);
   useEffect(() => () => { run.current++; halt(); }, []);
-  return { playing, playAll, playOne, stop };
+  return { playing, playAll, playOne, stop, back10 };
 }
 
 /* ---------------------------------------------------------------- screen */
@@ -282,6 +331,7 @@ function Sitting({ test, mode, back, next, full }: { test: SimTest; mode: Mode; 
   const [wresult, setWresult] = useState<(WritingAnswer | null)[] | null>(null);
   const [split, setSplit] = useState(50);
   const audio = useListening(parts, mode, setPart);
+  const [played, setPlayed] = useState<Set<number>>(new Set());   // practice: parts already played, so the button reads "Play again"
 
   const limit = (test.minutes + (test.skill === "listening" ? 2 : 0)) * 60;
   const left = Math.max(0, limit - elapsed);
@@ -458,9 +508,17 @@ function Sitting({ test, mode, back, next, full }: { test: SimTest; mode: Mode; 
         <b>{p.title}</b>
         <span>{writing ? (part === 0 ? "You should spend about 20 minutes on this task." : "You should spend about 40 minutes on this task.") : p.instructions}</span>
         {test.skill === "listening" && mode === "practice" && (
-          audio.playing === part
-            ? <button type="button" className="ex-btn ex-btn-sm" onClick={audio.stop}><Pause aria-hidden="true" />Stop</button>
-            : <button type="button" className="ex-btn ex-btn-sm" onClick={() => audio.playOne(part)}><Play aria-hidden="true" />Play {p.title}</button>
+          audio.playing === part ? (
+            <span className="ex-audio-ctl">
+              <button type="button" className="ex-btn ex-btn-sm" onClick={audio.stop}><Pause aria-hidden="true" />Stop</button>
+              <button type="button" className="ex-btn ex-btn-sm" onClick={() => audio.playOne(part)}><RotateCcw aria-hidden="true" />Replay</button>
+              {p.audio_url && <button type="button" className="ex-btn ex-btn-sm" onClick={audio.back10} aria-label="Go back 10 seconds">−10 s</button>}
+            </span>
+          ) : (
+            <button type="button" className="ex-btn ex-btn-sm" onClick={() => { audio.playOne(part); setPlayed((s) => new Set(s).add(part)); }}>
+              {played.has(part) ? <RotateCcw aria-hidden="true" /> : <Play aria-hidden="true" />}{played.has(part) ? "Play again" : `Play ${p.title}`}
+            </button>
+          )
         )}
       </div>
 
@@ -472,13 +530,13 @@ function Sitting({ test, mode, back, next, full }: { test: SimTest; mode: Mode; 
           </Highlightable>
         )}
         {writing && task && (
-          <div className="ex-pane ex-passage">
+          <Highlightable key={part} className="ex-pane ex-passage">
             <p><b>{task.prompt}</b></p>
             <p>{task.instruction}</p>
             <p>Write at least {task.min_words} words.</p>
             {task.visual && <WritingChart v={task.visual} />}
             {task.image_url && <img className="ex-chart" src={task.image_url} alt={`Task ${task.task} visual`} />}
-          </div>
+          </Highlightable>
         )}
         {test.skill !== "listening" && (
           <div className="ex-divider" role="separator" aria-orientation="vertical" aria-label="Resize"
@@ -497,7 +555,9 @@ function Sitting({ test, mode, back, next, full }: { test: SimTest; mode: Mode; 
               <p className="ex-wc">Word count: {words(texts[part])}</p>
             </div>
           ) : (
-            p.groups.map((g) => <Group key={g.range[0]} g={g} answers={answers} set={set} marks={marks} current={current} onFocus={setCurrent} />)
+            <Highlightable live key={`${test.slug}-${part}`} className="ex-groups">
+              {p.groups.map((g) => <Group key={g.range[0]} g={g} answers={answers} set={set} marks={marks} current={current} onFocus={setCurrent} />)}
+            </Highlightable>
           )}
           {test.skill === "listening" && mode === "practice" && Object.keys(marks).some((n) => nums.includes(Number(n))) && (
             <details className="ex-transcript"><summary>Transcript</summary>{p.script?.map((l, i) => <p key={i}>{l.text}</p>)}</details>

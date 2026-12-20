@@ -109,13 +109,13 @@ async def adapt_story(story_id: int, data: AdaptIn, user: User = Depends(ai_rate
     if not q or q.part != 2:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail={"code": "not_found", "message": "Cue card not found."})
     check_quota(db, user, "story_adapt")
-    title, body, target = s.title, s.body, user.target_band
+    title, body, target, lv = s.title, s.body, user.target_band, user.level_cefr
     db.commit()
     out = await provider.generate(
         system=prompts.STORY_SYSTEM,
         prompt=prompts.story_prompt(story_title=title, story_body=body, cue_card=q.text,
                                     cue_points=q.cue_points or [], target_band=target,
-                                    feedback_language=data.feedback_language),
+                                    feedback_language=data.feedback_language) + prompts.level_note(lv),
         schema=StoryAdaptationOutput, temperature=0.4,
     )
     record_usage(db, user, "story_adapt")
@@ -145,12 +145,12 @@ async def polish_story(story_id: int, data: PolishIn, user: User = Depends(ai_ra
     """AI check of the learner's own story. Nothing is changed: the learner picks which edits to keep."""
     s = _owned(db, user, story_id)
     check_quota(db, user, "story_adapt")
-    title, body, target = s.title, s.body, user.target_band
+    title, body, target, lv = s.title, s.body, user.target_band, user.level_cefr
     db.commit()
     out = await provider.generate(
         system=prompts.STORY_POLISH_SYSTEM, schema=StoryPolishOutput, temperature=0.8 if data.level == "wild" else 0.5,
         prompt=prompts.story_polish_prompt(title=title, body=body, level=data.level, target_band=target,
-                                           feedback_language=data.feedback_language))
+                                           feedback_language=data.feedback_language) + prompts.level_note(lv))
     record_usage(db, user, "story_adapt")
     db.commit()
     return {
@@ -188,6 +188,7 @@ async def memorable_sample(data: MemorableIn, user: User = Depends(ai_rate_limit
                                                                  Question.id != q.id).order_by(Question.id))][:60]
     cue_text, cue_points = q.text, q.cue_points or []
     target = data.band or min(9.0, max(5.0, round_half(user.target_band)))
+    lv = user.level_cefr
     db.commit()
 
     async def write(note: str):
@@ -197,7 +198,7 @@ async def memorable_sample(data: MemorableIn, user: User = Depends(ai_rate_limit
             prompt=prompts.memorable_prompt(cue_card=cue_text, cue_points=cue_points, target_band=target,
                                             feedback_language=data.feedback_language, level=data.level,
                                             facts="\n\n".join(facts), other_cues=others, references=refs,
-                                            retry_note=note))
+                                            retry_note=note) + prompts.level_note(lv))
 
     out, check = await write_checked(provider, target, write, part=2, question=cue_text, text_of=lambda o: o.answer)
     record_usage(db, user, "sample_answer")

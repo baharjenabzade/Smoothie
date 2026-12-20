@@ -36,14 +36,14 @@ def speaking_upgrades(ups) -> list[dict]:
 
 
 async def run_evaluation(provider: LLMProvider, *, question: Question, text: str, target_band: float,
-                         feedback_language: str, references: list[dict] | None = None) -> EvaluationOutput:
+                         feedback_language: str, references: list[dict] | None = None, level: str | None = None) -> EvaluationOutput:
     """Call the model. No DB session is held during this await."""
     return await provider.generate(
         system=prompts.EVALUATION_SYSTEM,
         prompt=prompts.evaluation_prompt(
             part=question.part, question=question.text, cue_points=question.cue_points or [],
             answer=text, target_band=target_band, feedback_language=feedback_language, references=references,
-        ),
+        ) + prompts.level_note(level),
         schema=EvaluationOutput,
         temperature=0.2,
     )
@@ -51,13 +51,13 @@ async def run_evaluation(provider: LLMProvider, *, question: Question, text: str
 
 async def run_voice_evaluation(provider: LLMProvider, *, question: Question, audio: bytes, mime: str,
                                target_band: float, feedback_language: str,
-                               references: list[dict] | None = None) -> VoiceEvaluationOutput:
+                               references: list[dict] | None = None, level: str | None = None) -> VoiceEvaluationOutput:
     return await provider.generate(
         system=prompts.VOICE_EVALUATION_SYSTEM,
         prompt=prompts.voice_evaluation_prompt(
             part=question.part, question=question.text, cue_points=question.cue_points or [],
             target_band=target_band, feedback_language=feedback_language, references=references,
-        ),
+        ) + prompts.level_note(level),
         schema=VoiceEvaluationOutput,
         temperature=0.2,
         audio=(audio, mime),

@@ -34,8 +34,9 @@ class FakeProvider:
         self.checked = [7.0]  # bands the examiner pass returns, in order (last one repeats)
 
     async def generate(self, *, system, prompt, schema, temperature=0.3, audio=None, audio_parts=None,
-                       timeout_seconds=None):
-        self.calls.append({"schema": schema.__name__, "system": system, "prompt": prompt, "audio": audio, "audio_parts": audio_parts})
+                       timeout_seconds=None, model=None):
+        self.calls.append({"schema": schema.__name__, "system": system, "prompt": prompt, "audio": audio, "audio_parts": audio_parts,
+                           "model": model})
         if self.fail:
             raise self.fail
         if schema is MockTestOutput:
@@ -87,7 +88,7 @@ class FakeProvider:
                                         explanation="Past time needs past tense.", natural_alternative="")],
                 grammar_issues=[GrammarIssueOut(category="verb_tense", original="I go there yesterday",
                                                 correction="I went there yesterday", explanation="Past tense.")],
-                vocabulary_upgrades=[VocabularyUpgrade(original="very nice", upgrade="really welcoming",
+                vocabulary_upgrades=[VocabularyUpgrade(original="very nice", original_level="A1", upgrade="really welcoming", level="B1",
                                                        type="collocation", meaning="friendly", example="It's a really welcoming place.")],
                 model_answer="Model answer.", follow_up_questions=["Why?"], limitations="",
                 lexical_profile=LexicalProfile(level="B1", next_level="C1", summary="Mostly B1 words like 'grew up'.",
