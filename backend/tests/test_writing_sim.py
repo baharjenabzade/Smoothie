@@ -127,7 +127,7 @@ def test_writing_marking_uses_the_writing_model_and_falls_back_when_it_is_out_of
 
     # the real provider: a quota error on the Writing model retries once on the default model
     g = GeminiProvider.__new__(GeminiProvider); g.model = "default-model"; used = []
-    async def fake(system, prompt, schema, temperature, audio, audio_parts, timeout_seconds, use_model):
+    async def fake(system, prompt, schema, temperature, audio, audio_parts, timeout_seconds, use_model, seed=None):
         used.append(use_model)
         if use_model == "writing-model":
             raise AIError("ai_quota", "limit")

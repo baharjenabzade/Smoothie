@@ -34,7 +34,7 @@ class FakeProvider:
         self.checked = [7.0]  # bands the examiner pass returns, in order (last one repeats)
 
     async def generate(self, *, system, prompt, schema, temperature=0.3, audio=None, audio_parts=None,
-                       timeout_seconds=None, model=None):
+                       timeout_seconds=None, model=None, seed=None):
         self.calls.append({"schema": schema.__name__, "system": system, "prompt": prompt, "audio": audio, "audio_parts": audio_parts,
                            "model": model})
         if self.fail:

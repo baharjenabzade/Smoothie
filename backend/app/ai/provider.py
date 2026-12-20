@@ -25,7 +25,7 @@ class LLMProvider(Protocol):
     async def generate(self, *, system: str, prompt: str, schema: type[T], temperature: float = 0.3,
                        audio: tuple[bytes, str] | None = None,
                        audio_parts: list[tuple[str, bytes, str]] | None = None,
-                       timeout_seconds: int | None = None, model: str | None = None) -> T: ...
+                       timeout_seconds: int | None = None, model: str | None = None, seed: int | None = None) -> T: ...
 
 
 class GeminiProvider:
@@ -44,17 +44,17 @@ class GeminiProvider:
     async def generate(self, *, system: str, prompt: str, schema: type[T], temperature: float = 0.3,
                        audio: tuple[bytes, str] | None = None,
                        audio_parts: list[tuple[str, bytes, str]] | None = None,
-                       timeout_seconds: int | None = None, model: str | None = None) -> T:
+                       timeout_seconds: int | None = None, model: str | None = None, seed: int | None = None) -> T:
         if model and model != self.model:
             # a stronger model for this task; fall back to the default one if it is out of quota or unavailable
             try:
-                return await self._generate(system, prompt, schema, temperature, audio, audio_parts, timeout_seconds, model)
+                return await self._generate(system, prompt, schema, temperature, audio, audio_parts, timeout_seconds, model, seed)
             except AIError as exc:
                 if exc.code not in ("ai_quota", "ai_unavailable"):  # not timeouts: the learner would wait twice
                     raise
-        return await self._generate(system, prompt, schema, temperature, audio, audio_parts, timeout_seconds, self.model)
+        return await self._generate(system, prompt, schema, temperature, audio, audio_parts, timeout_seconds, self.model, seed)
 
-    async def _generate(self, system, prompt, schema, temperature, audio, audio_parts, timeout_seconds, use_model):
+    async def _generate(self, system, prompt, schema, temperature, audio, audio_parts, timeout_seconds, use_model, seed=None):
         types = self._types
         if audio_parts:  # several labelled recordings in order (a whole mock test)
             contents: list | str = []
@@ -68,6 +68,7 @@ class GeminiProvider:
             response_mime_type="application/json",
             response_schema=schema,
             temperature=temperature,
+            seed=seed,
             http_options=types.HttpOptions(timeout=timeout_seconds * 1000) if timeout_seconds else None,
         )
         try:

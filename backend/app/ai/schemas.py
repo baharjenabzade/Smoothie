@@ -66,16 +66,18 @@ class LexicalProfile(BaseModel):
 
 
 class EvaluationOutput(BaseModel):
+    # Field order is the order the model writes in: evidence (errors, vocabulary level) first, bands after it,
+    # so the bands follow from the analysis instead of a first impression.
     is_relevant: bool
+    corrections: list[Correction]
+    grammar_issues: list[GrammarIssueOut]
+    lexical_profile: LexicalProfile
     fluency_coherence: CriterionFeedback
     lexical_resource: CriterionFeedback
     grammar: CriterionFeedback
     strengths: list[str]
     priorities: list[str]
-    corrections: list[Correction]
-    grammar_issues: list[GrammarIssueOut]
     vocabulary_upgrades: list[VocabularyUpgrade]
-    lexical_profile: LexicalProfile
     model_answer: str
     follow_up_questions: list[str]
     limitations: str

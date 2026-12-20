@@ -8,6 +8,9 @@ from app.ai.schemas import EvaluationOutput, VoiceEvaluationOutput
 from app.models import Answer, GrammarIssue, PracticeSession, Question, User
 from app.services.bands import clean_criterion, floor_half
 
+# Scoring runs at temperature 0 with a fixed seed: at 0.2 the same answer could move a whole band between tries.
+SCORING_SEED = 7
+
 TEXT_CRITERIA = ("fluency_coherence", "lexical_resource", "grammar")
 
 
@@ -45,7 +48,7 @@ async def run_evaluation(provider: LLMProvider, *, question: Question, text: str
             answer=text, target_band=target_band, feedback_language=feedback_language, references=references,
         ) + prompts.level_note(level),
         schema=EvaluationOutput,
-        temperature=0.2,
+        temperature=0, seed=SCORING_SEED,  # same answer, same bands
     )
 
 
@@ -59,7 +62,7 @@ async def run_voice_evaluation(provider: LLMProvider, *, question: Question, aud
             target_band=target_band, feedback_language=feedback_language, references=references,
         ) + prompts.level_note(level),
         schema=VoiceEvaluationOutput,
-        temperature=0.2,
+        temperature=0, seed=SCORING_SEED,  # same answer, same bands
         audio=(audio, mime),
     )
 
