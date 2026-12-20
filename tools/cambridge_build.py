@@ -228,7 +228,15 @@ def check(section: dict, first: int, last: int) -> list[str]:
 
 async def build_test(b: Builder, pg: dict[int, str], book: int, test: int, ocr_dir: Path, audio: dict[int, Path],
                      in_book: int) -> dict:
-    lay = layout(pg, in_book)
+    # an edition whose headings the finder can't read (a retyped reprint) gives its pages in c<book>-layout.json:
+    # {"<test>": {"listening": [first, last], "passages": [[f, l], [f, l], [f, l]], "writing": [f, l], "key": [f, l], "script": [f, l]}}
+    manual = ocr_dir / f"c{book}-layout.json"
+    if manual.is_file():
+        span = lambda r: list(range(r[0], r[1] + 1))
+        t = json.loads(manual.read_text(encoding="utf-8"))[str(in_book)]
+        lay = {k: [span(r) for r in v] if k == "passages" else span(v) for k, v in t.items()}
+    else:
+        lay = layout(pg, in_book)
     key = text_of(pg, lay["key"])
     # the answer-key pages as images: the answers are read from these (OCR misreads roman numerals such as iii/ii)
     key_png = [(ocr_dir / f"c{book}-key{n}.png").read_bytes() for n in lay["key"] if (ocr_dir / f"c{book}-key{n}.png").is_file()]
