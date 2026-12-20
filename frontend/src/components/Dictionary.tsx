@@ -132,8 +132,18 @@ export function DictionaryCard({ data, onLookup }: { data: DictResult; onLookup?
         </div>
       )}
 
-      {e && (e.collocations.length > 0 || e.speaking_example) && (
+      {e && (e.collocations.length > 0 || e.speaking_example || (e.word_family?.length ?? 0) > 1) && (
         <div className="dict-extra">
+          {(e.word_family?.length ?? 0) > 1 && (
+            <div className="dict-rel dict-family"><span>{t("dict.wordFamily")}</span>
+              {(["noun", "verb", "adjective", "adverb"] as const).flatMap((pos) => e.word_family!.filter((m) => m.pos === pos)).map((m) => (
+                <span key={m.pos + m.word} className="dict-fam">
+                  {m.word.toLowerCase() === data.word.toLowerCase() ? <span className="chip en" aria-current="true">{m.word}</span> : <Chip w={m.word} />}
+                  <small>{t(`dict.pos.${m.pos}`)} · <span dir="ltr">{m.level}</span></small>
+                </span>
+              ))}
+            </div>
+          )}
           {e.collocations.length > 0 && <div className="dict-rel"><span>{t("dict.collocations")}</span>{e.collocations.map((w) => <span key={w} className="chip en">{w}</span>)}</div>}
           {e.speaking_example && (
             <p className="dict-say"><span className="subtle">{t("dict.speakingExample")}</span>

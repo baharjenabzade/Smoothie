@@ -14,7 +14,7 @@ from app.ai.schemas import (
     KeyPhrase, MemorableSampleOutput, BandCheckOutput, CriterionHow, ModelAnswerOutput,
     CriterionFeedback, Correction, DictionaryEnrichment, EvaluationOutput, GeneratedVocabItem, GrammarIssueOut, TermLevel, TermLevelsOutput,
     MockTestOutput, PartComment, PronunciationIssue, StoryAdaptationOutput, VocabularyGenerationOutput, VocabularyUpgrade, VoiceEvaluationOutput,
-    ParagraphNote, WritingEvaluationOutput, CoachOutput, CoachFocus, CoachDay, StoryPolishOutput, StoryLanguage, StorySuggestion, LexicalProfile, WordLevel,
+    ParagraphNote, WritingEvaluationOutput, CoachOutput, CoachFocus, CoachDay, StoryPolishOutput, StoryLanguage, StorySuggestion, LexicalProfile, WordLevel, WordFamilyMember,
 )
 from app.services.dictionary import get_fetcher
 from app.core.ratelimit import limiter
@@ -73,7 +73,9 @@ class FakeProvider:
                 plan=[CoachDay(day=d, skill="grammar", task="Agreement drill", minutes=20, focus=1) for d in range(7, 0, -1)])
         if schema is DictionaryEnrichment:
             return DictionaryEnrichment(level="B2", entry_type="word", is_collocation=False, meaning="m",
-                                        collocations=["make a decision"], speaking_example="e", usage_register="neutral")
+                                        collocations=["make a decision"], speaking_example="e", usage_register="neutral",
+                                        word_family=[WordFamilyMember(word="decide", pos="verb", level="B1"),
+                                                     WordFamilyMember(word="decision", pos="noun", level="B1")])
         if schema in (EvaluationOutput, VoiceEvaluationOutput):
             fc, lr, gr = self.bands
             extra = dict(transcript="Um I grew up near the sea", pronunciation=CriterionFeedback(band=7.0, comment="clear"),

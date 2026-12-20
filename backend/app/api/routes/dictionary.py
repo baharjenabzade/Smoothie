@@ -72,16 +72,16 @@ async def _enrich(word: str, user: User, db: Session, provider: LLMProvider, ent
                   curated: CuratedWord | None) -> tuple[dict | None, str, DictionaryEntry | None]:
     enrichment = entry.enrichment if entry else None
     status_ = "ok" if enrichment else "unavailable"
-    curated_complete = bool(curated and curated.level and curated.collocations)
-    if enrichment is None and not curated_complete and not isinstance(provider, NotConfiguredProvider):
+    # asked again when missing or made by an older prompt (e.g. before word families); the old answer stays on failure
+    if _stale(enrichment) and not isinstance(provider, NotConfiguredProvider):
         if not is_premium(user) and usage_today(db, user, "dictionary_ai") >= limits()["dictionary_ai"]:
-            status_ = "quota_reached"
+            status_ = status_ if enrichment else "quota_reached"
         else:
             db.commit()
             try:
                 out = await provider.generate(system=prompts.DICTIONARY_SYSTEM, prompt=prompts.dictionary_prompt(word),
                                               schema=DictionaryEnrichment, temperature=0.1)
-                enrichment = {**out.model_dump(), "collocations": out.collocations[:6],
+                enrichment = {**out.model_dump(), "collocations": out.collocations[:6], "word_family": out.model_dump()["word_family"][:8],
                               "prompt_version": prompts.DICTIONARY_PROMPT_VERSION}
                 status_ = "ok"
                 if entry is None:
@@ -90,8 +90,12 @@ async def _enrich(word: str, user: User, db: Session, provider: LLMProvider, ent
                 entry.enrichment = enrichment
                 record_usage(db, user, "dictionary_ai")
             except AIError:
-                status_ = "unavailable"
+                status_ = "ok" if enrichment else "unavailable"
     return enrichment, status_, entry
+
+
+def _stale(enrichment: dict | None) -> bool:
+    return not enrichment or enrichment.get("prompt_version") != prompts.DICTIONARY_PROMPT_VERSION
 
 
 @router.post("/{raw_word}/enrich")
@@ -147,8 +151,10 @@ async def lookup(raw_word: str, ai: bool = Query(True), user: User = Depends(get
         enrichment, enrichment_status, entry = await _enrich(word, user, db, provider, entry, curated)
     else:
         enrichment = entry.enrichment if entry else None
-        curated_complete = bool(curated and curated.level and curated.collocations)
-        enrichment_status = "ok" if enrichment else ("unavailable" if curated_complete or isinstance(provider, NotConfiguredProvider) else "pending")
+        if isinstance(provider, NotConfiguredProvider) or not _stale(enrichment):
+            enrichment_status = "ok" if enrichment else "unavailable"
+        else:
+            enrichment_status = "pending"
 
     record_usage(db, user, "dictionary_lookup")
     db.commit()

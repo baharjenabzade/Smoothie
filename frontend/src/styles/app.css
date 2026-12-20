@@ -787,6 +787,9 @@ mark.cefr-C { font-weight: 600; }
 .dict-pos ol { padding-inline-start: 20px; display: grid; gap: var(--s-2); }
 .dict-ex { display: block; color: var(--ink-2); font-style: italic; font-size: var(--fs-sm); margin-top: 2px; }
 .dict-rel { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: var(--s-3); }
+.dict-fam { display: inline-flex; align-items: center; gap: 4px; }
+.dict-fam small { font-size: var(--fs-xs); color: var(--ink-3); }
+.dict-fam .chip[aria-current] { border-color: var(--violet); background: var(--accent-soft); }
 .dict-rel > span:first-child { font-size: var(--fs-xs); color: var(--ink-3); font-weight: 600; margin-inline-end: 4px; }
 .dict-extra { display: grid; gap: var(--s-3); padding: var(--s-4); border-radius: var(--r-md); background: var(--surface-2); }
 .dict-say { display: flex; align-items: center; gap: var(--s-3); flex-wrap: wrap; }

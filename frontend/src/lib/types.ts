@@ -292,6 +292,7 @@ export interface DictMeaning { part_of_speech: string; definitions: { definition
 export interface DictEnrichment {
   level: "A1" | "A2" | "B1" | "B2" | "C1" | "C2"; entry_type: VocabType; is_collocation: boolean; meaning: string;
   collocations: string[]; speaking_example: string; usage_register: string;
+  word_family?: { word: string; pos: "noun" | "verb" | "adjective" | "adverb"; level: DictEnrichment["level"] }[];
 }
 export interface DictResult {
   word: string; found: boolean;

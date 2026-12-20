@@ -33,6 +33,20 @@ def test_dictionary_lookup_cached_and_enriched(authed, provider):
     assert sum(c["schema"] == "DictionaryEnrichment" for c in provider.calls) == 1
 
 
+def test_dictionary_word_family_and_refresh_of_old_entries(authed, provider):
+    from app.db import get_db
+    from app.main import app
+    from app.models import DictionaryEntry
+    d = authed.get("/api/dictionary/decision").json()
+    assert [m["word"] for m in d["enrichment"]["word_family"]] == ["decide", "decision"]
+    # an entry cached by the older prompt (no word family) is asked again once, then served from cache
+    db = next(app.dependency_overrides[get_db]())
+    e = db.query(DictionaryEntry).filter_by(word="decision").one()
+    e.enrichment = {**e.enrichment, "prompt_version": "dict-1.0"}; db.commit()
+    authed.get("/api/dictionary/decision"); authed.get("/api/dictionary/decision")
+    assert sum(c["schema"] == "DictionaryEnrichment" for c in provider.calls) == 2
+
+
 def test_dictionary_bad_word_and_not_found(authed):
     assert authed.get("/api/dictionary/12345").status_code == 422
     r = authed.get("/api/dictionary/zzzz")  # not in the dictionary, but AI enrichment still answers

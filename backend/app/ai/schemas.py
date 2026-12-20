@@ -139,6 +139,12 @@ class TermLevelsOutput(BaseModel):
     items: list[TermLevel]
 
 
+class WordFamilyMember(BaseModel):
+    word: str
+    pos: Literal["noun", "verb", "adjective", "adverb"]
+    level: CEFR
+
+
 class DictionaryEnrichment(BaseModel):
     level: CEFR
     entry_type: VocabType
@@ -147,6 +153,7 @@ class DictionaryEnrichment(BaseModel):
     collocations: list[str]
     speaking_example: str
     usage_register: str
+    word_family: list[WordFamilyMember] = []
 
 
 class PronunciationIssue(BaseModel):

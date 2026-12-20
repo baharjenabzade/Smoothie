@@ -226,7 +226,7 @@ Write meanings, usage notes and common mistakes in {lang}; keep terms and exampl
 Do not include these terms the learner already has: {excl}"""
 
 
-DICTIONARY_PROMPT_VERSION = "dict-1.0"
+DICTIONARY_PROMPT_VERSION = "dict-1.1"  # 1.1 adds word_family
 DICTIONARY_SYSTEM = """You are a careful English lexicographer helping IELTS Speaking learners.
 For the given word or phrase return:
 - level: the most likely CEFR level at which a learner meets it (A1-C2). It is an estimate.
@@ -236,6 +236,9 @@ For the given word or phrase return:
 - collocations: 3-6 natural, frequent collocations that contain the word (empty list if none fit).
 - speaking_example: one natural sentence an IELTS candidate could say.
 - usage_register: one short note on formality or usage (e.g. "neutral", "informal, spoken", "formal, written").
+- word_family: the common forms built on the same root (e.g. decide, decision, decisive, decisively), the input's own
+  form included, each with pos (noun, verb, adjective or adverb) and its CEFR level. Only real, frequent words;
+  at most 8; empty list for phrases, idioms and words with no other common forms.
 Never invent rare or unnatural combinations. If the input is not English, set meaning to "Not an English word or phrase." and return empty lists."""
 
 
