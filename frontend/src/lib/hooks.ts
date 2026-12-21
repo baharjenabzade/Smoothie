@@ -56,9 +56,11 @@ export function usePrefersReducedMotion(): boolean {
   return reduced;
 }
 
+const SITE_TITLE = document.title; // the descriptive title from index.html, kept for search results
+
 export function useDocumentTitle(title: string) {
   useEffect(() => {
-    document.title = title ? `${title} — Smoothie` : "Smoothie";
+    document.title = title ? `${title} — Smoothie` : SITE_TITLE;
   }, [title]);
 }
 

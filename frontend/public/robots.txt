@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /$
+Allow: /about
+Allow: /level-test
+Allow: /privacy
+Disallow: /
+
+Sitemap: https://baharjbz-smoothie.hf.space/sitemap.xml
