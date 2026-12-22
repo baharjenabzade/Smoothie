@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { loadEnglish } from "./dicts";
 
 export type Theme = "light" | "dark";
 export type Lang = "en" | "fa";
@@ -46,7 +47,7 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
     theme,
     lang,
     setTheme: (t) => { setThemeState(t); persist({ theme: t }); },
-    setLang: (l) => { setLangState(l); persist({ lang: l }); },
+    setLang: (l) => { (l === "en" ? loadEnglish() : Promise.resolve()).then(() => { setLangState(l); persist({ lang: l }); }); },
   }), [theme, lang, persist]);
 
   return <PrefsContext.Provider value={value}>{children}</PrefsContext.Provider>;

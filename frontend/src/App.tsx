@@ -43,12 +43,21 @@ const Simulator = lazy(() => import("./app/Simulator"));
 const Exam = lazy(() => import("./app/Exam"));
 const SimPaper = lazy(() => import("./app/SimPaper"));
 
-/** Points the canonical link at the page shown: index.html's fixed "/" told search engines every page was the home page. */
+/** Search-result text of the public pages; the rest keep the one in index.html. */
+const DESCRIPTIONS: Record<string, string> = {
+  "/about": "اسموتی را یک معلم آیلتس ساخته تا بدون یک هفته انتظار بفهمی پاسخ اسپیکینگ و رایتینگت چقدر خوب است و کجایش ایراد دارد.",
+  "/level-test": "تعیین سطح رایگان انگلیسی با ۲۰ سؤال: سطحت را در مقیاس CEFR و نمره تقریبی آیلتست را همان لحظه ببین.",
+  "/privacy": "اسموتی چه اطلاعاتی از تو نگه می‌دارد، برای چه کاری و چطور می‌توانی آن‌ها را ببینی یا پاک کنی.",
+};
+const SITE_DESCRIPTION = document.querySelector('meta[name="description"]')?.getAttribute("content") ?? "";
+
+/** Canonical link and description of the page shown: index.html's fixed ones told search engines every page was the home page. */
 function Canonical() {
   const { pathname } = useLocation();
   useEffect(() => {
     const link = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
     if (link) link.href = new URL(pathname, link.href).href;
+    document.querySelector('meta[name="description"]')?.setAttribute("content", DESCRIPTIONS[pathname] ?? SITE_DESCRIPTION);
   }, [pathname]);
   return null;
 }

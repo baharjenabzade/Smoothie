@@ -8,9 +8,14 @@ import "./styles/components.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
+import { loadEnglish } from "./lib/dicts";
 
-createRoot(document.getElementById("root")!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-);
+// someone who chose English gets it before the first paint, not a flash of Persian
+let english = false;
+try { english = JSON.parse(localStorage.getItem("smoothie:prefs") || "{}").lang === "en"; } catch { /* unreadable prefs: Persian */ }
+(english ? loadEnglish().catch(() => undefined) : Promise.resolve()).then(() =>
+  createRoot(document.getElementById("root")!).render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  ));

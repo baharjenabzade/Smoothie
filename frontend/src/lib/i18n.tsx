@@ -1,12 +1,10 @@
 import { useCallback, useMemo } from "react";
 import { usePrefs, type Lang } from "./prefs";
-import { en } from "../i18n/en";
-import { fa } from "../i18n/fa";
+import { dicts, type Dict } from "./dicts";
 import type { Topic } from "./types";
 
-export type Dict = typeof en;
+export type { Dict };
 export type Key = keyof Dict;
-const dicts: Record<Lang, Partial<Record<Key, string>>> = { en, fa };
 
 type Vars = Record<string, string | number>;
 
@@ -16,7 +14,7 @@ function interpolate(s: string, vars?: Vars) {
 }
 
 export function translate(lang: Lang, key: Key, vars?: Vars): string {
-  const s = dicts[lang][key] ?? en[key];
+  const s = dicts[lang][key] ?? dicts.fa[key];
   if (s === undefined) {
     if (import.meta.env.DEV) console.warn(`[i18n] missing key: ${key}`);
     return key;
@@ -67,7 +65,7 @@ export function useI18n() {
   const errorText = useCallback((e: unknown) => {
     const err = e as { code?: string; message?: string };
     const key = `error.${err?.code}` as Key;
-    if (err?.code && (dicts[lang][key] || en[key])) return t(key);
+    if (err?.code && (dicts[lang][key] || dicts.fa[key])) return t(key);
     return lang === "fa" ? t("error.generic") : err?.message || t("error.generic");
   }, [lang, t]);
 

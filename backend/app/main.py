@@ -1,6 +1,7 @@
 import asyncio
 import logging
 import mimetypes
+import re
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -149,6 +150,9 @@ class HashedAssets(StaticFiles):
         return r
 
 
+# the frontend's pages (frontend/src/App.tsx); keep in step when adding a top-level page
+SPA_ROUTES = re.compile(r"(|login|register|forgot-password|reset-password|privacy|about|level-test|app(/.*)?|exam/[^/]+)")
+
 if DIST.exists():
     app.mount("/assets", HashedAssets(directory=DIST / "assets"), name="assets")
 
@@ -159,4 +163,6 @@ if DIST.exists():
         f = (DIST / path).resolve()
         if path and f.is_file() and DIST in f.parents:
             return FileResponse(f)
-        return FileResponse(DIST / "index.html", headers={"Cache-Control": "no-cache"})
+        # an address the app has no page for still gets the app (it shows "page not found"), but with a real 404
+        known = SPA_ROUTES.fullmatch(path.rstrip("/"))
+        return FileResponse(DIST / "index.html", status_code=200 if known else 404, headers={"Cache-Control": "no-cache"})
