@@ -68,3 +68,16 @@ def test_premium_opens_everything(authed, licensed, provider, monkeypatch):
     essay = "Cycling rose in Northport and Easton while Westfield stayed flat. " * 5
     assert authed.post("/api/writing/evaluate", json={"prompt_id": "cambridge-2-1-task1", "text": essay}).status_code == 201
     assert "Northport 18% to 35%" in provider.calls[-1]["prompt"]
+
+
+def test_book_key_notation_accepts_short_forms():
+    from app.api.routes.simulator import grade
+    t = {"parts": [{"groups": [{"type": "gap", "answers": {"1": ["(triangular) graph"], "2": ["Friday/Sunday"],
+                                                          "3": ["(the) 13(th) (of) January"], "4": ["20 / twenty percent"]},
+                                "explain": {"1": "a", "2": "b", "3": "c", "4": "d"}}]}]}
+    right = {"1": "Graph", "2": "sunday", "3": "13th January", "4": "twenty percent"}
+    assert grade(t, right)[0] == 4
+    assert grade(t, {"1": "triangular graph", "2": "Friday", "3": "the 13 of January", "4": "20 percent"})[0] == 4
+    assert grade(t, {"1": "triangular", "2": "Monday", "3": "January", "4": "percent"})[0] == 0
+    t["parts"][0]["groups"][0]["answers"]["1"] = ["half way"]
+    assert grade(t, {"1": "halfway"})[0] == grade(t, {"1": "half-way"})[0] == 1

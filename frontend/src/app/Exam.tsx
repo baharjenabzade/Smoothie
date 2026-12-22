@@ -2,6 +2,7 @@ import { ArrowLeft, ArrowRight, Check, Eraser, Highlighter, Pause, Play, RotateC
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { ConfirmDialog, EmptyState, ErrorState, PageSkeleton } from "../components/ui";
+import { SimReview } from "../components/SimReview";
 import { WritingChart } from "../components/WritingChart";
 import { api, ApiError } from "../lib/api";
 import { useAuth } from "../lib/auth";
@@ -433,17 +434,7 @@ function Sitting({ test, mode, back, next, full }: { test: SimTest; mode: Mode; 
         <div className="ex-results">
           <h1>{test.title} — results</h1>
           {result && <>
-            <div className="ex-score"><div><span>Score</span><b>{result.score} / {result.total}</b></div><div><span>Estimated band</span><b>{result.band.toFixed(1)}</b></div></div>
-            <table className="ex-table">
-              <thead><tr><th>Q</th><th>Your answer</th><th>Correct answer</th><th>Explanation</th></tr></thead>
-              <tbody>
-                {result.items.map((m) => (
-                  <tr key={m.n} className={m.correct ? "is-ok" : "is-bad"}>
-                    <td>{m.n}</td><td>{m.given || "—"} {m.correct ? <Check aria-label="correct" /> : <X aria-label="wrong" />}</td><td>{m.answer}</td><td>{m.explain}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <SimReview result={result} parts={parts} numbers={partNumbers} />
             {test.skill === "listening" && (
               <details className="ex-transcript"><summary>Transcripts</summary>
                 {parts.map((p) => <div key={p.title}><h3>{p.title}</h3>{p.script?.map((l, i) => <p key={i}>{l.text}</p>)}</div>)}
@@ -598,7 +589,7 @@ function Sitting({ test, mode, back, next, full }: { test: SimTest; mode: Mode; 
 
       <ConfirmDialog open={confirm} danger={false} title="Finish the test?"
         body={writing ? "Your answers will be sent to the examiner for marking." : `You have answered ${Object.values(answers).filter((v) => v.trim()).length} of ${test.total ?? 40} questions. You cannot change your answers after this.`}
-        confirmLabel="Finish" onConfirm={finish} onCancel={() => setConfirm(false)} />
+        confirmLabel="Finish" cancelLabel="Cancel" onConfirm={finish} onCancel={() => setConfirm(false)} />
     </div>
   );
 }

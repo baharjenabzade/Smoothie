@@ -103,8 +103,8 @@ export function Modal({ open, onClose, children, wide, labelledBy }: {
   );
 }
 
-export function ConfirmDialog({ open, title, body, confirmLabel, danger = true, busy, onConfirm, onCancel }: {
-  open: boolean; title: string; body: string; confirmLabel: string; danger?: boolean; busy?: boolean;
+export function ConfirmDialog({ open, title, body, confirmLabel, cancelLabel, danger = true, busy, onConfirm, onCancel }: {
+  open: boolean; title: string; body: string; confirmLabel: string; cancelLabel?: string; danger?: boolean; busy?: boolean;
   onConfirm: () => void; onCancel: () => void;
 }) {
   const { t } = useI18n();
@@ -114,7 +114,7 @@ export function ConfirmDialog({ open, title, body, confirmLabel, danger = true, 
       <h2 id={id}>{title}</h2>
       <p className="muted">{body}</p>
       <div className="dialog-actions">
-        <button type="button" className="btn btn-secondary" onClick={onCancel} autoFocus>{t("action.cancel")}</button>
+        <button type="button" className="btn btn-secondary" onClick={onCancel} autoFocus>{cancelLabel ?? t("action.cancel")}</button>
         <button type="button" className={`btn ${danger ? "btn-danger" : "btn-primary"}`} onClick={onConfirm} disabled={busy}>
           {busy && <span className="spinner" aria-hidden="true" />}{confirmLabel}
         </button>

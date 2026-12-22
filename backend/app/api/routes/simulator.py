@@ -50,6 +50,21 @@ def _norm(s: str) -> str:
     return " ".join(re.sub(r"[^\w\s'-]", " ", (s or "").lower()).split())
 
 
+def _variants(answer: str) -> list[str]:
+    """Book-key notation as typed answers: "(triangular) graph" also accepts "graph", "rock(s)" "rock",
+    "Friday/Sunday" either day. Without this a right answer written the short way was marked wrong."""
+    out = [""]
+    for tok in re.sub(r"\s*/\s*", "/", answer.replace(",", " ")).split():
+        opts = []
+        for alt in tok.split("/"):
+            if m := re.fullmatch(r"\((.+)\)", alt):  # a whole optional word
+                opts += [m.group(1), ""]
+            else:  # an optional ending such as 13(th), answer(ing)
+                opts += [re.sub(r"\(([^)]*)\)", r"\1", alt), re.sub(r"\([^)]*\)", "", alt)]
+        out = [f"{o} {x}" for o in out for x in dict.fromkeys(opts)][:64]  # shortcut: caps odd keys at 64 forms
+    return [v for v in (_norm(v) for v in out) if v]
+
+
 def key(t: dict) -> dict[str, dict]:
     """Question number -> accepted answers, explanation and the answer as shown."""
     k: dict[str, dict] = {}
@@ -57,7 +72,8 @@ def key(t: dict) -> dict[str, dict]:
         for g in part["groups"]:
             if g["type"] == "gap":
                 for n, accepted in g["answers"].items():
-                    k[n] = {"accepted": [_norm(a) for a in accepted], "shown": accepted[0], "explain": g["explain"][n]}
+                    k[n] = {"accepted": list(dict.fromkeys(v for a in accepted for v in [_norm(a), *_variants(a)])),
+                            "shown": accepted[0], "explain": g["explain"][n]}
             elif g.get("any_order"):  # "choose TWO letters": each answer may go in either box, once
                 pool = [_norm(q["answer"]) for q in g["questions"]]
                 for q in g["questions"]:
@@ -93,7 +109,8 @@ def grade(t: dict, answers: dict[str, str]) -> tuple[int, list[dict]]:
     items, score, used = [], 0, set()
     for n, k in sorted(key(t).items(), key=lambda x: int(x[0])):
         given = (answers.get(n) or "").strip()
-        ok = bool(given) and _norm(given) in k["accepted"]
+        squash = lambda s: re.sub(r"[\s-]", "", s)  # "halfway" = "half way", "dry land" = "dry-land"
+        ok = bool(given) and squash(_norm(given)) in {squash(a) for a in k["accepted"]}
         if ok and "pool" in k:  # the same letter twice scores once
             ok = (k["pool"], _norm(given)) not in used
             used.add((k["pool"], _norm(given)))
