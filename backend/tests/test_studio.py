@@ -166,3 +166,22 @@ def test_writing_course_notes_reach_writing_marking_but_not_speaking(client, pro
     # speaking feedback never sees Writing course notes
     from app.services import knowledge
     assert all(not r["kind"].startswith("writing") for r in knowledge.search(db, "zoos animal conservation endangered species", k=5))
+
+
+def test_admin_gives_and_removes_premium(client):
+    from tests.test_features import _login
+    register(client, email="student@example.com", name="Sara Student")
+    client.post("/api/auth/logout")
+    make_admin(client)
+    found = client.get("/api/studio/members", params={"q": "STUDENT@"}).json()
+    assert [m["email"] for m in found] == ["student@example.com"] and not found[0]["premium"]
+    sid = found[0]["id"]
+    assert client.patch(f"/api/studio/members/{sid}", json={"days": 30}).json()["premium"]
+    assert [m["id"] for m in client.get("/api/studio/members").json()] == [sid]  # no query: everyone with Premium
+    assert client.patch(f"/api/studio/members/{sid}", json={"days": 0}).json()["premium_until"] is None
+    _login(client, "student@example.com")
+    assert client.get("/api/billing").json()["plan"] == "premium"
+    assert client.get("/api/studio/members").status_code == 403  # admins only
+    _login(client, "admin@example.com")
+    assert not client.patch(f"/api/studio/members/{sid}", json={"days": None}).json()["premium"]
+    assert client.patch("/api/studio/members/99999", json={"days": 30}).status_code == 404

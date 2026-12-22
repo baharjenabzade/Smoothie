@@ -473,6 +473,8 @@ export interface SimPaper {
   sections: Partial<Record<SimSkill, { slug: string; minutes: number; best_band: number | null }>>;
 }
 export interface SimQuestion { n: number; text: string; options?: string[] }
+export interface StudioMember { id: number; name: string; email: string; premium: boolean; premium_until: string | null; created_at: string }
+
 export interface SimGroup {
   type: "tfng" | "ynng" | "choice" | "match" | "gap"; range: [number, number]; instructions: string; title?: string;
   questions?: SimQuestion[]; options?: string[]; option_keys?: string[]; lines?: string[]; image_url?: string;

@@ -1,6 +1,7 @@
 """Content studio (admins only): questions, hand-made dictionary, graded library and the reference library (RAG)."""
 import re
 import uuid
+from datetime import datetime, timedelta, timezone
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -16,6 +17,7 @@ from app.models import (
 from app.schemas import TopicOut
 from app.services import importers as im
 from app.services import knowledge
+from app.services.plans import has_premium_plan
 
 router = APIRouter(prefix="/studio", tags=["studio"])
 
@@ -486,3 +488,40 @@ def send_news(data: NewsIn, _: User = A, db: Session = Depends(get_db)):
     sent = broadcast(db, title=data.title.strip(), body=data.body.strip(), link=data.link)
     db.commit()
     return {"sent": sent}
+
+
+# ---------------------------------------------------------------- members: Premium access given by an admin
+
+def _member(u: User) -> dict:
+    return {"id": u.id, "name": u.name, "email": u.email, "premium": has_premium_plan(u),
+            "premium_until": u.premium_until, "created_at": u.created_at}
+
+
+@router.get("/members")
+def members(q: str = Query("", max_length=120), _: User = A, db: Session = Depends(get_db)):
+    """Users whose name or email matches q; with no q, everyone who has Premium."""
+    stmt = select(User).order_by(User.created_at.desc()).limit(30)
+    if q.strip():
+        like = f"%{q.strip().lower()}%"
+        stmt = stmt.where(or_(func.lower(User.email).like(like), func.lower(User.name).like(like)))
+    else:
+        stmt = stmt.where(User.plan == "premium").limit(200)
+    return [_member(u) for u in db.scalars(stmt)]
+
+
+class MemberIn(BaseModel):
+    days: int | None = Field(None, ge=0, le=3650)  # 0 = no end date; None = remove Premium
+
+
+@router.patch("/members/{uid}")
+def set_member(uid: int, data: MemberIn, _: User = A, db: Session = Depends(get_db)):
+    u = db.get(User, uid)
+    if not u:
+        raise _404("No such user.")
+    if data.days is None:
+        u.plan, u.premium_until = "free", None
+    else:
+        u.plan = "premium"
+        u.premium_until = None if data.days == 0 else datetime.now(timezone.utc) + timedelta(days=data.days)
+    db.commit()
+    return _member(u)

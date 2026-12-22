@@ -14,8 +14,11 @@ QUOTA_KINDS = ("text_evaluation", "voice_evaluation", "story_adapt", "sample_ans
 
 
 def is_premium(user: User) -> bool:
-    if get_settings().open_beta:
-        return True
+    return get_settings().open_beta or has_premium_plan(user)
+
+
+def has_premium_plan(user: User) -> bool:
+    """Premium bought or granted by an admin, ignoring the open beta."""
     if user.plan != "premium":
         return False
     if user.premium_until is None:

@@ -8,10 +8,10 @@ import { api, ApiError } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { useDebounced, useDocumentTitle, useQuery } from "../lib/hooks";
 import { useI18n, type Key } from "../lib/i18n";
-import type { CuratedWord, ImportResult, PublicReview, StudioContent, StudioDoc, StudioQuestion } from "../lib/types";
+import type { CuratedWord, ImportResult, PublicReview, StudioContent, StudioDoc, StudioMember, StudioQuestion } from "../lib/types";
 
-type Tab = "overview" | "questions" | "words" | "content" | "docs" | "reviews" | "news";
-const TABS: Tab[] = ["overview", "questions", "words", "content", "docs", "reviews", "news"];
+type Tab = "overview" | "questions" | "words" | "content" | "docs" | "reviews" | "members" | "news";
+const TABS: Tab[] = ["overview", "questions", "words", "content", "docs", "reviews", "members", "news"];
 const lines = (s: string) => s.split("\n").map((x) => x.trim()).filter(Boolean);
 const commas = (s: string) => s.split(/[,،]/).map((x) => x.trim()).filter(Boolean);
 
@@ -499,6 +499,52 @@ function ReviewsTab() {
   );
 }
 
+function MembersTab() {
+  const { t, fmt, errorText } = useI18n();
+  const toast = useToast();
+  const [q, setQ] = useState("");
+  const dq = useDebounced(q, 300);
+  const [rows, setRows] = useState<StudioMember[] | null>(null);
+  const [days, setDays] = useState(365);
+  useEffect(() => { setRows(null); api.studioMembers(dq).then(setRows).catch(() => setRows([])); }, [dq]);
+  async function set(m: StudioMember, d: number | null) {
+    try {
+      const u = await api.setMember(m.id, d);
+      setRows((xs) => xs && xs.map((x) => (x.id === u.id ? u : x)));
+      toast(d === null ? t("studio.members.removed", { name: u.name }) : t("studio.members.granted", { name: u.name }));
+    } catch (e) { toast(errorText(e)); }
+  }
+  return (
+    <div className="stack">
+      <p className="muted">{t("studio.members.intro")}</p>
+      <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
+        <input className="input" style={{ flex: "1 1 260px" }} type="search" dir="ltr" placeholder={t("studio.members.search")}
+          aria-label={t("studio.members.search")} value={q} onChange={(e) => setQ(e.target.value)} />
+        <select className="input" style={{ width: "auto" }} aria-label={t("studio.members.length")} value={days} onChange={(e) => setDays(Number(e.target.value))}>
+          <option value={30}>{t("studio.members.d30")}</option>
+          <option value={90}>{t("studio.members.d90")}</option>
+          <option value={365}>{t("studio.members.d365")}</option>
+          <option value={0}>{t("studio.members.d0")}</option>
+        </select>
+      </div>
+      {rows === null ? <p className="muted">…</p> : !rows.length ? <p className="muted">{dq.trim() ? t("studio.members.none") : t("studio.members.empty")}</p> : (
+        <ul className="stack" style={{ listStyle: "none", padding: 0 }}>
+          {rows.map((m) => (
+            <li key={m.id} className="rv-mod">
+              <div className="rv-mod-top"><b>{m.name}</b><span className="subtle" dir="ltr">{m.email}</span>
+                {m.premium && <span className="chip">{m.premium_until ? t("studio.members.until", { date: fmt.dateShort(m.premium_until) }) : t("studio.members.forever")}</span>}</div>
+              <div className="row" style={{ gap: 8 }}>
+                <button type="button" className="btn btn-primary btn-sm" onClick={() => set(m, days)}>{m.premium ? t("studio.members.extend") : t("studio.members.grant")}</button>
+                {m.premium && <button type="button" className="btn btn-secondary btn-sm" onClick={() => set(m, null)}>{t("studio.members.remove")}</button>}
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 function NewsTab() {
   const { t, errorText } = useI18n();
   const toast = useToast();
@@ -588,7 +634,7 @@ export default function Studio() {
       <div className="seg" role="tablist" aria-label={t("studio.title")} style={{ marginBottom: 24, flexWrap: "wrap" }}>
         {TABS.map((k) => <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => go(k)}>{t(`studio.tabs.${k}` as Key)}</button>)}
       </div>
-      {tab === "overview" ? <OverviewTab go={go} /> : tab === "questions" ? <QuestionsTab /> : tab === "words" ? <WordsTab /> : tab === "content" ? <ContentTab /> : tab === "docs" ? <DocsTab /> : tab === "reviews" ? <ReviewsTab /> : <NewsTab />}
+      {tab === "overview" ? <OverviewTab go={go} /> : tab === "questions" ? <QuestionsTab /> : tab === "words" ? <WordsTab /> : tab === "content" ? <ContentTab /> : tab === "docs" ? <DocsTab /> : tab === "reviews" ? <ReviewsTab /> : tab === "members" ? <MembersTab /> : <NewsTab />}
     </>
   );
 }

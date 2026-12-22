@@ -6,7 +6,7 @@ import type {
   AdaptResult, AnswerOut, Billing, Checkout, Club, ClubDetail, ClubPost, Cluster, ContentDetail, ContentSummary, Dashboard,
   DictResult, GenerateResult, CoachState, Group, Insights, MissionsOverview, PartnersOut, PublicPlans, PublicUser, QuestionDetail,
   SimMark, SimResult, SimTest, SimPaper, WritingAnswer, WritingHighlighted, WritingPrompt,
-  QuestionOut, RoomDetail, RoomMessage, RoomSummary, SessionDetail, SessionSummary, Story, StoryDetail, User, VocabItem, VocabPage, QuizAnswerResult, QuizStart, VocabQuizOverview, LevelQuestion, LevelResult, OnboardingIn } from "./types";
+  QuestionOut, RoomDetail, RoomMessage, RoomSummary, SessionDetail, SessionSummary, Story, StoryDetail, User, VocabItem, VocabPage, QuizAnswerResult, QuizStart, VocabQuizOverview, LevelQuestion, LevelResult, OnboardingIn, StudioMember } from "./types";
 
 export class ApiError extends Error {
   status: number;
@@ -119,6 +119,8 @@ export const api = {
   unreadNotifications: () => get<{ unread: number }>("/notifications/unread"),
   readNotifications: (ids?: number[]) => post<void>("/notifications/read", { ids: ids ?? null }),
   sendNews: (b: { title: string; body: string; link: string }) => post<{ sent: number }>("/studio/news", b),
+  studioMembers: (q: string) => get<StudioMember[]>(`/studio/members?q=${encodeURIComponent(q)}`),
+  setMember: (id: number, days: number | null) => request<StudioMember>("PATCH", `/studio/members/${id}`, { days }),
   studioReviews: () => get<PublicReview[]>("/studio/reviews"),
   moderateReview: (id: number, hidden: boolean) => request<PublicReview>("PATCH", `/studio/reviews/${id}`, { hidden }),
   sessions: (q: Query) => get<{ items: SessionSummary[]; total: number }>("/sessions", q),
