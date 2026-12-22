@@ -1,4 +1,4 @@
-import { lazy, Suspense, useRef, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useRef, type ReactNode } from "react";
 import { BrowserRouter, Link, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { Loader } from "./components/Loader";
 import { PageSkeleton, ToastProvider } from "./components/ui";
@@ -43,6 +43,16 @@ const Simulator = lazy(() => import("./app/Simulator"));
 const Exam = lazy(() => import("./app/Exam"));
 const SimPaper = lazy(() => import("./app/SimPaper"));
 
+/** Points the canonical link at the page shown: index.html's fixed "/" told search engines every page was the home page. */
+function Canonical() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    const link = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    if (link) link.href = new URL(pathname, link.href).href;
+  }, [pathname]);
+  return null;
+}
+
 function RequireAuth({ children }: { children: ReactNode }) {
   const { user, status } = useAuth();
   const loc = useLocation();
@@ -85,6 +95,7 @@ export function App() {
       <AuthProvider>
         <ToastProvider>
           <BrowserRouter>
+            <Canonical />
             <Suspense fallback={<div className="boot"><Loader /></div>}>
               <Routes>
                 <Route path="/" element={<Landing />} />
