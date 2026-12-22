@@ -92,7 +92,9 @@ def public(t: dict) -> dict:
     for part in t["parts"]:
         groups = []
         for g in part["groups"]:
-            g2 = {k: v for k, v in g.items() if k not in ("answers", "explain")}
+            g2 = {k: v for k, v in g.items() if k not in ("answers", "explain", "image")}
+            if g.get("image"):  # a diagram, map or plan the questions label
+                g2["image_url"] = _asset_url(t["slug"], g["image"])
             if "questions" in g2:
                 g2["questions"] = [{k: v for k, v in q.items() if k not in ("answer", "explain")} for q in g2["questions"]]
             groups.append(g2)

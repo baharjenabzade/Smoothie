@@ -475,7 +475,7 @@ export interface SimPaper {
 export interface SimQuestion { n: number; text: string; options?: string[] }
 export interface SimGroup {
   type: "tfng" | "ynng" | "choice" | "match" | "gap"; range: [number, number]; instructions: string; title?: string;
-  questions?: SimQuestion[]; options?: string[]; option_keys?: string[]; lines?: string[];
+  questions?: SimQuestion[]; options?: string[]; option_keys?: string[]; lines?: string[]; image_url?: string;
 }
 export interface SimPart {
   title: string; instructions: string; groups: SimGroup[];

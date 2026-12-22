@@ -15,6 +15,7 @@ File format (same structure as the original tests in app/seed/simulator.py, see 
   "writing":   {"minutes": 60, "tasks": [{"task": 1, "prompt", "image": "17-2-task1.png", "image_description"},
                                          {"task": 2, "prompt"}]}
 }
+A group may carry an "image" (e.g. "16-4-reading-q1.png"): the diagram, map or plan its questions label.
 Each group's "range" ([first, last] question number) is worked out from its questions when left out.
 Audio and image names are resolved inside the content folder and served only to users who may open the test.
 """

@@ -158,6 +158,7 @@ function Group({ g, answers, set, marks, current, onFocus }: {
     <section className="ex-group">
       <h3>{label}</h3>
       <p className="ex-instr">{g.instructions}</p>
+      {g.image_url && <img className="ex-chart" src={g.image_url} alt={`Diagram for ${label}`} />}
       {g.type === "match" && g.options && (
         <ul className="ex-optbox">{g.options.map((o) => <li key={o}>{o}</li>)}</ul>
       )}
