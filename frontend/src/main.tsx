@@ -9,6 +9,9 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
 import { loadEnglish } from "./lib/dicts";
+import { watchErrors } from "./lib/monitor";
+
+watchErrors();
 
 // someone who chose English gets it before the first paint, not a flash of Persian
 let english = false;

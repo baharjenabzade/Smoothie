@@ -676,3 +676,48 @@ class VocabQuizAttempt(Base):
     started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     last_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)  # when the current question was shown
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class PageView(Base):
+    """One page opened, for the visitor numbers in the Studio. No account, IP address or cookie: `visitor` is a hash
+    that changes every day, so a person can't be followed from one day to the next. Kept 90 days."""
+    __tablename__ = "page_views"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    day: Mapped[date] = mapped_column(Date, index=True)  # Tehran calendar day
+    path: Mapped[str] = mapped_column(String(60))  # the kind of page, never an id: /app/stories, /exam
+    visitor: Mapped[str] = mapped_column(String(16))
+    referrer: Mapped[str] = mapped_column(String(100), default="", server_default="")  # the other site's host name
+
+
+class ErrorEvent(Base):
+    """A problem on the site; the same problem again only raises `count`."""
+    __tablename__ = "error_events"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    fingerprint: Mapped[str] = mapped_column(String(32), unique=True, index=True)
+    source: Mapped[str] = mapped_column(String(10))  # server | browser
+    title: Mapped[str] = mapped_column(String(300))
+    path: Mapped[str] = mapped_column(String(120), default="")
+    detail: Mapped[str] = mapped_column(Text, default="")
+    count: Mapped[int] = mapped_column(Integer, default=1)
+    first_seen: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    last_seen: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
+    fixed: Mapped[bool] = mapped_column(default=False, server_default="0")
+
+
+class TeacherNote(Base):
+    """A teacher's (admin's) comment for one student: on one piece of work, or general when no work id is set.
+    It goes when that work or the student's account is deleted."""
+    __tablename__ = "teacher_notes"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)  # the student
+    teacher_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    text: Mapped[str] = mapped_column(Text)
+    # at most one of these is set
+    answer_id: Mapped[int | None] = mapped_column(ForeignKey("answers.id", ondelete="CASCADE"), index=True, nullable=True)
+    writing_answer_id: Mapped[int | None] = mapped_column(ForeignKey("writing_answers.id", ondelete="CASCADE"), index=True, nullable=True)
+    mock_test_id: Mapped[int | None] = mapped_column(ForeignKey("mock_tests.id", ondelete="CASCADE"), index=True, nullable=True)
+    sim_attempt_id: Mapped[int | None] = mapped_column(ForeignKey("sim_attempts.id", ondelete="CASCADE"), index=True, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

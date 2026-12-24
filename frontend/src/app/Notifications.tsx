@@ -1,15 +1,15 @@
-import { Bell, Copy, Gift, Megaphone, MessageCircle, Sparkles, UserCheck, UserPlus, UsersRound } from "lucide-react";
+import { Bell, Copy, Gift, Megaphone, MessageCircle, MessageSquareText, Sparkles, UserCheck, UserPlus, UsersRound } from "lucide-react";
 import { useEffect, useRef, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { EmptyState, ErrorState, PageHeader, PageSkeleton, useToast } from "../components/ui";
 import { api } from "../lib/api";
 import { useDocumentTitle, useQuery } from "../lib/hooks";
-import { useI18n } from "../lib/i18n";
+import { useI18n, type Key } from "../lib/i18n";
 import type { AppNotification, NotificationKind } from "../lib/types";
 
 const ICONS: Record<NotificationKind, typeof Bell> = {
   partner_request: UserPlus, partner_accepted: UserCheck, room_invite: UsersRound, room_message: MessageCircle, club_reply: MessageCircle,
-  discount: Gift, premium: Sparkles, referral_joined: UserPlus, news: Megaphone,
+  discount: Gift, premium: Sparkles, referral_joined: UserPlus, news: Megaphone, teacher_note: MessageSquareText,
 };
 
 function Item({ n }: { n: AppNotification }) {
@@ -32,6 +32,7 @@ function Item({ n }: { n: AppNotification }) {
     case "club_reply": title = t("notif.clubReply", { name: s("name"), club: s("club") }); break;
     case "room_message": title = t("notif.roomMessage", { name: s("name"), title: s("title") }); break;
     case "premium": title = t("notif.premium", { date: d.until ? fmt.dateShort(s("until")) : "—" }); break;
+    case "teacher_note": title = t(`notif.teacher.${s("work") || "general"}` as Key, { name: s("name") }); break;
     case "referral_joined": title = t("notif.referral", { name: s("name") }); break;
     case "discount":
       title = t("notif.discount", { pct: s("percent") });

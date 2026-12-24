@@ -18,9 +18,10 @@ from app.ai.schemas import (
 )
 from app.services.dictionary import get_fetcher
 from app.core.ratelimit import limiter
-from app.db import Base, get_db
+from app.db import Base, SessionLocal, get_db
 from app.main import app
 from app.seed.seed import seed
+from app.services import monitor
 
 
 class FakeProvider:
@@ -170,9 +171,11 @@ def client(provider):
     app.dependency_overrides[get_db] = _db
     app.dependency_overrides[get_provider] = lambda: provider
     app.dependency_overrides[get_fetcher] = lambda: fake_fetch
+    monitor.SessionLocal = TestSession  # error reports open their own session: never the real database
     limiter.reset()
     with TestClient(app) as c:
         yield c
+    monitor.SessionLocal = SessionLocal
     app.dependency_overrides.clear()
     engine.dispose()
 

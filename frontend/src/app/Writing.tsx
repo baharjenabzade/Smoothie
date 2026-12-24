@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom"
 import { ConfirmDialog, EmptyState, ErrorState, PageHeader, PageSkeleton } from "../components/ui";
 import { fmtClock } from "../components/VoiceRecorder";
 import { WritingChart } from "../components/WritingChart";
+import { NoteList } from "../components/TeacherNotes";
 import { WritingFeedback } from "../components/WritingFeedback";
 import { api, ApiError } from "../lib/api";
 import { useDocumentTitle, useQuery } from "../lib/hooks";
@@ -219,6 +220,7 @@ function Writer({ id }: { id: string }) {
 function AnswerView({ id }: { id: number }) {
   const { t, fmt } = useI18n();
   const q = useQuery(() => api.writingAnswer(id), [id]);
+  const notes = useQuery(() => api.teacherNotes(), []);
   useDocumentTitle(t("writing.result"));
   if (q.error) return <ErrorState error={q.error} onRetry={q.reload} />;
   if (!q.data) return <PageSkeleton />;
@@ -230,6 +232,7 @@ function AnswerView({ id }: { id: number }) {
         sub={`${t("writing.taskN", { n: a.task })} · ${t(a.mode === "exam" ? "writing.exam" : "writing.practice")} · ${t("writing.words", { n: a.word_count })} · ${fmtClock(a.seconds, fmt.num)}`}
         actions={a.prompt && <Link className="btn btn-secondary" to={`/app/writing/${a.prompt_id}?mode=practice`}><PenLine aria-hidden="true" />{t("writing.again")}</Link>} />
       {a.prompt && <details className="panel wresult-prompt"><summary>{t("writing.theTask")}</summary><TaskPrompt p={a.prompt} /></details>}
+      <NoteList notes={(notes.data ?? []).filter((n) => n.kind === "writing" && n.item_id === a.id)} />
       <WritingFeedback a={a} />
     </>
   );

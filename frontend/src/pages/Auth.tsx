@@ -25,7 +25,7 @@ export default function AuthPage({ mode }: { mode: "login" | "register" }) {
   useDocumentTitle(isReg ? t("auth.register.title") : t("auth.login.title"));
 
   const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState((loc.state as { email?: string } | null)?.email ?? "");  // typed in the site footer
   const [password, setPassword] = useState("");
   const [errors, setErrors] = useState<Errors>({});
   const [formError, setFormError] = useState<unknown>(null);

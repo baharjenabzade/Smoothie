@@ -1,0 +1,79 @@
+/* Site footer. Layout and motion follow the "Footer" section picked from 21st.dev; colours, type and shapes are ours.
+   It sits on the page's own background in both themes; the colour comes from the cards, the star and the logo. */
+.sf { --sf-ink: var(--ink); --sf-box: var(--ink-brand); position: relative; margin-top: -1px; /* no hairline under the wave */ overflow: clip; background: var(--bg); color: var(--sf-ink); }
+[data-theme="dark"] .sf { --sf-box: var(--surface-3); }
+.sf a { color: inherit; text-decoration: none; }
+.sf a:hover { text-decoration: underline; }
+.sf :focus-visible { outline: 3px solid var(--sf-ink); outline-offset: 3px; }
+
+/* the line holds at mid-screen while the footer scrolls under it, and stops above the cards */
+.sf-stage { height: 570px; padding-top: 90px; }
+.sf-marquee { position: sticky; top: 45vh; overflow: hidden; }
+.sf-track { display: flex; width: max-content; animation: sf-run 80s linear infinite; }
+.sf-item { display: flex; align-items: center; gap: 32px; margin-inline-end: 24px; white-space: nowrap;
+  font-family: var(--font-ui); font-size: 112px; font-weight: 600; line-height: 1.2; }
+.sf-item svg { width: 47px; height: 47px; fill: var(--coral); flex: none; }
+.sf:lang(fa) .sf-item, :lang(fa) .sf-item { font-size: 100px; font-weight: 700; line-height: 1.5; }
+@keyframes sf-run { to { transform: translateX(-50%); } }
+@keyframes sf-run-rtl { to { transform: translateX(50%); } }
+:dir(rtl) .sf-track, .sf-track:dir(rtl) { animation-name: sf-run-rtl; }
+
+.sf-inner { padding: 0 20px 4px; }
+.sf-top { max-width: 1416px; margin: 0 auto; padding: 80px 0 40px; }
+.sf-cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.sf .sf-card { display: block; position: relative; height: 150px; border-radius: 12px; overflow: hidden; background: var(--sf-box); color: #fff; text-decoration: none; }
+.sf-card-head { position: relative; z-index: 1; display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 16px;
+  font-size: 18px; line-height: 1.4; font-weight: 500; }
+.sf-arrow { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 8px; background: var(--tone); color: var(--ink-brand); transition: transform .3s; }
+.sf-arrow svg { width: 16px; height: 16px; }
+:dir(rtl) .sf-arrow .flip { transform: scaleX(-1); }
+.sf-card:is(:hover, :focus-visible) .sf-arrow { transform: translateX(8px); }
+:dir(rtl) .sf-card:is(:hover, :focus-visible) .sf-arrow { transform: translateX(-8px); }
+.sf-art { position: absolute; inset: 40px 0 0; width: 100%; height: 110px; overflow: visible; fill: var(--tone); }
+.sf-art path { transform-box: fill-box; transform-origin: 50% 60%; transition: transform .5s ease-out; }
+.is-peach { --tone: var(--peach); } .is-violet { --tone: #9a91f7; } .is-coral { --tone: var(--coral); } .is-lilac { --tone: #cfc9ff; }
+.sf-card.is-peach:is(:hover, :focus-visible) .sf-art path { transform: translateX(40px) scale(1.5) rotate(-3deg); }
+.sf-card.is-violet:is(:hover, :focus-visible) .sf-art path { transform: translate(24px, 10px) scale(1.15) rotate(-14deg); }
+.sf-card.is-coral:is(:hover, :focus-visible) .sf-art path { transform: translate(-40px, -6px) scale(1.2); }
+.sf-card.is-lilac:is(:hover, :focus-visible) .sf-art path { transform: translateY(-22px) scale(1.15) rotate(6deg); }
+
+.sf-links { display: flex; justify-content: space-between; gap: 24px; max-width: 1416px; margin: 0 auto; }
+.sf-join { width: 340px; flex: none; }
+.sf .logo { display: inline-flex; margin-bottom: 20px; color: var(--sf-ink); }
+.sf-join-title { font-size: 18px; font-weight: 600; line-height: 27px; margin: 0 0 12px; }
+.sf-join-text { font-size: 14px; line-height: 1.6; margin: 0 0 28px; }
+.sf-join form { position: relative; }
+.sf-join input { width: 100%; height: 56px; padding: 16px; padding-right: 130px; border: 0; border-radius: 12px; background: var(--sf-box); color: #fff; font: inherit; font-size: 16px; }
+.sf-join input::placeholder { color: #b9b4d6; opacity: 1; }
+.sf-join button[type="submit"], .sf .sf-go { border: 1px solid var(--peach); background: var(--peach); color: var(--ink-brand); border-radius: 12px; font: inherit; font-size: 13px; font-weight: 600;
+  line-height: 24px; padding: 8px 16px; cursor: pointer; transition: color .3s, background .3s, border-color .3s; }
+.sf-join button[type="submit"] { position: absolute; right: 7px; top: 7px; }  /* the field is always left-to-right */
+.sf-join button[type="submit"]:hover { background: transparent; border-color: #fff; color: #fff; }
+.sf .sf-go { display: inline-block; font-size: 15px; }
+.sf-err { margin: 8px 0 0; font-size: 14px; font-weight: 600; color: var(--danger); }
+.sf-prefs { display: flex; align-items: center; gap: 8px; margin-top: 16px; margin-inline-start: -10px; }
+.sf-prefs .btn { color: var(--sf-ink); }
+.sf-prefs .btn:hover { background: var(--surface-2); }
+.sf-cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; width: calc(100% - 440px); }
+.sf-cols h2 { color: inherit; font-family: var(--font-ui); font-size: 14px; font-weight: 700; line-height: 21px; letter-spacing: 1.8px; text-transform: uppercase; margin: 0 0 20px; }
+:lang(fa) .sf-cols h2 { letter-spacing: 0; font-size: 15px; }
+.sf-cols ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 20px; }
+.sf-cols li { font-size: 14px; line-height: 21px; }
+.sf-bottom { display: flex; justify-content: space-between; gap: 16px; max-width: 1416px; margin: 24px auto 0; padding: 32px 0; border-top: 1px solid var(--line-strong); font-size: 14px; line-height: 1.6; }
+.sf-bottom p { margin: 0; max-width: 90ch; }
+.sf-bottom span { white-space: nowrap; }
+
+@media (max-width: 1339px) and (min-width: 1025px) { .sf-join { width: 300px; } .sf-cols { width: calc(100% - 340px); } }
+@media (max-width: 1024px) {
+  .sf-stage { display: none; }
+  .sf-inner { padding: 0 16px; }
+  .sf-top { padding: 80px 0 40px; }
+  .sf-cols { width: 100%; }
+  .sf-links { flex-direction: column; gap: 40px; }
+  .sf-join { width: 100%; max-width: 390px; }
+  .sf-cols { grid-template-columns: repeat(2, 1fr); gap: 40px 24px; }
+  .sf-bottom { flex-direction: column; align-items: center; text-align: center; padding: 40px 0 24px; }
+}
+@media (max-width: 768px) { .sf-cards { grid-template-columns: repeat(2, 1fr); } .sf-card-head { font-size: 15px; padding-inline: 12px; } }
+@media (max-width: 399px) { .sf-cards { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .sf-track { animation: none; } .sf-art path, .sf-arrow { transition: none; } }

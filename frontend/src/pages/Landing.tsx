@@ -15,12 +15,12 @@ import { ScrollPath, useInView } from "../components/ScrollPath";
 import { api } from "../lib/api";
 import { usePrefersReducedMotion, useQuery } from "../lib/hooks";
 import { money } from "../lib/format";
-import { LangToggle, Logo } from "../components/ui";
 import { useAuth } from "../lib/auth";
 import { useDocumentTitle } from "../lib/hooks";
 import { useI18n, type Key } from "../lib/i18n";
 import "../styles/landing.css";
 import { LevelClimb } from "../components/LevelClimb";
+import { SiteFooter } from "../components/SiteFooter";
 import { SiteNav } from "../components/SiteNav";
 
 
@@ -407,18 +407,7 @@ export function Landing() {
         <FinalCta title={t("landing.final.title")} cta={t("landing.final.cta")} to={start} />
       </main>
 
-      <footer className="site-foot wrap">
-        <div className="row-between">
-          <Logo size={26} />
-          <nav className="row" aria-label="Footer">
-            <Link to="/about">{t("landing.footer.about")}</Link>
-            <Link to="/privacy">{t("landing.footer.privacy")}</Link>
-            <LangToggle />
-          </nav>
-        </div>
-        <p className="subtle">{t("landing.footer.disclaimer")}</p>
-        <p className="subtle">© 2026 Smoothie</p>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }

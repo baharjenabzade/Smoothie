@@ -4,6 +4,7 @@ import { Link, useLocation } from "react-router-dom";
 import { Illo } from "../components/Illustrations";
 import { recView } from "../components/recs";
 import { SpeakingTrend } from "../components/AnswerProgress";
+import { NoteList } from "../components/TeacherNotes";
 import { CoachCard } from "../components/CoachCard";
 import { EmptyState, ErrorState, Meter, PageHeader, PageSkeleton } from "../components/ui";
 import { api } from "../lib/api";
@@ -19,23 +20,32 @@ export default function Insights() {
   useDocumentTitle(t("insights.title"));
   const q = useQuery(() => api.insights(), []);
   const loc = useLocation();
+  const notes = useQuery(() => api.teacherNotes(), []);
 
   useEffect(() => {
-    if (!q.data || !loc.hash) return;
+    if (!q.data || notes.loading || !loc.hash) return;
     const el = document.getElementById(loc.hash.slice(1));
     el?.scrollIntoView({ behavior: "smooth", block: "start" });
     el?.querySelector<HTMLElement>("h3")?.focus();
-  }, [q.data, loc.hash]);
+  }, [q.data, notes.loading, loc.hash]);
 
   if (q.loading && !q.data) return <PageSkeleton />;
   if (q.error) return <ErrorState error={q.error} onRetry={q.reload} />;
   const d = q.data!;
+
+  const teacher = !!notes.data?.length && (
+    <section className="section-gap" id="teacher" style={{ scrollMarginTop: 80 }}>
+      <h2 className="h-sec">{t("teacher.title")}</h2>
+      <NoteList notes={notes.data} about />
+    </section>
+  );
 
   const qtypes = d.question_types ?? [];
   if (d.answers === 0 && d.patterns.length === 0 && qtypes.length === 0 && !d.writing_criteria) {
     return (
       <>
         <PageHeader title={t("insights.title")} sub={t("insights.sub")} />
+        {teacher}
         <EmptyState art={<Illo name="progress" size={150} />} title={t("insights.empty.title")} body={t("insights.empty.body")}
           action={<Link className="btn btn-primary" to="/app/practice?part=1">{t("rec.first_answer.cta")}</Link>} />
       </>
@@ -47,6 +57,8 @@ export default function Insights() {
   return (
     <>
       <PageHeader title={t("insights.title")} sub={t("insights.sub")} />
+
+      {teacher}
 
       <CoachCard />
 

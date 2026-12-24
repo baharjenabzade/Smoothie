@@ -11,11 +11,13 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.background import BackgroundTask
 
 from app.ai.provider import AIError
-from app.api.routes import account, auth, games, onboarding, community, content, dictionary, groups, listen, mock, practice, reviews, rewards, stories, studio, vocabulary, notifications, writing, simulator
+from app.api.routes import account, auth, games, onboarding, community, content, dictionary, groups, listen, mock, practice, reviews, rewards, stories, studio, vocabulary, notifications, writing, simulator, pulse, teacher
 from app.core.config import get_settings
 from app.services import dictionary as dictionary_service
+from app.services import monitor
 
 log = logging.getLogger("smoothie")
 settings = get_settings()
@@ -102,13 +104,28 @@ async def headers(request: Request, call_next):
     return response
 
 
+def _where(request: Request) -> str:
+    """The route, not the address, which can hold ids and codes."""
+    route = request.scope.get("route")
+    return f"{request.method} {getattr(route, 'path', '') or '?'}"
+
+
+@app.exception_handler(Exception)
+async def unexpected_error(request: Request, exc: Exception):
+    """A bug. The server still logs the full traceback; this saves it for the Studio and emails the admins."""
+    return JSONResponse(status_code=500, background=BackgroundTask(monitor.report_exception, exc, _where(request)),
+                        content={"detail": {"code": "error", "message": "Something went wrong. Try again.", "retryable": True}})
+
+
 AI_STATUS = {"ai_not_configured": 503, "ai_quota": 503, "ai_timeout": 504}
 
 
 @app.exception_handler(AIError)
-async def ai_error(_: Request, exc: AIError):
+async def ai_error(request: Request, exc: AIError):
     log.warning("AI error: %s", exc.code)  # never log answers, keys or tokens
-    return JSONResponse(status_code=AI_STATUS.get(exc.code, 502),
+    # after the answer is sent: the learner shouldn't wait for our email
+    alert = BackgroundTask(monitor.report, "server", f"AI: {exc.code}", _where(request))
+    return JSONResponse(background=alert, status_code=AI_STATUS.get(exc.code, 502),
                         content={"detail": {"code": exc.code, "message": exc.message, "retryable": exc.code != "ai_not_configured"}})
 
 
@@ -127,7 +144,7 @@ async def validation_error(_: Request, exc: RequestValidationError):
 api = APIRouter(prefix="/api")
 for r in (auth.router, account.router, content.router, practice.router, groups.router, stories.router, vocabulary.router,
           dictionary.router, listen.router, rewards.router, community.router, studio.router, reviews.router, mock.router,
-          notifications.router, writing.router, simulator.router, games.router, onboarding.router):
+          notifications.router, writing.router, simulator.router, games.router, onboarding.router, pulse.router, teacher.router):
     api.include_router(r)
 
 

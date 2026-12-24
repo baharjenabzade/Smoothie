@@ -1,3 +1,4 @@
+import { SiteFooter } from "../components/SiteFooter";
 import { HeartHandshake, MessageSquareQuote, ShieldCheck } from "lucide-react";
 import { Link } from "react-router-dom";
 import { IdCardLanyard } from "../components/IdCardLanyard";
@@ -96,6 +97,7 @@ export default function About() {
           <p className="about-p">{c.who}</p>
         </section>
       </main>
+      <SiteFooter />
     </div>
   );
 }

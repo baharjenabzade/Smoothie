@@ -429,7 +429,7 @@ export interface MemorableResult {
 
 export type NotificationKind =
   | "partner_request" | "partner_accepted" | "room_invite" | "room_message" | "club_reply"
-  | "discount" | "premium" | "referral_joined" | "news";
+  | "discount" | "premium" | "referral_joined" | "news" | "teacher_note";
 
 export interface AppNotification {
   id: number;
@@ -473,6 +473,34 @@ export interface SimPaper {
   sections: Partial<Record<SimSkill, { slug: string; minutes: number; best_band: number | null }>>;
 }
 export interface SimQuestion { n: number; text: string; options?: string[] }
+export interface TeacherNote {
+  id: number; kind: "general" | "speaking" | "writing" | "mock" | "test"; item_id: number | null;
+  page_id: number | null;  // the page it shows on: for Speaking the session, otherwise the same as item_id
+  title: string; link: string; text: string; teacher: string; created_at: string;
+}
+export interface StudentProfile {
+  member: StudioMember; target: number; exam_date: string | null; exam_type: string | null; weak_skill: string | null; level: string | null;
+  stats: Dashboard["stats"]; overall: Dashboard["overall"]; skills: Dashboard["skills"];
+  growth: Record<SkillName | "mock", { date: string; band: number }[]>;
+  patterns: GrammarPattern[]; criteria: Record<Criterion, number> | null; writing_criteria: Record<WritingCriterion, number> | null;
+  question_types: QuestionTypeStat[];
+  work: { kind: "speaking" | "writing" | "mock" | "test"; skill?: SkillName; id: number; title: string; band: number | null; created_at: string }[];
+  notes: TeacherNote[];
+}
+export interface StudentWork {
+  kind: "speaking" | "writing" | "mock" | "test"; student: string; notes: TeacherNote[];
+  session?: SessionDetail; writing?: WritingAnswer; mock?: MockDetail;
+  test?: { title: string; skill: SkillName; score: number; total: number; band: number; created_at: string;
+    items: { n: number; given: string; correct: boolean; answer: string; explain: string; question: string }[] };
+}
+interface SiteTotals { visitors: number; views: number; signups: number }
+export interface SiteError { id: number; source: "server" | "browser"; title: string; path: string; detail: string; count: number; first_seen: string; last_seen: string }
+export interface SiteStats {
+  today: SiteTotals; week: SiteTotals; month: SiteTotals;
+  days: { day: string; visitors: number; views: number }[];
+  pages: { name: string; count: number }[]; referrers: { name: string; count: number }[];
+  errors: SiteError[]; alerts_on: boolean;
+}
 export interface StudioMember { id: number; name: string; email: string; premium: boolean; premium_until: string | null; created_at: string }
 
 export interface SimGroup {

@@ -180,8 +180,6 @@
 .final-btn:hover { background: #ffb594; }
 
 /* footer */
-.site-foot { padding-block: var(--s-10); display: grid; gap: var(--s-3); }
-.site-foot nav a { color: var(--ink-2); font-size: var(--fs-sm); }
 
 /* ---------- the smoother path (scroll-drawn) ---------- */
 .path-zone { position: relative; }
@@ -871,10 +869,12 @@ html.intro-on .site-nav .logo, .site-nav .logo.intro-target { visibility: hidden
 }
 
 /* ---------- final CTA: rough lines relax into the smooth S-wave ---------- */
-.fc-waves { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
+.final { --shore: clamp(90px, 12vw, 190px); }
+.fc-waves { position: absolute; inset: auto 0 -1px; width: 100%; height: var(--shore); z-index: -1; pointer-events: none; }
+.fc-shore { fill: var(--bg); }
 .fc-line { fill: none; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; opacity: 0.55; }
 .fc-l1 { stroke: var(--coral); } .fc-l2 { stroke: var(--peach); opacity: 0.45; } .fc-l3 { stroke: var(--violet); opacity: 0.6; }
-.final-inner { position: relative; }
+.final-inner { position: relative; padding-bottom: calc(var(--shore) + var(--s-6)); }
 .final h2 > span { display: inline; }
 .fc-word { display: inline-block; }
 .final-btn { display: inline-flex; align-items: center; gap: 10px; }
@@ -883,7 +883,7 @@ html.intro-on .site-nav .logo, .site-nav .logo.intro-target { visibility: hidden
 [dir="rtl"] .final-btn:hover svg, [dir="rtl"] .final-btn:focus-visible svg { transform: scaleX(-1) translateX(4px); }
 
 @media (prefers-reduced-motion: no-preference) {
-  .fc-line { stroke-dasharray: 1; stroke-dashoffset: 1; }
+  .fc-line { clip-path: inset(-50% 100% -50% 0); }
   .final.is-live .fc-line { animation: fc-draw 1.4s cubic-bezier(.65, 0, .35, 1) forwards; }
   .final.is-live .fc-l2 { animation-delay: 120ms; } .final.is-live .fc-l3 { animation-delay: 240ms; }
   .fc-word { opacity: 0; transform: translateY(0.45em); filter: blur(6px); }
@@ -891,7 +891,7 @@ html.intro-on .site-nav .logo, .site-nav .logo.intro-target { visibility: hidden
   .final-btn { opacity: 0; transform: translateY(10px); }
   .final.is-live .final-btn { animation: fc-word 600ms cubic-bezier(.2, .8, .2, 1) 1.1s forwards; }
 }
-@keyframes fc-draw { to { stroke-dashoffset: 0; } }
+@keyframes fc-draw { to { clip-path: inset(-50% -1% -50% 0); } }
 @keyframes fc-word { to { opacity: 1; transform: none; filter: none; } }
 
 /* ---------- reviews ---------- */

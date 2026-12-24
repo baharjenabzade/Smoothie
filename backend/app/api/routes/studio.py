@@ -12,11 +12,11 @@ from sqlalchemy.orm import Session
 from app.core.deps import get_current_user
 from app.db import get_db
 from app.models import (
-    Answer, ContentItem, CuratedWord, KnowledgeChunk, KnowledgeDoc, Question, Topic, User,
+    Answer, ContentItem, CuratedWord, ErrorEvent, KnowledgeChunk, KnowledgeDoc, Question, Topic, User,
 )
 from app.schemas import TopicOut
 from app.services import importers as im
-from app.services import knowledge
+from app.services import knowledge, monitor
 from app.services.plans import has_premium_plan
 
 router = APIRouter(prefix="/studio", tags=["studio"])
@@ -525,3 +525,20 @@ def set_member(uid: int, data: MemberIn, _: User = A, db: Session = Depends(get_
         u.premium_until = None if data.days == 0 else datetime.now(timezone.utc) + timedelta(days=data.days)
     db.commit()
     return _member(u)
+
+
+# ---------------------------------------------------------------- visitor numbers and errors
+
+@router.get("/stats")
+def site_stats(_: User = A, db: Session = Depends(get_db)):
+    return monitor.stats(db)
+
+
+@router.post("/errors/{eid}/fixed", status_code=204)
+def error_fixed(eid: int, _: User = A, db: Session = Depends(get_db)):
+    """Hides it from the list; it comes back by itself if it happens again."""
+    e = db.get(ErrorEvent, eid)
+    if not e:
+        raise _404("No such error.")
+    e.fixed = True
+    db.commit()

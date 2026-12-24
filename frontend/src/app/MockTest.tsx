@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { AutoCardsNote, SpeakingStats } from "../components/AnswerProgress";
 import { ConfirmDialog, EmptyState, ErrorState, Meter, PageHeader, PageSkeleton, useToast } from "../components/ui";
 import { Bars, fmtClock } from "../components/VoiceRecorder";
+import { NoteList } from "../components/TeacherNotes";
 import { api, ApiError } from "../lib/api";
 import { useDocumentTitle, useQuery } from "../lib/hooks";
 import { useI18n, type Key } from "../lib/i18n";
@@ -404,6 +405,7 @@ export default function MockTestPage() {
   const { id } = useParams();
   const nav = useNavigate();
   const [running, setRunning] = useState<MockDetail | null>(null);
+  const notes = useQuery(() => (id ? api.teacherNotes() : Promise.resolve([])), [id]);
   const saved = useQuery(() => (id ? api.mockTest(Number(id)) : Promise.resolve(null)), [id]);
 
   if (id) {
@@ -416,6 +418,7 @@ export default function MockTestPage() {
     return (
       <>
         <PageHeader title={t("mock.reportTitle")} actions={<Link className="btn btn-secondary" to="/app/mock">{t("mock.backToTests")}</Link>} />
+        <NoteList notes={(notes.data ?? []).filter((n) => n.kind === "mock" && n.item_id === d.id)} />
         <MockReport test={d} />
       </>
     );

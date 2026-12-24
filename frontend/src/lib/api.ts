@@ -6,7 +6,7 @@ import type {
   AdaptResult, AnswerOut, Billing, Checkout, Club, ClubDetail, ClubPost, Cluster, ContentDetail, ContentSummary, Dashboard,
   DictResult, GenerateResult, CoachState, Group, Insights, MissionsOverview, PartnersOut, PublicPlans, PublicUser, QuestionDetail,
   SimMark, SimResult, SimTest, SimPaper, WritingAnswer, WritingHighlighted, WritingPrompt,
-  QuestionOut, RoomDetail, RoomMessage, RoomSummary, SessionDetail, SessionSummary, Story, StoryDetail, User, VocabItem, VocabPage, QuizAnswerResult, QuizStart, VocabQuizOverview, LevelQuestion, LevelResult, OnboardingIn, StudioMember } from "./types";
+  QuestionOut, RoomDetail, RoomMessage, RoomSummary, SessionDetail, SessionSummary, Story, StoryDetail, User, VocabItem, VocabPage, QuizAnswerResult, QuizStart, VocabQuizOverview, LevelQuestion, LevelResult, OnboardingIn, StudioMember, SiteStats, StudentProfile, StudentWork, TeacherNote } from "./types";
 
 export class ApiError extends Error {
   status: number;
@@ -119,6 +119,13 @@ export const api = {
   unreadNotifications: () => get<{ unread: number }>("/notifications/unread"),
   readNotifications: (ids?: number[]) => post<void>("/notifications/read", { ids: ids ?? null }),
   sendNews: (b: { title: string; body: string; link: string }) => post<{ sent: number }>("/studio/news", b),
+  student: (uid: number) => get<StudentProfile>(`/studio/members/${uid}/profile`),
+  studentWork: (uid: number, kind: string, id: number) => get<StudentWork>(`/studio/members/${uid}/work/${kind}/${id}`),
+  addNote: (uid: number, b: { kind: TeacherNote["kind"]; item_id?: number; text: string }) => post<TeacherNote>(`/studio/members/${uid}/notes`, b),
+  deleteNote: (id: number) => del(`/studio/notes/${id}`),
+  teacherNotes: () => get<TeacherNote[]>("/teacher-notes"),
+  siteStats: () => get<SiteStats>("/studio/stats"),
+  errorFixed: (id: number) => post<void>(`/studio/errors/${id}/fixed`),
   studioMembers: (q: string) => get<StudioMember[]>(`/studio/members?q=${encodeURIComponent(q)}`),
   setMember: (id: number, days: number | null) => request<StudioMember>("PATCH", `/studio/members/${id}`, { days }),
   studioReviews: () => get<PublicReview[]>("/studio/reviews"),

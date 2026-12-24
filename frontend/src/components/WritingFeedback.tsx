@@ -16,8 +16,9 @@ const TILES: { c: WritingCriterion; icon: typeof Target; tone: string }[] = [
   { c: "grammar", icon: Shapes, tone: "ink" },
 ];
 
-/** The examiner's report on one writing task: bands, comments, notes per paragraph, corrections, a model answer. */
-export function WritingFeedback({ a }: { a: WritingAnswer }) {
+/** The examiner's report on one writing task: bands, comments, notes per paragraph, corrections, a model answer.
+ *  `teacher`: read by the teacher, without the student's own model-answer highlighter. */
+export function WritingFeedback({ a, teacher = false }: { a: WritingAnswer; teacher?: boolean }) {
   const { t, fmt } = useI18n();
   const { user } = useAuth();
   const f = a.feedback!;
@@ -89,12 +90,12 @@ export function WritingFeedback({ a }: { a: WritingAnswer }) {
         </section>
       )}
 
-      <section className="panel wfb-model">
+      {!teacher && <section className="panel wfb-model">
         <h3>{t("result.model", { band: fmt.band(8) })}</h3>
         <p className="subtle">{t("writing.modelNote")}</p>
         <ModelHighlighter answerId={a.id} text={f.model_answer} initial={a.highlights ?? []} onSave={api.saveWritingHighlights} />
         <Link className="model-all" to="/app/highlights">{t("hl.viewAll")}<ArrowRight className="flip" aria-hidden="true" /></Link>
-      </section>
+      </section>}
     </div>
   );
 }

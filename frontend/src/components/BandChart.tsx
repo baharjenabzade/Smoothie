@@ -6,7 +6,9 @@ type Range = "7" | "30" | "all";
 const PAD = { top: 18, right: 64, bottom: 28, left: 32 };
 const H = 240;
 
-export function BandChart({ series, target }: { series: SeriesPoint[]; target: number }) {
+type Point = Pick<SeriesPoint, "answer_id" | "date" | "band"> & { part?: SeriesPoint["part"] };
+
+export function BandChart({ series, target, title }: { series: Point[]; target: number; title?: string }) {
   const { t, fmt } = useI18n();
   const wrapRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(640);
@@ -76,8 +78,8 @@ export function BandChart({ series, target }: { series: SeriesPoint[]; target: n
   return (
     <div className="stack" style={{ gap: 12 }}>
       <div className="row-between">
-        <h2 className="h-sec" style={{ margin: 0 }}>{t("dash.chart.title")}</h2>
-        <div className="seg" role="group" aria-label={t("dash.chart.title")}>
+        <h2 className="h-sec" style={{ margin: 0 }}>{title ?? t("dash.chart.title")}</h2>
+        <div className="seg" role="group" aria-label={title ?? t("dash.chart.title")}>
           {(["7", "30", "all"] as Range[]).map((r) => (
             <button key={r} type="button" aria-pressed={range === r} onClick={() => { setRange(r); setActive(null); }}>
               {t(`dash.chart.range.${r}` as "dash.chart.range.7")}
@@ -118,7 +120,7 @@ export function BandChart({ series, target }: { series: SeriesPoint[]; target: n
               <g key={p.answer_id} className={`pt ${active === i ? "is-active" : ""}`} tabIndex={0}
                 style={{ animationDelay: `${600 + (i / Math.max(1, pts.length - 1)) * 700}ms` }}
                 ref={(el) => { pointRefs.current[i] = el; }} role="img"
-                aria-label={t("dash.chart.point", { date: fmt.dateLong(p.date), band: fmt.band(p.band), part: p.part })}
+                aria-label={p.part ? t("dash.chart.point", { date: fmt.dateLong(p.date), band: fmt.band(p.band), part: p.part }) : `${fmt.dateLong(p.date)}: ${fmt.band(p.band)}`}
                 onFocus={() => setActive(i)} onBlur={() => setActive(null)} onKeyDown={(e) => onKey(e, i)}>
                 <circle cx={geo.x(i)} cy={geo.y(p.band)} r={3.5} />
               </g>
@@ -127,7 +129,7 @@ export function BandChart({ series, target }: { series: SeriesPoint[]; target: n
         )}
         {a && geo && active !== null && (
           <div className="chart-tip" style={{ left: geo.x(active), top: geo.y(a.band) }} aria-hidden="true">
-            <b>{fmt.band(a.band)}</b>{fmt.dateShort(a.date)} · {t("part.short", { n: a.part })}
+            <b>{fmt.band(a.band)}</b>{fmt.dateShort(a.date)}{a.part && <> · {t("part.short", { n: a.part })}</>}
           </div>
         )}
       </div>

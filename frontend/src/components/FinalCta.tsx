@@ -9,7 +9,8 @@ import { AnimatedGradient, type GradientParams } from "./AnimatedGradient";
  * Three jagged voice lines (coral, peach, violet) relax into the logo's smooth S-wave as the band scrolls in,
  * which is the headline, acted out. The words settle one by one and the button arrives last.
  * The morph uses SMIL (works in all modern browsers, Safari included); both shapes share the same command
- * structure so they interpolate point by point. Plays once; reduced motion shows the smooth end state.
+ * structure so they interpolate point by point. The lowest line is also the top edge of the footer below: its colour
+ * fills the space under the line. After the morph the wave sways slowly; reduced motion shows the smooth state, still.
  */
 
 const W = 1200, N = 16;
@@ -22,21 +23,23 @@ const GRADIENT: GradientParams = {
 
 function rand(seed: number) { const x = Math.sin(seed * 12.9898) * 43758.5453; return x - Math.floor(x); }
 
-function build(kind: "rough" | "smooth", line: number) {
-  const mid = 318 + line * 18, step = W / N;
+function build(kind: "rough" | "smooth" | "sway", line: number) {
+  const mid = 318 + line * 18, step = W / N, amp = 34 - line * 6;
+  const angle = (i: number) => (i / N) * Math.PI * 2 - (kind === "sway" ? 1.5 : 0.6) + line * 0.35;
   const pts = Array.from({ length: N + 1 }, (_, i) => {
     const x = i * step;
     const y = kind === "rough"
       ? mid + (rand(i * 7 + line * 31) - 0.5) * (56 - line * 10) * (i % 2 ? 1 : -0.7)
-      : mid - Math.sin((i / N) * Math.PI * 2 - 0.6 + line * 0.35) * (34 - line * 6);
+      : mid - Math.sin(angle(i)) * amp;
     return [x, y] as const;
   });
   let d = `M${pts[0][0]} ${pts[0][1].toFixed(1)}`;
   for (let i = 1; i < pts.length; i++) {
     const [x0, y0] = pts[i - 1], [x1, y1] = pts[i];
-    // rough: control points hug the endpoints (sharp corners); smooth: horizontal tangents (flowing curve)
-    const k = kind === "rough" ? 0.08 : 0.5;
-    d += ` C${(x0 + step * k).toFixed(1)} ${y0.toFixed(1)}, ${(x1 - step * k).toFixed(1)} ${y1.toFixed(1)}, ${x1} ${y1.toFixed(1)}`;
+    // rough: control points hug the endpoints (sharp corners); otherwise they follow the slope of the wave
+    const k = kind === "rough" ? 0.08 : 1 / 3;
+    const rise = (j: number) => kind === "rough" ? 0 : (-Math.cos(angle(j)) * amp * Math.PI * 2 / N) * k;
+    d += ` C${(x0 + step * k).toFixed(1)} ${(y0 + rise(i - 1)).toFixed(1)}, ${(x1 - step * k).toFixed(1)} ${(y1 - rise(i)).toFixed(1)}, ${x1} ${y1.toFixed(1)}`;
   }
   return d;
 }
@@ -46,7 +49,7 @@ export function FinalCta({ title, cta, to }: { title: string; cta: string; to: s
   const [live, setLive] = useState(false);
   const [gl, setGl] = useState(false);
   const reduced = usePrefersReducedMotion();
-  const lines = useMemo(() => [0, 1, 2].map((l) => ({ rough: build("rough", l), smooth: build("smooth", l) })), []);
+  const lines = useMemo(() => [0, 1, 2].map((l) => ({ rough: build("rough", l), smooth: build("smooth", l), sway: build("sway", l) })), []);
   const words = title.split(" ");
 
   useEffect(() => {
@@ -57,7 +60,9 @@ export function FinalCta({ title, cta, to }: { title: string; cta: string; to: s
       if (!e.isIntersecting) return;
       io.disconnect();
       setLive(true);
-      if (!reducedNow) el.querySelectorAll<SVGAnimateElement>("animate.fc-morph").forEach((a) => a.beginElement());
+      if (reducedNow) return;
+      el.querySelectorAll<SVGAnimateElement>("animate.fc-morph").forEach((a) => a.beginElement());
+      el.querySelectorAll<SVGAnimateElement>("animate.fc-sway").forEach((a) => a.beginElementAt(1.8));
     }, { threshold: 0.35 });
     io.observe(el);
     return () => io.disconnect();
@@ -66,14 +71,19 @@ export function FinalCta({ title, cta, to }: { title: string; cta: string; to: s
   return (
     <section ref={ref} className={`final ${live ? "is-live" : ""} ${gl ? "has-gl" : ""}`}>
       <AnimatedGradient className="fc-gradient" params={GRADIENT} onReady={setGl} />
-      <svg className="fc-waves" viewBox={`0 0 ${W} 400`} preserveAspectRatio="none" aria-hidden="true" focusable="false">
-        {lines.map((l, i) => (
-          <path key={i} className={`fc-line fc-l${i + 1}`} d={reduced ? l.smooth : l.rough} pathLength={1}>
-            {/* starts rough; animates to smooth when triggered (fill=freeze keeps the end state) */}
-            <animate className="fc-morph" attributeName="d" values={`${l.rough};${l.smooth}`} dur="1.8s" begin="indefinite"
-              fill="freeze" calcMode="spline" keyTimes="0;1" keySplines="0.6 0 0.2 1" />
-          </path>
-        ))}
+      <svg className="fc-waves" viewBox={`0 270 ${W} 130`} preserveAspectRatio="none" aria-hidden="true" focusable="false">
+        {[{ line: 2, cls: "fc-shore", close: ` L${W} 401 L0 401 Z` }, ...lines.map((_, i) => ({ line: i, cls: `fc-line fc-l${i + 1}`, close: "" }))].map(({ line, cls, close }) => {
+          const l = lines[line], rough = l.rough + close, smooth = l.smooth + close;
+          return (
+            <path key={cls} className={cls} d={reduced ? smooth : rough}>
+              {/* starts rough; animates to smooth when triggered (fill=freeze keeps the end state) */}
+              <animate className="fc-morph" attributeName="d" values={`${rough};${smooth}`} dur="1.8s" begin="indefinite"
+                fill="freeze" calcMode="spline" keyTimes="0;1" keySplines="0.6 0 0.2 1" />
+              <animate className="fc-sway" attributeName="d" values={`${smooth};${l.sway + close};${smooth}`} dur="12s" begin="indefinite"
+                repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.45 0 0.55 1;0.45 0 0.55 1" />
+            </path>
+          );
+        })}
       </svg>
       <div className="wrap final-inner">
         <h2 aria-label={title}>

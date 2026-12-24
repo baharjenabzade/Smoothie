@@ -1,6 +1,6 @@
 import { AlertTriangle, Download, FileUp, Pencil, Plus, Search, Trash2, Upload } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { Navigate, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useSearchParams } from "react-router-dom";
 import { Illo } from "../components/Illustrations";
 import { Stars } from "../components/Reviews";
 import { ConfirmDialog, ErrorState, Field, Modal, PageHeader, PartTag, Skeleton, useToast } from "../components/ui";
@@ -10,8 +10,8 @@ import { useDebounced, useDocumentTitle, useQuery } from "../lib/hooks";
 import { useI18n, type Key } from "../lib/i18n";
 import type { CuratedWord, ImportResult, PublicReview, StudioContent, StudioDoc, StudioMember, StudioQuestion } from "../lib/types";
 
-type Tab = "overview" | "questions" | "words" | "content" | "docs" | "reviews" | "members" | "news";
-const TABS: Tab[] = ["overview", "questions", "words", "content", "docs", "reviews", "members", "news"];
+type Tab = "overview" | "questions" | "words" | "content" | "docs" | "reviews" | "members" | "stats" | "news";
+const TABS: Tab[] = ["overview", "questions", "words", "content", "docs", "reviews", "members", "stats", "news"];
 const lines = (s: string) => s.split("\n").map((x) => x.trim()).filter(Boolean);
 const commas = (s: string) => s.split(/[,،]/).map((x) => x.trim()).filter(Boolean);
 
@@ -533,14 +533,81 @@ function MembersTab() {
             <li key={m.id} className="rv-mod">
               <div className="rv-mod-top"><b>{m.name}</b><span className="subtle" dir="ltr">{m.email}</span>
                 {m.premium && <span className="chip">{m.premium_until ? t("studio.members.until", { date: fmt.dateShort(m.premium_until) }) : t("studio.members.forever")}</span>}</div>
-              <div className="row" style={{ gap: 8 }}>
-                <button type="button" className="btn btn-primary btn-sm" onClick={() => set(m, days)}>{m.premium ? t("studio.members.extend") : t("studio.members.grant")}</button>
+              <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
+                <Link className="btn btn-primary btn-sm" to={`/app/studio/student/${m.id}`}>{t("student.open")}</Link>
+                <button type="button" className="btn btn-secondary btn-sm" onClick={() => set(m, days)}>{m.premium ? t("studio.members.extend") : t("studio.members.grant")}</button>
                 {m.premium && <button type="button" className="btn btn-secondary btn-sm" onClick={() => set(m, null)}>{t("studio.members.remove")}</button>}
               </div>
             </li>
           ))}
         </ul>
       )}
+    </div>
+  );
+}
+
+function StatsTab() {
+  const { t, fmt, errorText } = useI18n();
+  const toast = useToast();
+  const q = useQuery(() => api.siteStats(), []);
+  if (q.error) return <ErrorState error={q.error} onRetry={q.reload} />;
+  if (!q.data) return <Skeleton h={200} r={14} />;
+  const d = q.data;
+  async function fixed(id: number) {
+    try { await api.errorFixed(id); q.reload(); } catch (e) { toast(errorText(e)); }
+  }
+  const counts = (title: Key, rows: { name: string; count: number }[]) => (
+    <section>
+      <h2 className="h-sec">{t(title)}</h2>
+      {rows.length ? <ul className="studio-list">{rows.map((r) => <li key={r.name}><div className="grow"><bdi dir="ltr">{r.name}</bdi></div><span className="num">{fmt.num(r.count)}</span></li>)}</ul>
+        : <p className="muted">{t("studio.stats.nothing")}</p>}
+    </section>
+  );
+  return (
+    <div className="stack" style={{ gap: 32 }}>
+      <section>
+        <h2 className="h-sec">{t("studio.stats.errors")}</h2>
+        <p className="muted" style={{ marginBottom: 12 }}>{t(d.alerts_on ? "studio.stats.alertsOn" : "studio.stats.alertsOff")}</p>
+        {!d.errors.length ? <p>{t("studio.stats.noErrors")}</p> : (
+          <ul className="stack" style={{ listStyle: "none", padding: 0 }}>
+            {d.errors.map((e) => (
+              <li key={e.id} className="rv-mod">
+                <div className="rv-mod-top"><span className="chip">{t(e.source === "server" ? "studio.stats.server" : "studio.stats.browser")}</span>
+                  <span className="subtle">{t("studio.stats.times", { n: e.count })} · {t("studio.stats.last", { date: fmt.dateTime(e.last_seen) })}</span></div>
+                <b dir="ltr" style={{ overflowWrap: "anywhere" }}>{e.title}</b>
+                <span className="mono subtle" dir="ltr">{e.path}</span>
+                {e.detail && <details><summary>{t("studio.stats.details")}</summary><pre className="mono" dir="ltr" style={{ overflowX: "auto", maxHeight: 320 }}>{e.detail}</pre></details>}
+                <button type="button" className="btn btn-secondary btn-sm" onClick={() => fixed(e.id)}>{t("studio.stats.fixed")}</button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+      <section>
+        <h2 className="h-sec">{t("studio.stats.visitors")}</h2>
+        <div className="table-wrap" style={{ overflowX: "auto" }}>
+          <table className="stats-table">
+            <thead><tr><th scope="col">{t("studio.stats.period")}</th><th scope="col">{t("studio.stats.people")}</th><th scope="col">{t("studio.stats.views")}</th><th scope="col">{t("studio.stats.signups")}</th></tr></thead>
+            <tbody>
+              {(["today", "week", "month"] as const).map((k) => (
+                <tr key={k}><th scope="row">{t(`studio.stats.${k}` as Key)}</th><td>{fmt.num(d[k].visitors)}</td><td>{fmt.num(d[k].views)}</td><td>{fmt.num(d[k].signups)}</td></tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="subtle" style={{ marginTop: 8 }}>{t("studio.stats.note")}</p>
+      </section>
+      <div className="studio-cols">
+        {counts("studio.stats.pages", d.pages)}
+        {counts("studio.stats.from", d.referrers)}
+      </div>
+      <section>
+        <h2 className="h-sec">{t("studio.stats.days")}</h2>
+        <table className="stats-table">
+          <thead><tr><th scope="col">{t("studio.stats.day")}</th><th scope="col">{t("studio.stats.people")}</th><th scope="col">{t("studio.stats.views")}</th></tr></thead>
+          <tbody>{d.days.map((x) => <tr key={x.day}><th scope="row">{fmt.dateShort(`${x.day}T12:00`)}</th><td>{fmt.num(x.visitors)}</td><td>{fmt.num(x.views)}</td></tr>)}</tbody>
+        </table>
+      </section>
     </div>
   );
 }
@@ -634,7 +701,7 @@ export default function Studio() {
       <div className="seg" role="tablist" aria-label={t("studio.title")} style={{ marginBottom: 24, flexWrap: "wrap" }}>
         {TABS.map((k) => <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => go(k)}>{t(`studio.tabs.${k}` as Key)}</button>)}
       </div>
-      {tab === "overview" ? <OverviewTab go={go} /> : tab === "questions" ? <QuestionsTab /> : tab === "words" ? <WordsTab /> : tab === "content" ? <ContentTab /> : tab === "docs" ? <DocsTab /> : tab === "reviews" ? <ReviewsTab /> : tab === "members" ? <MembersTab /> : <NewsTab />}
+      {tab === "overview" ? <OverviewTab go={go} /> : tab === "questions" ? <QuestionsTab /> : tab === "words" ? <WordsTab /> : tab === "content" ? <ContentTab /> : tab === "docs" ? <DocsTab /> : tab === "reviews" ? <ReviewsTab /> : tab === "members" ? <MembersTab /> : tab === "stats" ? <StatsTab /> : <NewsTab />}
     </>
   );
 }

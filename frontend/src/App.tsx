@@ -4,6 +4,7 @@ import { Loader } from "./components/Loader";
 import { PageSkeleton, ToastProvider } from "./components/ui";
 import { AuthProvider, useAuth } from "./lib/auth";
 import { useI18n } from "./lib/i18n";
+import { pageOpened } from "./lib/monitor";
 import { PrefsProvider } from "./lib/prefs";
 import { Landing } from "./pages/Landing";
 
@@ -38,6 +39,7 @@ const Clubs = lazy(() => import("./app/Clubs"));
 const ClubDetail = lazy(() => import("./app/ClubDetail"));
 const Room = lazy(() => import("./app/Room"));
 const Studio = lazy(() => import("./app/Studio"));
+const Student = lazy(() => import("./app/Student"));
 const Writing = lazy(() => import("./app/Writing"));
 const Simulator = lazy(() => import("./app/Simulator"));
 const Exam = lazy(() => import("./app/Exam"));
@@ -59,6 +61,15 @@ function Canonical() {
     if (link) link.href = new URL(pathname, link.href).href;
     document.querySelector('meta[name="description"]')?.setAttribute("content", DESCRIPTIONS[pathname] ?? SITE_DESCRIPTION);
   }, [pathname]);
+  return null;
+}
+
+/** Counts the page for the Studio's visitor numbers, leaving out admins so your own visits don't inflate them. */
+function Visits() {
+  const { pathname } = useLocation();
+  const { user, status } = useAuth();
+  const skip = status === "loading" || !!user?.is_admin;
+  useEffect(() => { if (!skip) pageOpened(pathname); }, [pathname, skip]);
   return null;
 }
 
@@ -105,6 +116,7 @@ export function App() {
         <ToastProvider>
           <BrowserRouter>
             <Canonical />
+            <Visits />
             <Suspense fallback={<div className="boot"><Loader /></div>}>
               <Routes>
                 <Route path="/" element={<Landing />} />
@@ -140,6 +152,8 @@ export function App() {
                   <Route path="clubs/:id" element={<Suspense fallback={<PageSkeleton />}><ClubDetail /></Suspense>} />
                   <Route path="sessions/:id" element={<Suspense fallback={<PageSkeleton />}><Room /></Suspense>} />
                   <Route path="studio" element={<Suspense fallback={<PageSkeleton />}><Studio /></Suspense>} />
+                  <Route path="studio/student/:uid" element={<Suspense fallback={<PageSkeleton />}><Student /></Suspense>} />
+                  <Route path="studio/student/:uid/:kind/:id" element={<Suspense fallback={<PageSkeleton />}><Student /></Suspense>} />
                   <Route path="writing" element={<Suspense fallback={<PageSkeleton />}><Writing /></Suspense>} />
                   <Route path="writing/answers/:answerId" element={<Suspense fallback={<PageSkeleton />}><Writing /></Suspense>} />
                   <Route path="writing/:promptId" element={<Suspense fallback={<PageSkeleton />}><Writing /></Suspense>} />
