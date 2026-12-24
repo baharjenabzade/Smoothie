@@ -1,0 +1,38 @@
+/* The online-classes card: cover, name, details that slide open, then the Telegram button. */
+.oc { display: flex; flex-direction: column; width: 100%; max-width: 420px; overflow: hidden; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); box-shadow: var(--shadow-1); transition: transform 300ms var(--ease), box-shadow 300ms var(--ease); }
+.oc-cover { flex: 1 1 168px; min-height: 0; overflow: hidden; }
+.oc-cover img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 45%; transition: transform 700ms var(--ease); }
+.oc-body { padding: var(--s-4) var(--s-5) var(--s-5); }
+.oc-body p { margin: 0; }
+.oc-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: var(--ink-2); font-size: var(--fs-xs); }
+.oc-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--success); }
+.oc h2 { margin: var(--s-1) 0 0; font-size: var(--fs-lg); }
+.oc-more { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 300ms var(--ease), opacity 300ms var(--ease); }
+.oc-more p { min-height: 0; overflow: hidden; color: var(--ink-2); font-size: var(--fs-sm); line-height: 1.7; }
+.oc-more p::before { content: ""; display: block; height: var(--s-2); }
+.oc-skills { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: var(--s-4); }
+.oc-skills button { display: grid; justify-items: center; gap: 4px; min-width: 0; padding: 8px 2px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface-2); color: var(--ink-2); font: inherit; font-size: var(--fs-xs); cursor: pointer; transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease); }
+.oc-skills button:hover { border-color: var(--line-strong); color: var(--ink); }
+.oc-skills button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--violet); color: var(--ink); font-weight: 600; }
+.oc-skills svg { width: 42px; height: 42px; fill: none; stroke: currentColor; stroke-width: 10; stroke-linecap: round; stroke-linejoin: round; transition: transform 300ms var(--ease); }
+.oc-skills button:is(:hover, [aria-pressed="true"]) svg { transform: translateY(-2px) scale(1.08); }
+.oc-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-3); padding: var(--s-4) var(--s-5); border-top: 1px solid var(--line); }
+.oc-id { color: var(--ink-2); font-size: var(--fs-xs); }
+.oc-skills .v { stroke: var(--violet); }
+.oc-skills .c { stroke: var(--coral); }
+.oc-skills .dot { fill: currentColor; stroke: none; }
+.oc-foot .btn { padding-inline: var(--s-4); }
+
+.oc:is(:hover, :focus-within, .is-open) .oc-more { grid-template-rows: 1fr; opacity: 1; }
+@media (hover: none) { .oc .oc-more { grid-template-rows: 1fr; opacity: 1; } }
+@media (hover: hover) {
+  .oc:not(.is-open) { height: 400px; }  /* the cover gives its room to the details, so the button never moves */
+  .oc:hover { transform: translateY(-6px); box-shadow: var(--shadow-2); }
+  .oc:hover .oc-cover img { transform: scale(1.05); }
+}
+@media (prefers-reduced-motion: reduce) { .oc, .oc * { transition: none; } .oc:hover, .oc:hover .oc-cover img { transform: none; } }
+
+/* It sits beside other content, and goes under it when there is no room. */
+.oc-pair { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: var(--s-6); align-items: start; }
+.oc-pair.is-even { align-items: stretch; }
+@media (max-width: 1100px) { .oc-pair { grid-template-columns: minmax(0, 1fr); } }

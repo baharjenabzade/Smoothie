@@ -2,6 +2,7 @@ import { SiteFooter } from "../components/SiteFooter";
 import { HeartHandshake, MessageSquareQuote, ShieldCheck } from "lucide-react";
 import { Link } from "react-router-dom";
 import { IdCardLanyard } from "../components/IdCardLanyard";
+import { OnlineClasses } from "../components/OnlineClasses";
 import { SiteNav } from "../components/SiteNav";
 import { useDocumentTitle } from "../lib/hooks";
 import { useI18n } from "../lib/i18n";
@@ -92,10 +93,13 @@ export default function About() {
           </ul>
         </section>
 
+        <div className="oc-pair is-even">
         <section className="about-sec about-who">
           <h2>{c.whoH}</h2>
           <p className="about-p">{c.who}</p>
         </section>
+        <OnlineClasses open />
+        </div>
       </main>
       <SiteFooter />
     </div>

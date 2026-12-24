@@ -4,6 +4,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../lib/auth";
 import { useI18n, type Key } from "../lib/i18n";
 import "../styles/footer.css";
+import { TELEGRAM_URL } from "./OnlineClasses";
 import { LangToggle, Logo, ThemeToggle } from "./ui";
 
 /* Big moving line that holds in the middle of the screen, then four cards whose shapes shift on hover, then the links. */
@@ -30,7 +31,7 @@ export function SiteFooter() {
   const [email, setEmail] = useState("");
   const [bad, setBad] = useState(false);
   return (
-    <footer className="sf" onClick={(e) => { if ((e.target as Element).closest("a") && !e.ctrlKey && !e.metaKey && !e.shiftKey) toTop(); }}>
+    <footer className="sf" onClick={(e) => { if ((e.target as Element).closest("a:not([target])") && !e.ctrlKey && !e.metaKey && !e.shiftKey) toTop(); }}>
       <div className="sf-stage">
         <div className="sf-marquee">
           <p className="sr-only">{t("footer.marquee")}</p>
@@ -82,7 +83,9 @@ export function SiteFooter() {
             {GROUPS.map((g) => (
               <div key={g.title}>
                 <h2>{t(g.title)}</h2>
-                <ul>{g.links.map(([k, to]) => <li key={to}><Link to={to}>{t(k)}</Link></li>)}</ul>
+                <ul>{g.links.map(([k, to]) => <li key={to}><Link to={to}>{t(k)}</Link></li>)}
+                  {g.title === "footer.smoothie" && <li><a href={TELEGRAM_URL} target="_blank" rel="noopener noreferrer">{t("classes.link")}</a></li>}
+                </ul>
               </div>
             ))}
           </nav>

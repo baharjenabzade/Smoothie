@@ -5,6 +5,7 @@ import { BandChart } from "../components/BandChart";
 import { TodayPlan } from "../components/TodayPlan";
 import { BandPath } from "../components/BandPath";
 import { GoalCard } from "../components/GoalCard";
+import { OnlineClasses } from "../components/OnlineClasses";
 import { SkillBoard } from "../components/SkillBoard";
 import { recView } from "../components/recs";
 import { EmptyState, ErrorState, PageHeader, PageSkeleton, PartTag, useToast } from "../components/ui";
@@ -193,7 +194,8 @@ export default function Dashboard() {
           onTarget={(b) => saveGoal({ target_band: b })} onDate={(v) => saveGoal({ exam_date: v })} />
       </div>
 
-      <section className="section-gap" aria-labelledby="recent-h">
+      <div className="section-gap oc-pair">
+      <section aria-labelledby="recent-h">
         <div className="row-between" style={{ marginBottom: 8 }}>
           <h2 className="h-sec" id="recent-h" style={{ margin: 0 }}>{t("dash.recent")}</h2>
           {d.recent_sessions.length > 0 && <Link to="/app/history">{t("action.viewAll")}</Link>}
@@ -229,6 +231,8 @@ export default function Dashboard() {
           </ul>
         )}
       </section>
+      <OnlineClasses />
+      </div>
     </>
   );
 }
