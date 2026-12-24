@@ -389,10 +389,8 @@
 .ft-item.tone-violet { --t: var(--violet); } .ft-item.tone-coral { --t: var(--coral); } .ft-item.tone-peach { --t: var(--peach); }
 .ft-item.is-active .ft-icon { background: var(--t); border-color: transparent; color: #fff; transform: scale(1.06); box-shadow: 0 10px 24px -10px var(--t); }
 .ft-item.tone-peach.is-active .ft-icon { color: var(--ink-brand); }
-.ft-num { grid-column: 2; font-family: var(--font-display); font-size: var(--fs-sm); color: var(--ink-3); letter-spacing: 0.04em; transition: color 360ms; }
-.ft-item.is-active .ft-num { color: var(--link); }
 .ft-copy { grid-column: 2; }
-.ft-copy h3 { font-size: var(--fs-xl); margin: var(--s-1) 0 var(--s-2); }
+.ft-copy h3 { font-size: var(--fs-xl); margin: var(--s-2) 0; }
 .ft-btn { all: unset; cursor: pointer; color: var(--ink-2); transition: color 360ms; border-radius: 4px; }
 .ft-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
 .ft-item.is-active .ft-btn { color: var(--ink); }
@@ -570,8 +568,8 @@
 .price-card h3 svg { color: var(--coral); }
 .price-card.is-premium { border-color: var(--violet); }
 .price-card.is-premium::before { content: ""; position: absolute; inset-inline: 0; top: 0; height: 4px; background: var(--blend); }
-.price-card .price { display: flex; align-items: baseline; gap: var(--s-2); }
-.price-card .price b { font-family: var(--font-display); font-weight: 400; font-size: var(--fs-3xl); }
+.price-card .price { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s-2); }
+.price-card .price b { font-family: var(--font-display); font-weight: 400; font-size: var(--fs-3xl); white-space: nowrap; }
 .price-card .price span { color: var(--ink-3); }
 .price-card .btn { justify-self: start; margin-top: var(--s-2); }
 .price-card .plan-list { list-style: none; display: grid; gap: var(--s-2); }

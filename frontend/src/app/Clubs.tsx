@@ -95,7 +95,7 @@ function ClubsTab() {
             <div className="club-foot">
               <ul className="club-tags">
                 <li>{t("clubs.bands", { min: fmt.band(c.band_min), max: fmt.band(c.band_max) })}</li>
-                <li><Users aria-hidden="true" />{t("clubs.members", { n: c.member_count })}</li>
+                <li><Users aria-hidden="true" />{t(c.member_count === 1 ? "clubs.member" : "clubs.members", { n: c.member_count })}</li>
               </ul>
               {c.is_member ? <Link className="btn btn-secondary btn-sm" to={`/app/clubs/${c.id}`}>{t("clubs.open")}</Link>
                 : <button type="button" className="btn btn-primary btn-sm" onClick={() => join(c)}>{t("clubs.join")}</button>}

@@ -1,7 +1,7 @@
 import { CheckCircle2, Copy, Download, Gift, Gamepad2, Sparkles, Ticket } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { ConfirmDialog, ErrorState, PageHeader, PageSkeleton, useToast } from "../components/ui";
+import { ConfirmDialog, ErrorState, Meter, PageHeader, PageSkeleton, useToast } from "../components/ui";
 import { api } from "../lib/api";
 import { useDocumentTitle, useQuery } from "../lib/hooks";
 import { useI18n } from "../lib/i18n";
@@ -47,6 +47,8 @@ export default function Missions() {
   const cost = d.rewards.find((r) => r.percent === redeemPct)?.points ?? 0;
   const packCost = d.ai_packs.find((p) => p.credits === pack)?.points ?? 0;
 
+  const next = d.rewards.filter((r) => r.points > d.balance).sort((a, b) => a.points - b.points)[0];
+
   return (
     <>
       <PageHeader title={t("missions.title")} sub={t("missions.sub")} />
@@ -55,11 +57,17 @@ export default function Missions() {
           <span>{t("missions.balance")}</span>
           <b className="num">{fmt.num(d.balance)}</b>
           {d.ai_credits > 0 && <span>{t("missions.creditsHave", { n: d.ai_credits })}</span>}
+          {next && (
+            <div className="points-next">
+              <Meter value={d.balance} max={next.points} />
+              <span>{t("missions.nextReward", { n: next.points - d.balance, off: next.percent })}</span>
+            </div>
+          )}
         </section>
         <section className="invite">
           <h2 className="h-sec" style={{ margin: 0 }}><Gift aria-hidden="true" />{t("missions.invite")}</h2>
           <p className="muted">{t("missions.inviteBody", { inviter, friend })}</p>
-          <div className="row" style={{ flexWrap: "nowrap" }}>
+          <div className="invite-link">
             <input className="input en" readOnly value={link} aria-label={t("missions.invite")} onFocus={(e) => e.currentTarget.select()} />
             <button type="button" className="btn btn-primary" onClick={() => navigator.clipboard?.writeText(link).then(() => toast(t("missions.linkCopied")))}><Copy />{t("missions.copyLink")}</button>
           </div>

@@ -83,11 +83,11 @@ export default function Plans() {
           <p className="plan-price"><b>{money(0, d.prices.currency, locale)}</b></p>
           <ul className="plan-list">
             {(Object.keys(QUOTA_LABEL) as QuotaKind[]).map((k) => (
-              <li key={k}><Check aria-hidden="true" />{t(QUOTA_LABEL[k], { n: (limits ?? {})[k] ?? 0 })}</li>
+              <li key={k}><Check aria-hidden="true" />{t(QUOTA_LABEL[k], { n: limits[k] })}</li>
             ))}
             {d.mock_tests_per_week != null && <li><Check aria-hidden="true" />{t("plans.f.mock", { n: d.mock_tests_per_week })}</li>}
           </ul>
-          {!premium && limits && (
+          {!premium && (
             <div className="usage">
               <h3>{t("plans.usage")}</h3>
               {(Object.keys(QUOTA_LABEL) as QuotaKind[]).map((k) => (

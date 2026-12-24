@@ -186,6 +186,10 @@ export default function Dashboard() {
             <>
               <h2 className="h-sec">{t("dash.chart.title")}</h2>
               <p className="muted">{t("dash.chart.empty")}</p>
+              <svg className="chart-ghost" viewBox="0 0 400 160" preserveAspectRatio="none" aria-hidden="true">
+                {[10, 57, 104, 151].map((y) => <line key={y} x1="0" x2="400" y1={y} y2={y} vectorEffect="non-scaling-stroke" />)}
+                <path d="M4 132C60 128 80 104 130 108S210 82 250 78 330 40 396 26" />
+              </svg>
             </>
           )}
         </section>

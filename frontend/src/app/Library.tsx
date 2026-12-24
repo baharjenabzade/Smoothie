@@ -143,7 +143,7 @@ export default function Library() {
           </button>
         </div>
         {tab === "topics" && (
-          <input type="search" className="input" style={{ maxWidth: 280 }} value={q} onChange={(e) => setQ(e.target.value)}
+          <input type="search" className="input" style={{ flex: "0 1 280px" }} value={q} onChange={(e) => setQ(e.target.value)}
             placeholder={t("library.search")} aria-label={t("library.search")} />
         )}
       </div>
@@ -174,7 +174,7 @@ export default function Library() {
                         </span>
                         <span className="topic-foot">
                           <span>{t("library.qCount", { n: fmt.num(tp.counts.p1 + tp.counts.p2 + tp.counts.p3) })}</span>
-                          <span className="topic-go">{t("library.practise")}<ArrowRight className="flip" aria-hidden="true" /></span>
+                          <span className="topic-go"><span>{t("library.practise")}</span><ArrowRight className="flip" aria-hidden="true" /></span>
                         </span>
                       </Link>
                     </li>

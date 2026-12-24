@@ -141,7 +141,7 @@ function Preview({ k, on }: { k: string; on: boolean }) {
 }
 
 export function FeatureTour() {
-  const { t, fmt } = useI18n();
+  const { t } = useI18n();
   const [active, setActive] = useState(0);
   const listRef = useRef<HTMLOListElement>(null);
   const railRef = useRef<HTMLSpanElement>(null);
@@ -197,7 +197,6 @@ export function FeatureTour() {
           const on = i === active;
           return (
             <li key={key} data-i={i} className={`ft-item tone-${tn} ${on ? "is-active" : ""}`} onClick={() => setActive(i)}>
-              <span className="ft-num" aria-hidden="true">{fmt.num(i + 1).padStart(2, fmt.num(0))}</span>
               <span className="ft-icon" aria-hidden="true"><Icon /></span>
               <div className="ft-copy">
                 <h3><button type="button" className="ft-btn" aria-current={on ? "true" : undefined} onFocus={() => setActive(i)}>{t(`landing.more.${key}.title` as Key)}</button></h3>

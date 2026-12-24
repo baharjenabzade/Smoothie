@@ -68,7 +68,7 @@ export default function ClubDetail() {
             <ul className="club-hero-meta">
               {c.is_official && <li className="is-official"><ShieldCheck aria-hidden="true" />{t("clubs.official")}</li>}
               <li>{t("clubs.bands", { min: fmt.band(c.band_min), max: fmt.band(c.band_max) })}</li>
-              <li><Users aria-hidden="true" />{t("clubs.members", { n: c.member_count })}</li>
+              <li><Users aria-hidden="true" />{t(c.member_count === 1 ? "clubs.member" : "clubs.members", { n: c.member_count })}</li>
             </ul>
           </div>
           <div className="club-hero-actions">

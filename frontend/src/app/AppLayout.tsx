@@ -1,9 +1,9 @@
 import { AvatarArt, AVATARS } from "../components/AvatarArt";
 import {
-  Bell, BookA, BookOpen, ClipboardCheck, Flag, Home, Star, PenTool, History, Layers, LayoutDashboard, LineChart, LogOut, MessagesSquare, MoreHorizontal, PenLine, Sparkles, Timer, UserRound, UsersRound,
+  Bell, BookA, BookOpen, ClipboardCheck, Flag, PenTool, History, Layers, LayoutDashboard, LineChart, LogOut, MessagesSquare, MoreHorizontal, PenLine, Sparkles, Timer, UserRound, UsersRound,
 } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
+import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { CrashGuard } from "../components/CrashGuard";
 import { LookupProvider } from "../components/Dictionary";
 import { LangToggle, Logo, Modal, ThemeToggle, useAct } from "../components/ui";
@@ -13,20 +13,19 @@ import { Onboarding } from "../components/Onboarding";
 import { useI18n, type Key } from "../lib/i18n";
 import "../styles/app.css";
 
-const NAV: { to: string; key: Key; icon: typeof Layers; end?: boolean; mobile?: boolean; short?: Key }[] = [
+const NAV: { to: string; key: Key; icon: typeof Layers; end?: boolean; mobile?: boolean; short?: Key; group?: Key }[] = [
   { to: "/app", key: "nav.dashboard", icon: LayoutDashboard, end: true, mobile: true },
-  { to: "/app/practice", key: "nav.practice", icon: MessagesSquare, mobile: true, short: "nav.practice.short" },
+  { to: "/app/practice", key: "nav.practice", icon: MessagesSquare, mobile: true, short: "nav.practice.short", group: "nav.group.practise" },
   { to: "/app/mock", key: "nav.mock", icon: ClipboardCheck },
   { to: "/app/library", key: "nav.library", icon: Layers },
-  { to: "/app/stories", key: "nav.stories", icon: BookOpen },
-  { to: "/app/writing", key: "nav.writing", icon: PenLine },
-  { to: "/app/simulator", key: "nav.simulator", icon: Timer },
-  { to: "/app/vocabulary", key: "nav.vocabulary", icon: BookA, mobile: true },
-  { to: "/app/clubs", key: "nav.clubs", icon: UsersRound, mobile: true },
-  { to: "/app/missions", key: "nav.missions", icon: Flag },
-  { to: "/app/insights", key: "nav.insights", icon: LineChart },
+  { to: "/app/writing", key: "nav.writing", icon: PenLine, mobile: true },
+  { to: "/app/simulator", key: "nav.simulator", icon: Timer, mobile: true, short: "nav.simulator.short" },
+  { to: "/app/stories", key: "nav.stories", icon: BookOpen, group: "nav.group.learn" },
+  { to: "/app/vocabulary", key: "nav.vocabulary", icon: BookA },
+  { to: "/app/clubs", key: "nav.clubs", icon: UsersRound },
+  { to: "/app/insights", key: "nav.insights", icon: LineChart, group: "nav.group.progress" },
   { to: "/app/history", key: "nav.history", icon: History },
-  { to: "/app/account", key: "nav.account", icon: UserRound },
+  { to: "/app/missions", key: "nav.missions", icon: Flag },
 ];
 
 export default function AppLayout() {
@@ -86,7 +85,7 @@ export default function AppLayout() {
   });
 
   const initials = (user?.name ?? "?").trim().split(/\s+/).map((p) => p[0]).slice(0, 2).join("").toUpperCase();
-  const moreActive = NAV.some((n) => !n.mobile && loc.pathname.startsWith(n.to));
+  const moreActive = !NAV.some((n) => n.mobile && (n.end ? loc.pathname === n.to : loc.pathname.startsWith(n.to)));
 
   return (
     <div className="shell">
@@ -98,10 +97,13 @@ export default function AppLayout() {
           <NavLink to="/app/notifications" className="sidenav-link" aria-label={bellLabel}>
             <span className="notif-icon"><Bell aria-hidden="true" />{badge}</span><span>{t("nav.notifications")}</span>
           </NavLink>
-          {NAV.map(({ to, key, icon: Icon, end }) => (
-            <NavLink key={to} to={to} end={end} className="sidenav-link">
-              <Icon aria-hidden="true" /><span>{t(key)}</span>
-            </NavLink>
+          {NAV.map(({ to, key, icon: Icon, end, group }) => (
+            <Fragment key={to}>
+              {group && <span className="sidenav-group">{t(group)}</span>}
+              <NavLink to={to} end={end} className="sidenav-link">
+                <Icon aria-hidden="true" /><span>{t(key)}</span>
+              </NavLink>
+            </Fragment>
           ))}
           {user?.is_admin && (
             <NavLink to="/app/studio" className="sidenav-link sidenav-admin"><PenTool aria-hidden="true" /><span>{t("nav.studio")}</span></NavLink>
@@ -116,16 +118,14 @@ export default function AppLayout() {
             <NavLink to="/app/plans" className="plan-link"><Sparkles aria-hidden="true" />{t("plan.goPremium")}</NavLink>
           )}
           <div className="sidebar-links">
-            <NavLink to="/app/account#review" className="sidebar-mini"><Star aria-hidden="true" />{t("nav.rate")}</NavLink>
-            <Link to="/" className="sidebar-mini"><Home aria-hidden="true" />{t("nav.homepage")}</Link>
-          </div>
-          <div className="row" style={{ gap: 2 }}>
-            <ThemeToggle />
-            <LangToggle />
+            <span><ThemeToggle /><LangToggle /></span>
+            <NavLink to="/app/account#review" className="sidebar-mini">{t("nav.rate")}</NavLink>
           </div>
           <div className="sidebar-user">
-            {user?.avatar && AVATARS[user.avatar] ? <AvatarArt id={user.avatar} size={30} /> : <span className="avatar" aria-hidden="true">{initials}</span>}
-            <span className="grow sidebar-user-name" title={user?.email}>{user?.name}</span>
+            <NavLink to="/app/account" className="sidebar-me grow" title={t("nav.account")}>
+              {user?.avatar && AVATARS[user.avatar] ? <AvatarArt id={user.avatar} size={30} /> : <span className="avatar" aria-hidden="true">{initials}</span>}
+              <span className="sidebar-user-name">{user?.name}</span>
+            </NavLink>
             <button type="button" className="btn btn-quiet btn-icon btn-sm" onClick={doLogout} aria-label={t("nav.logout")} title={t("nav.logout")}>
               <LogOut className="flip" />
             </button>
@@ -171,6 +171,7 @@ export default function AppLayout() {
           {NAV.filter((n) => !n.mobile).map(({ to, key, icon: Icon }) => (
             <NavLink key={to} to={to} className="sidenav-link"><Icon aria-hidden="true" /><span>{t(key)}</span></NavLink>
           ))}
+          <NavLink to="/app/account" className="sidenav-link"><UserRound aria-hidden="true" /><span>{t("nav.account")}</span></NavLink>
           {user?.is_admin && <NavLink to="/app/studio" className="sidenav-link"><PenTool aria-hidden="true" /><span>{t("nav.studio")}</span></NavLink>}
           <NavLink to="/app/plans" className="sidenav-link"><Sparkles aria-hidden="true" /><span>{user?.open_beta ? t("plan.beta") : user?.plan === "premium" ? t("plan.premium") : t("plan.goPremium")}</span></NavLink>
           <button type="button" className="sidenav-link" onClick={doLogout}><LogOut className="flip" aria-hidden="true" /><span>{t("nav.logout")}</span></button>

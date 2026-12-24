@@ -2,7 +2,6 @@ import { Link } from "react-router-dom";
 import { LangToggle, Logo, ThemeToggle } from "../components/ui";
 import { useDocumentTitle } from "../lib/hooks";
 import { useI18n } from "../lib/i18n";
-import "../styles/auth.css";
 
 const EN = [
   ["What we store", "Your name, email and a securely hashed password (never the password itself); your target band and optional exam date; your answers to the welcome questions (test type, weakest skill, how you heard about us) and your level test result; the answers you submit with their feedback; and the stories, topic groups and vocabulary you save."],
@@ -36,12 +35,12 @@ export default function Privacy() {
   useDocumentTitle(t("privacy.title"));
   const items = lang === "fa" ? FA : EN;
   return (
-    <div className="auth">
-      <header className="auth-top">
+    <div className="legal">
+      <header className="legal-top">
         <Logo size={28} />
         <div className="row"><LangToggle compact /><ThemeToggle /></div>
       </header>
-      <main style={{ width: "min(720px, 100% - 40px)", margin: "0 auto", padding: "24px 0 80px" }} className="stack">
+      <main className="stack">
         <h1>{t("privacy.title")}</h1>
         <p className="subtle">{t("privacy.updated")}</p>
         {items.map(([h, p]) => (
