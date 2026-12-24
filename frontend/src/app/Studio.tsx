@@ -1,9 +1,9 @@
 import { AlertTriangle, Bell, Download, Eye, EyeOff, FileUp, Pencil, Plus, Search, Trash2, Upload } from "lucide-react";
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
 import { Illo } from "../components/Illustrations";
 import { Stars } from "../components/Reviews";
-import { ConfirmDialog, ErrorState, Field, Modal, PageHeader, PartTag, Skeleton, useToast } from "../components/ui";
+import { ConfirmDialog, ErrorState, Field, Modal, PageHeader, PartTag, Skeleton, useAct, useToast } from "../components/ui";
 import { api, ApiError } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { useDebounced, useDocumentTitle, useQuery, type QueryState } from "../lib/hooks";
@@ -183,6 +183,7 @@ function QuestionForm({ initial, onSaved, onCancel }: { initial?: StudioQuestion
 function QuestionsTab({ add, from }: { add: boolean; from: string }) {
   const { t, topicName, errorText } = useI18n();
   const toast = useToast();
+  const act = useAct();
   const [q, setQ] = useState("");
   const [part, setPart] = useState<number | "">("");
   const [source, setSource] = useState(from);
@@ -236,7 +237,7 @@ function QuestionsTab({ add, from }: { add: boolean; from: string }) {
           onDone={() => { setImporting(false); list.reload(); ov.reload(); }} />}
       </Modal>
       <ConfirmDialog open={!!deleting} title={t("studio.deleteTitle")} body={deleting?.text ?? ""} confirmLabel={t("studio.delete")} onCancel={() => setDeleting(null)}
-        onConfirm={async () => { const d = deleting!; setDeleting(null); const r = await api.studio.deleteQuestion(d.id); toast(r.result === "deactivated" ? t("studio.deactivated") : t("studio.deleted")); list.reload(); ov.reload(); }} />
+        onConfirm={() => act(async () => { const d = deleting!; setDeleting(null); const r = await api.studio.deleteQuestion(d.id); toast(r.result === "deactivated" ? t("studio.deactivated") : t("studio.deleted")); list.reload(); ov.reload(); })} />
     </>
   );
 }
@@ -296,6 +297,7 @@ function WordForm({ initial, onSaved, onCancel }: { initial?: CuratedWord; onSav
 function WordsTab({ add }: { add: boolean }) {
   const { t } = useI18n();
   const toast = useToast();
+  const act = useAct();
   const [q, setQ] = useState("");
   const dq = useDebounced(q, 250);
   const list = useQuery(() => api.studio.words({ q: dq }), [dq]);
@@ -328,7 +330,7 @@ function WordsTab({ add }: { add: boolean }) {
         {importing && <ImportPanel kind="words" templates={[{ label: "CSV", href: "/templates/dictionary.csv" }]} onDone={() => { setImporting(false); list.reload(); }} />}
       </Modal>
       <ConfirmDialog open={!!deleting} title={t("studio.deleteTitle")} body={deleting?.word ?? ""} confirmLabel={t("studio.delete")} onCancel={() => setDeleting(null)}
-        onConfirm={async () => { const d = deleting!; setDeleting(null); await api.studio.deleteWord(d.id); toast(t("studio.deleted")); list.reload(); }} />
+        onConfirm={() => act(async () => { const d = deleting!; setDeleting(null); await api.studio.deleteWord(d.id); toast(t("studio.deleted")); list.reload(); })} />
     </>
   );
 }
@@ -377,6 +379,7 @@ function ContentForm({ initial, onSaved, onCancel }: { initial?: StudioContent; 
 function ContentTab({ add }: { add: boolean }) {
   const { t } = useI18n();
   const toast = useToast();
+  const act = useAct();
   const list = useQuery(() => api.studio.content(), []);
   const [q, setQ] = useState("");
   const [level, setLevel] = useState("");
@@ -407,7 +410,7 @@ function ContentTab({ add }: { add: boolean }) {
         {importing && <ImportPanel kind="content" templates={[{ label: "JSON", href: "/templates/library.json" }]} onDone={() => { setImporting(false); list.reload(); }} />}
       </Modal>
       <ConfirmDialog open={!!deleting} title={t("studio.deleteTitle")} body={deleting?.title ?? ""} confirmLabel={t("studio.delete")} onCancel={() => setDeleting(null)}
-        onConfirm={async () => { const d = deleting!; setDeleting(null); await api.studio.deleteContent(d.id); toast(t("studio.deleted")); list.reload(); }} />
+        onConfirm={() => act(async () => { const d = deleting!; setDeleting(null); await api.studio.deleteContent(d.id); toast(t("studio.deleted")); list.reload(); })} />
     </>
   );
 }
@@ -455,6 +458,7 @@ function DocForm({ initial, onSaved, onCancel }: { initial?: StudioDoc; onSaved:
 function DocsTab({ add }: { add: boolean }) {
   const { t, fmt } = useI18n();
   const toast = useToast();
+  const act = useAct();
   const list = useQuery(() => api.studio.docs(), []);
   const [q, setQ] = useState("");
   const [kind, setKind] = useState("");
@@ -478,7 +482,7 @@ function DocsTab({ add }: { add: boolean }) {
                 <li key={d.id}>
                   <span className="chip">{t(`studio.d.kind.${d.kind}` as Key)}</span>
                   <div className="grow"><b dir="auto">{d.title}</b><span className="subtle">{t("studio.d.passages", { n: d.chunks })}{d.part ? ` · ${t("part.label", { n: d.part })}` : ""}{d.source && ` · ${d.source}`} · {fmt.dateShort(d.updated_at)}</span></div>
-                  <button type="button" className="btn btn-quiet btn-icon btn-sm" onClick={async () => setEditing(await api.studio.doc(d.id))} aria-label={t("studio.edit")}><Pencil /></button>
+                  <button type="button" className="btn btn-quiet btn-icon btn-sm" onClick={() => act(async () => setEditing(await api.studio.doc(d.id)))} aria-label={t("studio.edit")}><Pencil /></button>
                   <button type="button" className="btn btn-quiet btn-icon btn-sm" onClick={() => setDeleting(d)} aria-label={t("studio.delete")}><Trash2 /></button>
                 </li>
               ))}
@@ -501,7 +505,7 @@ function DocsTab({ add }: { add: boolean }) {
         {editing !== null && <DocForm initial={editing === "new" ? undefined : editing} onCancel={() => setEditing(null)} onSaved={() => { setEditing(null); toast(t("studio.saved")); list.reload(); }} />}
       </Modal>
       <ConfirmDialog open={!!deleting} title={t("studio.deleteTitle")} body={deleting?.title ?? ""} confirmLabel={t("studio.delete")} onCancel={() => setDeleting(null)}
-        onConfirm={async () => { const d = deleting!; setDeleting(null); await api.studio.deleteDoc(d.id); toast(t("studio.deleted")); list.reload(); }} />
+        onConfirm={() => act(async () => { const d = deleting!; setDeleting(null); await api.studio.deleteDoc(d.id); toast(t("studio.deleted")); list.reload(); })} />
     </>
   );
 }
@@ -509,13 +513,14 @@ function DocsTab({ add }: { add: boolean }) {
 /* ------------------------------------------------------------------ overview */
 function ReviewsTab() {
   const { t, fmt } = useI18n();
-  const [rows, setRows] = useState<PublicReview[] | null>(null);
-  useEffect(() => { api.studioReviews().then(setRows).catch(() => setRows([])); }, []);
-  async function toggle(r: PublicReview) {
+  const act = useAct();
+  const { data: rows, error, reload, setData } = useQuery(() => api.studioReviews(), []);
+  const toggle = (r: PublicReview) => act(async () => {
     const u = await api.moderateReview(r.id, !r.hidden);
-    setRows((xs) => xs && xs.map((x) => (x.id === r.id ? u : x)));
-  }
-  if (rows === null) return <p className="muted">…</p>;
+    setData((xs) => xs && xs.map((x) => (x.id === r.id ? u : x)));
+  });
+  if (error) return <ErrorState error={error} onRetry={reload} />;
+  if (!rows) return <p className="muted">…</p>;
   if (!rows.length) return <p className="muted">{t("reviews.studioEmpty")}</p>;
   return (
     <ul className="stack" style={{ listStyle: "none", padding: 0 }}>
@@ -536,13 +541,13 @@ function MembersTab() {
   const toast = useToast();
   const [q, setQ] = useState("");
   const dq = useDebounced(q, 300);
-  const [rows, setRows] = useState<StudioMember[] | null>(null);
+  const list = useQuery(() => api.studioMembers(dq), [dq]);
+  const rows = list.loading ? undefined : list.data;
   const [days, setDays] = useState(365);
-  useEffect(() => { setRows(null); api.studioMembers(dq).then(setRows).catch(() => setRows([])); }, [dq]);
   async function set(m: StudioMember, d: number | null) {
     try {
       const u = await api.setMember(m.id, d);
-      setRows((xs) => xs && xs.map((x) => (x.id === u.id ? { ...x, ...u } : x)));
+      list.setData((xs) => xs && xs.map((x) => (x.id === u.id ? { ...x, ...u } : x)));
       toast(d === null ? t("studio.members.removed", { name: u.name }) : t("studio.members.granted", { name: u.name }));
     } catch (e) { toast(errorText(e)); }
   }
@@ -559,7 +564,7 @@ function MembersTab() {
           <option value={0}>{t("studio.members.d0")}</option>
         </select>
       </div>
-      {rows === null ? <p className="muted">…</p> : !rows.length ? <p className="muted">{dq.trim() ? t("studio.members.none") : t("studio.members.empty")}</p> : (
+      {list.error ? <ErrorState error={list.error} onRetry={list.reload} /> : !rows ? <p className="muted">…</p> : !rows.length ? <p className="muted">{dq.trim() ? t("studio.members.none") : t("studio.members.empty")}</p> : (
         <ul className="stack" style={{ listStyle: "none", padding: 0 }}>
           {rows.map((m) => (
             <li key={m.id} className="rv-mod">

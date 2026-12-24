@@ -9,6 +9,6 @@ export const dicts: Record<Lang, Partial<Dict>> = { fa, en: {} };
 
 let loading: Promise<void> | null = null;
 export function loadEnglish(): Promise<void> {
-  loading ??= import("../i18n/en").then((m) => { dicts.en = m.en; });
+  loading ??= import("../i18n/en").then((m) => { dicts.en = m.en; }).catch((e) => { loading = null; throw e; });
   return loading;
 }

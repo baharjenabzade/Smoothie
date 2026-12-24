@@ -81,7 +81,7 @@ function Profile({ uid }: { uid: number }) {
         </div>
         <aside className="panel tp-side">
           <h2 className="h-sec">{t("student.notes")}</h2>
-          <NoteEditor uid={uid} notes={d.notes} onChange={q.reload} about quotes={quotes} />
+          <NoteEditor key={uid} uid={uid} notes={d.notes} onChange={q.reload} about quotes={quotes} />
         </aside>
       </div>
     </>

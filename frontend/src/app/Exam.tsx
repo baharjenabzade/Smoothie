@@ -1,7 +1,7 @@
 import { ArrowLeft, ArrowRight, Check, Eraser, Highlighter, Pause, Play, RotateCcw, Settings, Volume2, X } from "lucide-react";
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { ConfirmDialog, EmptyState, ErrorState, PageSkeleton } from "../components/ui";
+import { ConfirmDialog, EmptyState, ErrorState, PageSkeleton, useAct } from "../components/ui";
 import { SimReview } from "../components/SimReview";
 import { WritingChart } from "../components/WritingChart";
 import { api, ApiError } from "../lib/api";
@@ -329,6 +329,7 @@ function Sitting({ test, mode, back, next, full }: { test: SimTest; mode: Mode; 
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<unknown>(null);
+  const act = useAct();
   const [result, setResult] = useState<SimResult | null>(null);
   const [wresult, setWresult] = useState<(WritingAnswer | null)[] | null>(null);
   const [split, setSplit] = useState(50);
@@ -576,7 +577,7 @@ function Sitting({ test, mode, back, next, full }: { test: SimTest; mode: Mode; 
           })}
         </nav>
         <div className="ex-nav-actions">
-          {mode === "practice" && !writing && <button type="button" className="ex-btn ex-btn-quiet" onClick={checkPart}>Check this part</button>}
+          {mode === "practice" && !writing && <button type="button" className="ex-btn ex-btn-quiet" onClick={() => act(checkPart)}>Check this part</button>}
           <button type="button" className="ex-icon" aria-label="Previous" disabled={writing ? part === 0 : current <= 1}
             onClick={() => (writing ? setPart(part - 1) : focusQ(current - 1))}><ArrowLeft /></button>
           <button type="button" className="ex-icon" aria-label="Next" disabled={writing ? part === parts.length - 1 : current >= (test.total ?? 40)}

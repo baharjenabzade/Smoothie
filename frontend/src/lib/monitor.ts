@@ -16,7 +16,7 @@ export function pageOpened(path: string) {
 }
 
 const seen = new Set<string>();
-function report(e: unknown, fallback = "") {
+export function report(e: unknown, fallback = "") {
   const err = e instanceof Error ? e : null;
   const message = (err ? `${err.name}: ${err.message}` : fallback).slice(0, 500);
   const stack = (err?.stack ?? "").slice(0, 6000);

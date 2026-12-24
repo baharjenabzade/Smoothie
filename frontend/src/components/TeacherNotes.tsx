@@ -1,5 +1,5 @@
 import { MessageSquareText, Plus, Trash2 } from "lucide-react";
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../lib/api";
 import { useI18n, type Key } from "../lib/i18n";
@@ -47,7 +47,10 @@ export function NoteEditor({ uid, kind = "general", itemId, notes, onChange, abo
   const { t, errorText } = useI18n();
   const toast = useToast();
   const id = useId();
-  const [text, setText] = useState("");
+  // an unsent comment waits in this browser until it is sent
+  const draft = `smoothie:note:${uid}:${kind}:${itemId ?? ""}`;
+  const [text, setText] = useState(() => { try { return localStorage.getItem(draft) ?? ""; } catch { return ""; } });
+  useEffect(() => { try { if (text.trim()) localStorage.setItem(draft, text); else localStorage.removeItem(draft); } catch { /* storage off */ } }, [text, draft]);
   const [busy, setBusy] = useState(false);
   const [deleting, setDeleting] = useState<number | null>(null);
   const [all, setAll] = useState(false);

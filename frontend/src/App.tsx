@@ -1,7 +1,8 @@
 import { lazy, Suspense, useEffect, useRef, type ReactNode } from "react";
 import { BrowserRouter, Link, Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { CrashGuard } from "./components/CrashGuard";
 import { Loader } from "./components/Loader";
-import { PageSkeleton, ToastProvider } from "./components/ui";
+import { ErrorState, PageSkeleton, ToastProvider, useAct } from "./components/ui";
 import { AuthProvider, useAuth } from "./lib/auth";
 import { useI18n } from "./lib/i18n";
 import { pageOpened } from "./lib/monitor";
@@ -68,15 +69,16 @@ function Canonical() {
 function Visits() {
   const { pathname } = useLocation();
   const { user, status } = useAuth();
-  const skip = status === "loading" || !!user?.is_admin;
+  const skip = status !== "ready" || !!user?.is_admin;
   useEffect(() => { if (!skip) pageOpened(pathname); }, [pathname, skip]);
   return null;
 }
 
 function RequireAuth({ children }: { children: ReactNode }) {
-  const { user, status } = useAuth();
+  const { user, status, error, retry } = useAuth();
   const loc = useLocation();
   if (status === "loading") return <div className="boot"><Loader /></div>;
+  if (!user && status === "failed") return <div className="boot"><ErrorState error={error} onRetry={retry} /></div>;
   if (!user) return <Navigate to="/login" replace state={{ from: loc.pathname + loc.search }} />;
   return <>{children}</>;
 }
@@ -85,6 +87,7 @@ function RequireAuth({ children }: { children: ReactNode }) {
  *  instead of being bounced to the dashboard with no way to use another email. */
 function GuestOnly({ children }: { children: ReactNode }) {
   const { user, status, logout } = useAuth();
+  const act = useAct();
   const { t } = useI18n();
   const loc = useLocation();
   // was someone already signed in when this page opened? Only then show the card; signing in here goes straight on.
@@ -102,7 +105,7 @@ function GuestOnly({ children }: { children: ReactNode }) {
         <h1>{t("auth.signedIn.title")}</h1>
         <p className="muted">{t("auth.signedIn.as", { name: user.name, email: user.email })}</p>
         <Link className="btn btn-primary btn-block" to="/app">{t("auth.signedIn.continue")}</Link>
-        <button type="button" className="btn btn-secondary btn-block" onClick={logout}>{t("auth.signedIn.switch")}</button>
+        <button type="button" className="btn btn-secondary btn-block" onClick={() => act(logout)}>{t("auth.signedIn.switch")}</button>
       </div>
     </div>
   );
@@ -117,7 +120,7 @@ export function App() {
           <BrowserRouter>
             <Canonical />
             <Visits />
-            <Suspense fallback={<div className="boot"><Loader /></div>}>
+            <CrashGuard><Suspense fallback={<div className="boot"><Loader /></div>}>
               <Routes>
                 <Route path="/" element={<Landing />} />
                 <Route path="/login" element={<GuestOnly><AuthPage mode="login" /></GuestOnly>} />
@@ -163,7 +166,7 @@ export function App() {
                 <Route path="/exam/:slug" element={<RequireAuth><Suspense fallback={<PageSkeleton />}><Exam /></Suspense></RequireAuth>} />
                 <Route path="*" element={<NotFound />} />
               </Routes>
-            </Suspense>
+            </Suspense></CrashGuard>
           </BrowserRouter>
         </ToastProvider>
       </AuthProvider>

@@ -4,8 +4,9 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { CrashGuard } from "../components/CrashGuard";
 import { LookupProvider } from "../components/Dictionary";
-import { LangToggle, Logo, Modal, ThemeToggle } from "../components/ui";
+import { LangToggle, Logo, Modal, ThemeToggle, useAct } from "../components/ui";
 import { api } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { Onboarding } from "../components/Onboarding";
@@ -46,6 +47,7 @@ export default function AppLayout() {
 
   const { t } = useI18n();
   const { user, logout, sessionExpired } = useAuth();
+  const act = useAct();
   const nav = useNavigate();
   const loc = useLocation();
   const [moreOpen, setMoreOpen] = useState(false);
@@ -78,10 +80,10 @@ export default function AppLayout() {
     if (sessionExpired) nav("/login", { replace: true, state: { from: loc.pathname } });
   }, [sessionExpired, nav, loc.pathname]);
 
-  async function doLogout() {
+  const doLogout = () => act(async () => {
     await logout();
     nav("/", { replace: true });
-  }
+  });
 
   const initials = (user?.name ?? "?").trim().split(/\s+/).map((p) => p[0]).slice(0, 2).join("").toUpperCase();
   const moreActive = NAV.some((n) => !n.mobile && loc.pathname.startsWith(n.to));
@@ -144,7 +146,7 @@ export default function AppLayout() {
 
       <main id="app-main" className="main">
         <LookupProvider>
-          <Outlet />
+          <CrashGuard><Outlet /></CrashGuard>
         </LookupProvider>
       </main>
       {user && !user.onboarded_at && <Onboarding user={user} />}

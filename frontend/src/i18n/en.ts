@@ -54,6 +54,9 @@ export const en = {
   "band.of9": "out of 9",
 
   // ---- errors
+  "crash.title": "This page stopped working",
+  "crash.body": "Reload it to carry on. If it happens again, go back to the home page and try from there.",
+  "crash.reload": "Reload the page",
   "error.generic": "Something went wrong. Try again.",
   "error.network": "Can't reach the server. Check your connection and try again.",
   "error.not_authenticated": "Your session has ended. Log in again to continue.",

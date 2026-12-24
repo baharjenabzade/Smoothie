@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { Avatar, ReportButton } from "../components/Community";
 import { VoiceRecorder, fmtClock } from "../components/VoiceRecorder";
-import { ConfirmDialog, ErrorState, PageSkeleton, useToast } from "../components/ui";
+import { ConfirmDialog, ErrorState, PageSkeleton, useAct, useToast } from "../components/ui";
 import { api } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { useDocumentTitle, useQuery } from "../lib/hooks";
@@ -52,6 +52,7 @@ export default function Room() {
   const { t, fmt, errorText } = useI18n();
   const { user } = useAuth();
   const toast = useToast();
+  const act = useAct();
   const nav = useNavigate();
   const room = useQuery(() => api.room(rid), [rid]);
   useDocumentTitle(room.data?.title ?? t("clubs.tabs.sessions"));
@@ -71,8 +72,8 @@ export default function Room() {
 
   useEffect(() => {
     if (!isMember) return;
-    api.messages(rid).then(setMessages).catch(() => {});
-  }, [rid, isMember]);
+    act(() => api.messages(rid).then(setMessages));
+  }, [rid, isMember, act]);
   useEffect(() => { if (room.data) { setOnline(room.data.online_ids); setClosed(room.data.status === "closed"); } }, [room.data]);
 
   const live = useRoomSocket(rid, isMember, add, setOnline, () => setClosed(true));
@@ -132,7 +133,7 @@ export default function Room() {
         </div>
         <div className="page-head-actions">
           {isMember && r.is_host && !closed && <button type="button" className="btn btn-secondary" onClick={() => setEnding(true)}>{t("room.end")}</button>}
-          {isMember && !r.is_host && <button type="button" className="btn btn-quiet" onClick={async () => { await api.leaveRoom(rid); nav("/app/clubs?tab=sessions"); }}>{t("room.leave")}</button>}
+          {isMember && !r.is_host && <button type="button" className="btn btn-quiet" onClick={() => act(async () => { await api.leaveRoom(rid); nav("/app/clubs?tab=sessions"); })}>{t("room.leave")}</button>}
         </div>
       </header>
 
@@ -204,7 +205,7 @@ export default function Room() {
         </div>
       )}
       <ConfirmDialog open={ending} title={t("room.endTitle")} body={t("room.endBody")} confirmLabel={t("room.end")}
-        onCancel={() => setEnding(false)} onConfirm={async () => { setEnding(false); await api.closeRoom(rid); setClosed(true); }} />
+        onCancel={() => setEnding(false)} onConfirm={() => act(async () => { setEnding(false); await api.closeRoom(rid); setClosed(true); })} />
     </>
   );
 }

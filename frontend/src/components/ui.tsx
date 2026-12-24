@@ -143,6 +143,15 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 }
 export const useToast = () => useContext(ToastCtx);
 
+/** Runs a button's work and says so if it fails. */
+export function useAct() {
+  const toast = useToast();
+  const { errorText } = useI18n();
+  return useCallback(async (work: () => Promise<unknown>) => {
+    try { await work(); } catch (e) { toast(errorText(e)); }
+  }, [toast, errorText]);
+}
+
 /* ---------- states ---------- */
 export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
   const { t, errorText } = useI18n();

@@ -1,7 +1,7 @@
 import { CalendarClock, Gauge, KeyRound, ShieldCheck, SlidersHorizontal, Target, TriangleAlert, UserRound, Users } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Field, Modal, PasswordInput, useToast } from "../components/ui";
+import { Field, Modal, PasswordInput, useAct, useToast } from "../components/ui";
 import { AvatarArt, AVATAR_KEYS } from "../components/AvatarArt";
 import { MyReview } from "../components/Reviews";
 import { SecHead } from "../components/SecHead";
@@ -269,6 +269,7 @@ function CommunitySettings() {
   const { t, errorText } = useI18n();
   const { user, setUser } = useAuth();
   const toast = useToast();
+  const act = useAct();
   const [bio, setBio] = useState(user!.bio);
   const blocks = useQuery(() => api.blocks(), []);
   async function patch(b: { discoverable?: boolean; show_band?: boolean; bio?: string }) {
@@ -293,7 +294,7 @@ function CommunitySettings() {
               {blocks.data.map((b) => (
                 <li key={b.id} style={{ gridTemplateColumns: "1fr auto" }}>
                   <span>{b.name}</span>
-                  <button type="button" className="btn btn-quiet btn-sm" onClick={async () => { await api.unblock(b.id); blocks.reload(); }}>{t("account.unblock")}</button>
+                  <button type="button" className="btn btn-quiet btn-sm" onClick={() => act(async () => { await api.unblock(b.id); blocks.reload(); })}>{t("account.unblock")}</button>
                 </li>
               ))}
             </ul>

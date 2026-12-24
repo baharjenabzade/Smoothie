@@ -3,7 +3,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { Avatar, NewSessionForm, ReportButton } from "../components/Community";
 import { Cover } from "../components/Illustrations";
-import { ConfirmDialog, ErrorState, Modal, PageSkeleton, PartTag, useToast } from "../components/ui";
+import { ConfirmDialog, ErrorState, Modal, PageSkeleton, PartTag, useAct, useToast } from "../components/ui";
 import { api } from "../lib/api";
 import { useDocumentTitle, useQuery } from "../lib/hooks";
 import { useI18n } from "../lib/i18n";
@@ -15,6 +15,7 @@ export default function ClubDetail() {
   const cid = Number(id);
   const { t, fmt, errorText } = useI18n();
   const toast = useToast();
+  const act = useAct();
   const nav = useNavigate();
   const club = useQuery(() => api.club(cid), [cid]);
   useDocumentTitle(club.data?.name ?? t("clubs.title"));
@@ -30,8 +31,8 @@ export default function ClubDetail() {
 
   useEffect(() => {
     if (!club.data?.is_member) return;
-    api.posts(cid).then((r) => { setPosts(r.items); setHasMore(r.has_more); }).catch(() => {});
-  }, [cid, club.data?.is_member]);
+    act(() => api.posts(cid).then((r) => { setPosts(r.items); setHasMore(r.has_more); }));
+  }, [cid, club.data?.is_member, act]);
 
   if (club.loading && !club.data) return <PageSkeleton />;
   if (club.error) return <ErrorState error={club.error} onRetry={club.reload} />;
@@ -116,7 +117,7 @@ export default function ClubDetail() {
                   ))}
                 </ul>
               )}
-              {hasMore && <button type="button" className="btn btn-secondary" onClick={older} style={{ marginTop: 12 }}>{t("clubs.loadMore")}</button>}
+              {hasMore && <button type="button" className="btn btn-secondary" onClick={() => act(older)} style={{ marginTop: 12 }}>{t("clubs.loadMore")}</button>}
             </>
           )}
         </section>
@@ -142,10 +143,10 @@ export default function ClubDetail() {
         {creating && <NewSessionForm clubId={c.id} onCancel={() => setCreating(false)} />}
       </Modal>
       <ConfirmDialog open={deleting} title={t("clubs.deleteTitle", { name: c.name })} body={t("clubs.deleteBody")} confirmLabel={t("action.delete")}
-        onCancel={() => setDeleting(false)} onConfirm={async () => { await api.deleteClub(c.id); toast(t("clubs.deleted")); nav("/app/clubs", { replace: true }); }} />
+        onCancel={() => setDeleting(false)} onConfirm={() => act(async () => { setDeleting(false); await api.deleteClub(c.id); toast(t("clubs.deleted")); nav("/app/clubs", { replace: true }); })} />
       <ConfirmDialog open={!!delPost} title={t("clubs.deletePost")} body={delPost?.body.slice(0, 120) ?? ""} confirmLabel={t("action.delete")}
-        onCancel={() => setDelPost(null)} onConfirm={async () => { const p = delPost!; setDelPost(null); await api.deletePost(p.id);
-          setPosts((xs) => xs.filter((x) => x.id !== p.id).map((x) => (x.id === p.parent_id ? { ...x, replies: (x.replies ?? []).filter((r) => r.id !== p.id) } : x))); }} />
+        onCancel={() => setDelPost(null)} onConfirm={() => act(async () => { const p = delPost!; setDelPost(null); await api.deletePost(p.id);
+          setPosts((xs) => xs.filter((x) => x.id !== p.id).map((x) => (x.id === p.parent_id ? { ...x, replies: (x.replies ?? []).filter((r) => r.id !== p.id) } : x))); })} />
     </>
   );
 }
