@@ -1,5 +1,5 @@
 import { ArrowRight, BookOpen, Headphones, MessagesSquare, PenLine, type LucideIcon } from "lucide-react";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useCountUp } from "../lib/hooks";
 import { useI18n, type Key } from "../lib/i18n";
@@ -27,9 +27,14 @@ function Spark({ values }: { values: number[] }) {
   return <svg className="sk-spark" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><polyline points={pts} pathLength={1} /></svg>;
 }
 
-export function SkillBoard({ d }: { d: Pick<Dashboard, "overall" | "skills"> }) {
+/** With `onPick` the tiles choose a skill on the same page instead of opening its practice page. */
+export function SkillBoard({ d, picked, onPick }: { d: Pick<Dashboard, "overall" | "skills">; picked?: SkillName | null; onPick?: (s: SkillName) => void }) {
   const { t, fmt } = useI18n();
-  const [focus, setFocus] = useState<SkillName | null>(null);
+  const [hover, setFocus] = useState<SkillName | null>(null);
+  const focus = hover ?? picked ?? null;
+  const wrap = (id: SkillName, to: string, inside: ReactNode) => (onPick
+    ? <button type="button" className="sk-link" aria-pressed={picked === id} onClick={() => onPick(id)}>{inside}</button>
+    : <Link to={to} className="sk-link">{inside}</Link>);
   const overall = useCountUp(d.overall.band, 1200);
 
   return (
@@ -61,7 +66,7 @@ export function SkillBoard({ d }: { d: Pick<Dashboard, "overall" | "skills"> }) 
           return (
             <li key={id} className={`sk-tile sk-${id}`} style={{ ["--i" as string]: i }}
               onMouseEnter={() => setFocus(id)} onMouseLeave={() => setFocus(null)} onFocus={() => setFocus(id)} onBlur={() => setFocus(null)}>
-              <Link to={to} className="sk-link">
+              {wrap(id, to, <>
                 <span className="sk-icon" aria-hidden="true"><Icon /></span>
                 <span className="sk-name">{t(`sim.skill.${id}` as Key)}</span>
                 {s.band !== null ? (
@@ -72,9 +77,9 @@ export function SkillBoard({ d }: { d: Pick<Dashboard, "overall" | "skills"> }) 
                       {s.last && <> · {fmt.relative(s.last)}</>}</span>
                   </>
                 ) : (
-                  <span className="sk-empty">{t(cta)}<ArrowRight className="flip" aria-hidden="true" /></span>
+                  <span className="sk-empty">{onPick ? t("student.noWork") : <>{t(cta)}<ArrowRight className="flip" aria-hidden="true" /></>}</span>
                 )}
-              </Link>
+              </>)}
             </li>
           );
         })}

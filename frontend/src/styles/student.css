@@ -1,0 +1,54 @@
+/* The teacher's view of one student: the skill dial filters the page, and the comment box stays beside the work. */
+button.sk-link { width: 100%; font: inherit; color: inherit; text-align: start; cursor: pointer; }
+.sk-link[aria-pressed="true"] { border-color: var(--tone); background: color-mix(in srgb, var(--tone) 12%, var(--surface)); }
+.tp-next { display: grid; justify-items: end; gap: 6px; }
+.tp-mail { margin: calc(-1 * var(--s-3)) 0 var(--s-5); }
+.tp-lens { margin-bottom: var(--s-5); flex-wrap: wrap; }
+
+.tp { display: grid; gap: var(--s-6); align-items: start; }
+.tp-main { display: grid; gap: var(--s-6); min-width: 0; container-type: inline-size; }
+.tp-side { min-width: 0; }
+@media (min-width: 1180px) {
+  .tp { grid-template-columns: minmax(0, 1fr) 320px; }
+  .tp-side { position: sticky; top: var(--s-5); max-height: calc(100dvh - 2 * var(--s-5)); overflow-y: auto; }
+}
+.tp-side.panel { padding: var(--s-5); }
+.tp-work + .tp-work { margin-top: var(--s-10); padding-top: var(--s-10); border-top: 1px solid var(--line); }
+@container (max-width: 640px) { .cb { grid-template-columns: 1fr; justify-items: center; } .cb-tiles { width: 100%; } }
+
+.tp-tabs { margin-bottom: var(--s-4); }
+.tp-n { margin-inline-start: 6px; opacity: 0.7; }
+.tp-h { margin: 0 0 var(--s-3); font-family: var(--font-ui); font-size: var(--fs-md); font-weight: 640; }
+.tp .hist-list li + li { border-top: 1px solid var(--line); }
+.tp .hist-list { overflow: hidden; padding: 0; margin: 0; }
+.tp-row { display: flex; align-items: center; gap: var(--s-4); padding: var(--s-3) var(--s-4); color: inherit; text-decoration: none; transition: background var(--dur) var(--ease); }
+.tp-row:hover { background: var(--surface-2); }
+.tp-row:focus-visible { outline-offset: -2px; }
+.tp-row .grow { display: grid; justify-items: start; gap: 2px; min-width: 0; }
+.tp-row .srow-band { min-width: 0; }
+.tp-dot { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--line-strong); }
+.tp-dot.is-done { border-color: var(--success); background: var(--success-soft); color: var(--success); }
+.tp-dot svg { width: 13px; height: 13px; stroke-width: 3; }
+.tp-go { flex: none; width: 18px; height: 18px; color: var(--ink-3); }
+:dir(rtl) > .tp-go { transform: scaleX(-1); }
+
+.tnote-box { resize: vertical; }
+.tnote-box, .tnote-text { unicode-bidi: plaintext; }  /* each line takes its own direction, so an English quote can sit in a Persian comment */
+.tquotes { display: grid; gap: 6px; }
+.tquotes > .subtle { font-size: var(--fs-xs); }
+.tquote { display: flex; align-items: center; gap: var(--s-2); min-height: 36px; padding: 6px 10px; border: 1px dashed var(--line-strong); border-radius: var(--r-sm); background: none; color: inherit; font: inherit; font-size: var(--fs-xs); text-align: start; cursor: pointer; transition: border-color var(--dur) var(--ease), background var(--dur) var(--ease); }
+.tquote:hover:not(:disabled) { border-color: var(--violet); background: var(--accent-soft); }
+.tquote:disabled { opacity: 0.45; cursor: default; }
+.tquote svg { flex: none; width: 14px; height: 14px; color: var(--violet); }
+.tquote span { flex: 1; min-width: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.tquote del { color: var(--ink-3); }
+.tquote ins { text-decoration: none; color: var(--success); font-weight: 600; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .hist-list.tp-in li { animation: tp-in 380ms var(--ease) calc(var(--i) * 40ms) backwards; }
+  div.tp-in { animation: tp-in 300ms var(--ease); }
+  .tp-go { transition: transform var(--dur) var(--ease); }
+  .tp-row:hover .tp-go { transform: translateX(3px); }
+  :dir(rtl) > .tp-row:hover .tp-go { transform: scaleX(-1) translateX(3px); }
+}
+@keyframes tp-in { from { opacity: 0; transform: translateY(8px); } }

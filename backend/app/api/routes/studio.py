@@ -12,7 +12,8 @@ from sqlalchemy.orm import Session
 from app.core.deps import get_current_user
 from app.db import get_db
 from app.models import (
-    Answer, ContentItem, CuratedWord, ErrorEvent, KnowledgeChunk, KnowledgeDoc, Question, Topic, User,
+    Answer, ContentItem, CuratedWord, ErrorEvent, KnowledgeChunk, KnowledgeDoc, MockTest, PracticeSession, Question,
+    SimAttempt, TeacherNote, Topic, User, WritingAnswer,
 )
 from app.schemas import TopicOut
 from app.services import importers as im
@@ -119,7 +120,7 @@ def q_out(q: Question) -> dict:
 
 @router.get("/questions")
 def list_questions(q: str | None = None, source: str | None = None, part: int | None = Query(None, ge=1, le=3),
-                   limit: int = Query(50, le=200), offset: int = 0, _: User = A, db: Session = Depends(get_db)):
+                   limit: int = Query(50, le=1000), offset: int = 0, _: User = A, db: Session = Depends(get_db)):
     stmt = select(Question)
     if q:
         stmt = stmt.where(Question.text.ilike(f"%{q.strip()}%"))
@@ -497,16 +498,36 @@ def _member(u: User) -> dict:
             "premium_until": u.premium_until, "created_at": u.created_at}
 
 
+def _waiting(db: Session, ids: list[int]) -> dict[int, int]:
+    """How many pieces of work each student has that no teacher has commented on (same pieces as the student's page)."""
+    N = TeacherNote
+    out: dict[int, int] = {}
+    for model, noted in (
+        (PracticeSession, select(Answer.session_id).join(N, N.answer_id == Answer.id)),
+        (WritingAnswer, select(N.writing_answer_id).where(N.writing_answer_id.is_not(None))),
+        (SimAttempt, select(N.sim_attempt_id).where(N.sim_attempt_id.is_not(None))),
+        (MockTest, select(N.mock_test_id).where(N.mock_test_id.is_not(None))),
+    ):
+        stmt = select(model.user_id, func.count()).where(model.user_id.in_(ids), model.id.not_in(noted)).group_by(model.user_id)
+        if model is MockTest:
+            stmt = stmt.where(MockTest.status == "done")
+        for uid, n in db.execute(stmt):
+            out[uid] = out.get(uid, 0) + n
+    return out
+
+
 @router.get("/members")
 def members(q: str = Query("", max_length=120), _: User = A, db: Session = Depends(get_db)):
-    """Users whose name or email matches q; with no q, everyone who has Premium."""
+    """Users whose name or email matches q; with no q, everyone who has Premium. Most work without a comment first."""
     stmt = select(User).order_by(User.created_at.desc()).limit(30)
     if q.strip():
         like = f"%{q.strip().lower()}%"
         stmt = stmt.where(or_(func.lower(User.email).like(like), func.lower(User.name).like(like)))
     else:
         stmt = stmt.where(User.plan == "premium").limit(200)
-    return [_member(u) for u in db.scalars(stmt)]
+    users = list(db.scalars(stmt))
+    waiting = _waiting(db, [u.id for u in users])
+    return sorted(({**_member(u), "waiting": waiting.get(u.id, 0)} for u in users), key=lambda m: -m["waiting"])
 
 
 class MemberIn(BaseModel):

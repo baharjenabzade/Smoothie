@@ -32,11 +32,14 @@ def test_teacher_sees_progress_and_student_gets_the_comment(client):
     assert {x["kind"] for x in p["work"]} == {"speaking", "writing", "mock", "test"}
     for x in p["work"]:
         assert client.get(f"{base}/work/{x['kind']}/{x['id']}").status_code == 200
+    waiting = lambda: client.get("/api/studio/members", params={"q": "s@example.com"}).json()[0]["waiting"]
+    assert waiting() == 4
     for body in ({"text": "Great week!"}, {"text": "Use the past tense.", "kind": "speaking", "item_id": a["id"]},
                  {"text": "Good essay.", "kind": "writing", "item_id": w.id}, {"text": "Speak up.", "kind": "mock", "item_id": m.id},
                  {"text": "Read faster.", "kind": "test", "item_id": t.id}):
         assert client.post(f"{base}/notes", json=body).status_code == 201, body
     assert client.post(f"{base}/notes", json={"text": "  "}).status_code == 422
+    assert waiting() == 0
     note = client.get(f"{base}/work/speaking/{a['session_id']}").json()["notes"]
     assert [n["text"] for n in note] == ["Use the past tense."]
     # another student's work can't be reached or commented on through this student's address

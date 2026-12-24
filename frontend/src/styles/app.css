@@ -1227,8 +1227,9 @@ mark.cefr-C { font-weight: 600; }
 .studio-list li + li { border-top: 1px solid var(--line); }
 .studio-list li .grow { display: grid; gap: 2px; }
 .studio-list li.is-inactive { opacity: 0.55; }
-.studio-card.is-static { cursor: default; }
-.studio-card.is-static:hover { border-color: var(--line); transform: none; }
+.studio-icon { width: 76px; height: 76px; margin-bottom: var(--s-1); overflow: visible; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.studio-icon .si-a { stroke: var(--coral); }
+.studio-icon .si-b { stroke: var(--violet); }
 .swork-title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 /* a teacher's comment, for the student and in the Studio */
 .tnotes { list-style: none; padding: 0; margin: 0 0 var(--s-4); display: grid; gap: var(--s-3); }
@@ -1240,11 +1241,6 @@ mark.cefr-C { font-weight: 600; }
 .stats-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .stats-table th, .stats-table td { padding: var(--s-3) var(--s-4); text-align: start; border-bottom: 1px solid var(--line); }
 .stats-table thead th { font-size: var(--fs-sm); color: var(--ink-2); font-weight: 500; }
-.studio-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: var(--s-4); }
-.studio-card { display: grid; justify-items: start; gap: 4px; padding: var(--s-5); border-radius: var(--r-md); border: 1px solid var(--line); background: var(--surface);
-  cursor: pointer; text-align: start; color: inherit; transition: border-color var(--dur), transform var(--dur) var(--ease); }
-.studio-card:hover { border-color: var(--violet); transform: translateY(-2px); }
-.studio-card b { font-family: var(--font-display); font-weight: 400; font-size: var(--fs-3xl); line-height: 1; margin-top: var(--s-2); }
 .studio-empty { display: grid; justify-items: center; gap: var(--s-3); padding: var(--s-8); text-align: center; border: 1px dashed var(--line-strong); border-radius: var(--r-md); }
 .studio-cols { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: var(--s-6); align-items: start; }
 @media (max-width: 1000px) { .studio-cols { grid-template-columns: 1fr; } }
@@ -1312,6 +1308,7 @@ mark.cefr-C { font-weight: 600; }
 .rv-pick-stars svg { width: 28px; height: 28px; fill: currentColor; stroke-width: 0; }
 .rv-mod { display: grid; gap: var(--s-2); padding: var(--s-4); border-radius: var(--r-md); border: 1px solid var(--line); background: var(--surface); }
 .rv-mod.is-hidden { opacity: 0.6; }
+.chip-waiting { background: var(--coral-soft); border-color: var(--coral); color: var(--ink); font-weight: 600; }
 .rv-mod-top { display: flex; align-items: center; gap: var(--s-3); flex-wrap: wrap; }
 .rv-mod .btn { justify-self: start; }
 

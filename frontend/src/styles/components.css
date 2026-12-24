@@ -253,15 +253,15 @@ dialog.dialog[open] { animation: dialog-in 200ms var(--ease); }
 }
 
 /* ---------- tactile cards: gentle lift on hover, soft press (clay-lite) ---------- */
-.lcard, .club, .studio-card, .person, .group, .story, .topic {
+.lcard, .club, .person, .group, .story, .topic {
   transition: transform 220ms var(--ease), box-shadow 220ms var(--ease), border-color 220ms var(--ease);
 }
 @media (hover: hover) {
-  .lcard:hover, .club:hover, .studio-card:hover, .story:hover { transform: translateY(-3px);
+  .lcard:hover, .club:hover, .story:hover { transform: translateY(-3px);
     box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5), 0 18px 36px -22px rgb(35 31 66 / 0.4); }
 }
-.lcard:active, .club:active, .studio-card:active { transform: translateY(-1px) scale(0.99); }
-@media (prefers-reduced-motion: reduce) { .lcard:hover, .club:hover, .studio-card:hover, .story:hover { transform: none; } }
+.lcard:active, .club:active { transform: translateY(-1px) scale(0.99); }
+@media (prefers-reduced-motion: reduce) { .lcard:hover, .club:hover, .story:hover { transform: none; } }
 
 /* ---------- liquid metal call-to-action ---------- */
 .lmb {

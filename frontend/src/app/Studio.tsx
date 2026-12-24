@@ -1,4 +1,4 @@
-import { AlertTriangle, Download, FileUp, Pencil, Plus, Search, Trash2, Upload } from "lucide-react";
+import { AlertTriangle, Bell, Download, Eye, EyeOff, FileUp, Pencil, Plus, Search, Trash2, Upload } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
 import { Illo } from "../components/Illustrations";
@@ -6,12 +6,12 @@ import { Stars } from "../components/Reviews";
 import { ConfirmDialog, ErrorState, Field, Modal, PageHeader, PartTag, Skeleton, useToast } from "../components/ui";
 import { api, ApiError } from "../lib/api";
 import { useAuth } from "../lib/auth";
-import { useDebounced, useDocumentTitle, useQuery } from "../lib/hooks";
+import { useDebounced, useDocumentTitle, useQuery, type QueryState } from "../lib/hooks";
 import { useI18n, type Key } from "../lib/i18n";
-import type { CuratedWord, ImportResult, PublicReview, StudioContent, StudioDoc, StudioMember, StudioQuestion } from "../lib/types";
+import type { CuratedWord, ImportResult, PublicReview, SiteStats, StudioContent, StudioDoc, StudioMember, StudioQuestion } from "../lib/types";
+import { BarList, OverviewTab, StudioNav, TABS, Visitors, type Tab } from "./StudioHome";
+import "../styles/studio.css";
 
-type Tab = "overview" | "questions" | "words" | "content" | "docs" | "reviews" | "members" | "stats" | "news";
-const TABS: Tab[] = ["overview", "questions", "words", "content", "docs", "reviews", "members", "stats", "news"];
 const lines = (s: string) => s.split("\n").map((x) => x.trim()).filter(Boolean);
 const commas = (s: string) => s.split(/[,،]/).map((x) => x.trim()).filter(Boolean);
 
@@ -114,6 +114,24 @@ function ImportPanel({ kind, templates, onDone }: { kind: "questions" | "words" 
   );
 }
 
+/** One chip per value found in the list, with how many there are. Nothing to pick from: no chips. */
+function FilterChips({ values, value, onPick, name }: { values: string[]; value: string; onPick: (v: string) => void; name: (v: string) => string }) {
+  const { t, fmt } = useI18n();
+  const kinds = [...new Set(values)].sort();
+  if (kinds.length < 2) return null;
+  return (
+    <div className="sd-chips" role="group" aria-label={t("student.show")}>
+      <button type="button" className="chip" aria-pressed={!value} onClick={() => onPick("")}>{t("studio.all")} <span className="num">{fmt.num(values.length)}</span></button>
+      {kinds.map((k) => <button key={k} type="button" className="chip" aria-pressed={value === k} onClick={() => onPick(value === k ? "" : k)}>{name(k)} <span className="num">{fmt.num(values.filter((x) => x === k).length)}</span></button>)}
+    </div>
+  );
+}
+
+function SearchBox({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const { t } = useI18n();
+  return <input type="search" className="input" style={{ maxWidth: 260 }} value={value} onChange={(e) => onChange(e.target.value)} placeholder={t("studio.search")} aria-label={t("studio.search")} />;
+}
+
 function Toolbar({ children, onAdd, onImport }: { children?: ReactNode; onAdd: () => void; onImport?: () => void }) {
   const { t } = useI18n();
   return (
@@ -162,25 +180,29 @@ function QuestionForm({ initial, onSaved, onCancel }: { initial?: StudioQuestion
   );
 }
 
-function QuestionsTab() {
-  const { t, topicName } = useI18n();
+function QuestionsTab({ add, from }: { add: boolean; from: string }) {
+  const { t, topicName, errorText } = useI18n();
   const toast = useToast();
   const [q, setQ] = useState("");
   const [part, setPart] = useState<number | "">("");
-  const [source, setSource] = useState("");
+  const [source, setSource] = useState(from);
+  const [limit, setLimit] = useState(100);
   const dq = useDebounced(q, 250);
-  const list = useQuery(() => api.studio.questions({ q: dq, part: part || undefined, source: source || undefined, limit: 100 }), [dq, part, source]);
+  const list = useQuery(() => api.studio.questions({ q: dq, part: part || undefined, source: source || undefined, limit }), [dq, part, source, limit]);
   const ov = useQuery(() => api.studio.overview(), []);
-  const [editing, setEditing] = useState<StudioQuestion | "new" | null>(null);
+  const [editing, setEditing] = useState<StudioQuestion | "new" | null>(add ? "new" : null);
   const [importing, setImporting] = useState(false);
   const [deleting, setDeleting] = useState<StudioQuestion | null>(null);
+  async function toggle(x: StudioQuestion) {
+    try { await api.studio.saveQuestion({ ...x, topics: x.topics.map((k) => k.slug), is_active: !x.is_active }, x.id); list.reload(); } catch (e) { toast(errorText(e)); }
+  }
   return (
     <>
       <Toolbar onAdd={() => setEditing("new")} onImport={() => setImporting(true)}>
-        <input type="search" className="input" style={{ maxWidth: 260 }} value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("studio.search")} aria-label={t("studio.search")} />
-        <select className="select" style={{ width: "auto" }} value={part} onChange={(e) => setPart(e.target.value ? Number(e.target.value) : "")} aria-label={t("studio.q.part")}>
-          <option value="">{t("part.all")}</option>{[1, 2, 3].map((p) => <option key={p} value={p}>{t("part.label", { n: p })}</option>)}
-        </select>
+        <SearchBox value={q} onChange={setQ} />
+        <div className="seg" role="group" aria-label={t("studio.q.part")}>
+          {(["", 1, 2, 3] as const).map((p) => <button key={p} type="button" aria-pressed={part === p} onClick={() => setPart(p)}>{p ? t("part.short", { n: p }) : t("studio.all")}</button>)}
+        </div>
         <select className="select" style={{ width: "auto" }} value={source} onChange={(e) => setSource(e.target.value)} aria-label={t("studio.source")}>
           <option value="">{t("studio.source")}: {t("studio.all")}</option>
           {ov.data?.question_sources.map((s) => <option key={s.source} value={s.source}>{s.source} ({s.count})</option>)}
@@ -197,11 +219,13 @@ function QuestionsTab() {
                   <b className="en">{x.text}</b>
                   <span className="subtle">{x.topics.map(topicName).join(", ")} · {x.source}{!x.is_active && ` · ${t("studio.hidden")}`}</span>
                 </div>
+                <button type="button" className="btn btn-quiet btn-icon btn-sm" onClick={() => toggle(x)} title={t(x.is_active ? "studio.hide" : "studio.show")} aria-label={t(x.is_active ? "studio.hide" : "studio.show")}>{x.is_active ? <Eye /> : <EyeOff />}</button>
                 <button type="button" className="btn btn-quiet btn-icon btn-sm" onClick={() => setEditing(x)} aria-label={t("studio.edit")}><Pencil /></button>
                 <button type="button" className="btn btn-quiet btn-icon btn-sm" onClick={() => setDeleting(x)} aria-label={t("studio.delete")}><Trash2 /></button>
               </li>
             ))}
           </ul>
+          {list.data.total > list.data.items.length && limit < 1000 && <button type="button" className="btn btn-secondary sd-more" disabled={list.loading} onClick={() => setLimit(limit + 100)}>{t("action.loadMore")}</button>}
         </>
       )}
       <Modal open={editing !== null} onClose={() => setEditing(null)} wide>
@@ -269,19 +293,19 @@ function WordForm({ initial, onSaved, onCancel }: { initial?: CuratedWord; onSav
   );
 }
 
-function WordsTab() {
+function WordsTab({ add }: { add: boolean }) {
   const { t } = useI18n();
   const toast = useToast();
   const [q, setQ] = useState("");
   const dq = useDebounced(q, 250);
   const list = useQuery(() => api.studio.words({ q: dq }), [dq]);
-  const [editing, setEditing] = useState<CuratedWord | "new" | null>(null);
+  const [editing, setEditing] = useState<CuratedWord | "new" | null>(add ? "new" : null);
   const [importing, setImporting] = useState(false);
   const [deleting, setDeleting] = useState<CuratedWord | null>(null);
   return (
     <>
       <Toolbar onAdd={() => setEditing("new")} onImport={() => setImporting(true)}>
-        <input type="search" className="input" style={{ maxWidth: 260 }} value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("studio.search")} aria-label={t("studio.search")} />
+        <SearchBox value={q} onChange={setQ} />
       </Toolbar>
       {list.error ? <ErrorState error={list.error} onRetry={list.reload} /> : !list.data ? <Skeleton h={200} r={14} /> : list.data.items.length === 0 ? (
         <div className="studio-empty"><Illo name="dictionary" size={140} /><p className="muted">{t("studio.ov.how2")}</p></div>
@@ -350,19 +374,23 @@ function ContentForm({ initial, onSaved, onCancel }: { initial?: StudioContent; 
   );
 }
 
-function ContentTab() {
+function ContentTab({ add }: { add: boolean }) {
   const { t } = useI18n();
   const toast = useToast();
   const list = useQuery(() => api.studio.content(), []);
-  const [editing, setEditing] = useState<StudioContent | "new" | null>(null);
+  const [q, setQ] = useState("");
+  const [level, setLevel] = useState("");
+  const shown = list.data?.filter((c) => (!level || c.level === level) && c.title.toLowerCase().includes(q.trim().toLowerCase()));
+  const [editing, setEditing] = useState<StudioContent | "new" | null>(add ? "new" : null);
   const [importing, setImporting] = useState(false);
   const [deleting, setDeleting] = useState<StudioContent | null>(null);
   return (
     <>
-      <Toolbar onAdd={() => setEditing("new")} onImport={() => setImporting(true)} />
-      {list.error ? <ErrorState error={list.error} onRetry={list.reload} /> : !list.data ? <Skeleton h={200} r={14} /> : (
-        <ul className="studio-list">
-          {list.data.map((c) => (
+      <Toolbar onAdd={() => setEditing("new")} onImport={() => setImporting(true)}><SearchBox value={q} onChange={setQ} /></Toolbar>
+      <FilterChips values={list.data?.map((c) => c.level) ?? []} value={level} onPick={setLevel} name={(l) => l} />
+      {list.error ? <ErrorState error={list.error} onRetry={list.reload} /> : !shown ? <Skeleton h={200} r={14} /> : !shown.length ? <p className="muted">{t("studio.noMatch")}</p> : (
+        <ul className="studio-list" key={level}>
+          {shown.map((c) => (
             <li key={c.id}>
               <span className="level-tag" data-level={c.level}><b>{c.level}</b></span>
               <div className="grow"><b className="en">{c.title}</b><span className="subtle">{t(`listen.kind1.${c.kind}` as Key)} · {t("listen.minutes", { n: c.minutes })}{c.attribution && ` · ${c.attribution}`}</span></div>
@@ -424,25 +452,29 @@ function DocForm({ initial, onSaved, onCancel }: { initial?: StudioDoc; onSaved:
   );
 }
 
-function DocsTab() {
+function DocsTab({ add }: { add: boolean }) {
   const { t, fmt } = useI18n();
   const toast = useToast();
   const list = useQuery(() => api.studio.docs(), []);
-  const [editing, setEditing] = useState<StudioDoc | "new" | null>(null);
+  const [q, setQ] = useState("");
+  const [kind, setKind] = useState("");
+  const shown = list.data?.filter((d) => (!kind || d.kind === kind) && `${d.title} ${d.source}`.toLowerCase().includes(q.trim().toLowerCase())) ?? [];
+  const [editing, setEditing] = useState<StudioDoc | "new" | null>(add ? "new" : null);
   const [deleting, setDeleting] = useState<StudioDoc | null>(null);
   const [probe, setProbe] = useState("");
   const dp = useDebounced(probe, 350);
   const hits = useQuery(() => (dp.trim().length > 2 ? api.studio.searchDocs(dp) : Promise.resolve(null)), [dp]);
   return (
     <>
-      <Toolbar onAdd={() => setEditing("new")} />
+      <Toolbar onAdd={() => setEditing("new")}><SearchBox value={q} onChange={setQ} /></Toolbar>
+      <FilterChips values={list.data?.map((d) => d.kind) ?? []} value={kind} onPick={setKind} name={(k) => t(`studio.d.kind.${k}` as Key)} />
       <div className="studio-cols">
         <section>
           {list.error ? <ErrorState error={list.error} onRetry={list.reload} /> : !list.data ? <Skeleton h={200} r={14} /> : list.data.length === 0 ? (
             <div className="studio-empty"><Illo name="library" size={150} /><p className="muted">{t("studio.ov.how4")}</p></div>
-          ) : (
-            <ul className="studio-list">
-              {list.data.map((d) => (
+          ) : !shown.length ? <p className="muted">{t("studio.noMatch")}</p> : (
+            <ul className="studio-list" key={kind}>
+              {shown.map((d) => (
                 <li key={d.id}>
                   <span className="chip">{t(`studio.d.kind.${d.kind}` as Key)}</span>
                   <div className="grow"><b dir="auto">{d.title}</b><span className="subtle">{t("studio.d.passages", { n: d.chunks })}{d.part ? ` · ${t("part.label", { n: d.part })}` : ""}{d.source && ` · ${d.source}`} · {fmt.dateShort(d.updated_at)}</span></div>
@@ -510,7 +542,7 @@ function MembersTab() {
   async function set(m: StudioMember, d: number | null) {
     try {
       const u = await api.setMember(m.id, d);
-      setRows((xs) => xs && xs.map((x) => (x.id === u.id ? u : x)));
+      setRows((xs) => xs && xs.map((x) => (x.id === u.id ? { ...x, ...u } : x)));
       toast(d === null ? t("studio.members.removed", { name: u.name }) : t("studio.members.granted", { name: u.name }));
     } catch (e) { toast(errorText(e)); }
   }
@@ -531,7 +563,8 @@ function MembersTab() {
         <ul className="stack" style={{ listStyle: "none", padding: 0 }}>
           {rows.map((m) => (
             <li key={m.id} className="rv-mod">
-              <div className="rv-mod-top"><b>{m.name}</b><span className="subtle" dir="ltr">{m.email}</span>
+              <div className="rv-mod-top"><span className="sd-face" aria-hidden="true">{m.name.trim().charAt(0)}</span><b>{m.name}</b><span className="subtle" dir="ltr">{m.email}</span>
+                {!!m.waiting && <span className="chip chip-waiting">{t("student.left", { n: fmt.num(m.waiting) })}</span>}
                 {m.premium && <span className="chip">{m.premium_until ? t("studio.members.until", { date: fmt.dateShort(m.premium_until) }) : t("studio.members.forever")}</span>}</div>
               <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
                 <Link className="btn btn-primary btn-sm" to={`/app/studio/student/${m.id}`}>{t("student.open")}</Link>
@@ -546,25 +579,18 @@ function MembersTab() {
   );
 }
 
-function StatsTab() {
+function StatsTab({ q }: { q: QueryState<SiteStats> }) {
   const { t, fmt, errorText } = useI18n();
   const toast = useToast();
-  const q = useQuery(() => api.siteStats(), []);
   if (q.error) return <ErrorState error={q.error} onRetry={q.reload} />;
   if (!q.data) return <Skeleton h={200} r={14} />;
   const d = q.data;
   async function fixed(id: number) {
     try { await api.errorFixed(id); q.reload(); } catch (e) { toast(errorText(e)); }
   }
-  const counts = (title: Key, rows: { name: string; count: number }[]) => (
-    <section>
-      <h2 className="h-sec">{t(title)}</h2>
-      {rows.length ? <ul className="studio-list">{rows.map((r) => <li key={r.name}><div className="grow"><bdi dir="ltr">{r.name}</bdi></div><span className="num">{fmt.num(r.count)}</span></li>)}</ul>
-        : <p className="muted">{t("studio.stats.nothing")}</p>}
-    </section>
-  );
   return (
     <div className="stack" style={{ gap: 32 }}>
+      <div><Visitors d={d} /><p className="subtle" style={{ marginTop: 8 }}>{t("studio.stats.note")}</p></div>
       <section>
         <h2 className="h-sec">{t("studio.stats.errors")}</h2>
         <p className="muted" style={{ marginBottom: 12 }}>{t(d.alerts_on ? "studio.stats.alertsOn" : "studio.stats.alertsOff")}</p>
@@ -583,31 +609,16 @@ function StatsTab() {
           </ul>
         )}
       </section>
-      <section>
-        <h2 className="h-sec">{t("studio.stats.visitors")}</h2>
-        <div className="table-wrap" style={{ overflowX: "auto" }}>
-          <table className="stats-table">
-            <thead><tr><th scope="col">{t("studio.stats.period")}</th><th scope="col">{t("studio.stats.people")}</th><th scope="col">{t("studio.stats.views")}</th><th scope="col">{t("studio.stats.signups")}</th></tr></thead>
-            <tbody>
-              {(["today", "week", "month"] as const).map((k) => (
-                <tr key={k}><th scope="row">{t(`studio.stats.${k}` as Key)}</th><td>{fmt.num(d[k].visitors)}</td><td>{fmt.num(d[k].views)}</td><td>{fmt.num(d[k].signups)}</td></tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <p className="subtle" style={{ marginTop: 8 }}>{t("studio.stats.note")}</p>
-      </section>
       <div className="studio-cols">
-        {counts("studio.stats.pages", d.pages)}
-        {counts("studio.stats.from", d.referrers)}
+        {([["studio.stats.pages", d.pages], ["studio.stats.from", d.referrers]] as const).map(([title, rows]) => <section key={title}><h2 className="h-sec">{t(title)}</h2><BarList rows={rows} /></section>)}
       </div>
-      <section>
-        <h2 className="h-sec">{t("studio.stats.days")}</h2>
+      <details>
+        <summary>{t("studio.stats.days")}</summary>
         <table className="stats-table">
           <thead><tr><th scope="col">{t("studio.stats.day")}</th><th scope="col">{t("studio.stats.people")}</th><th scope="col">{t("studio.stats.views")}</th></tr></thead>
           <tbody>{d.days.map((x) => <tr key={x.day}><th scope="row">{fmt.dateShort(`${x.day}T12:00`)}</th><td>{fmt.num(x.visitors)}</td><td>{fmt.num(x.views)}</td></tr>)}</tbody>
         </table>
-      </section>
+      </details>
     </div>
   );
 }
@@ -630,7 +641,8 @@ function NewsTab() {
     finally { setBusy(false); setConfirm(false); }
   }
   return (
-    <form className="stack" style={{ maxWidth: 640 }} onSubmit={(e) => { e.preventDefault(); if (title.trim()) setConfirm(true); }}>
+    <div className="sd-news">
+    <form className="stack" onSubmit={(e) => { e.preventDefault(); if (title.trim()) setConfirm(true); }}>
       <p className="muted">{t("studio.news.intro")}</p>
       <Field label={t("studio.news.title")}>
         {({ id }) => <input id={id} className="input" required maxLength={200} value={title} onChange={(e) => setTitle(e.target.value)} />}
@@ -645,44 +657,17 @@ function NewsTab() {
       <ConfirmDialog open={confirm} danger={false} busy={busy} title={t("studio.news.confirmTitle")} body={t("studio.news.confirmBody")}
         confirmLabel={t("studio.news.send")} onCancel={() => setConfirm(false)} onConfirm={send} />
     </form>
-  );
-}
-
-function OverviewTab({ go }: { go: (t: Tab) => void }) {
-  const { t, fmt } = useI18n();
-  const ov = useQuery(() => api.studio.overview(), []);
-  if (ov.error) return <ErrorState error={ov.error} onRetry={ov.reload} />;
-  if (!ov.data) return <Skeleton h={200} r={14} />;
-  const d = ov.data;
-  const cards: { tab: Tab; illo: Parameters<typeof Illo>[0]["name"]; n: number; label: Key; sub?: string }[] = [
-    { tab: "questions", illo: "speaking", n: d.questions, label: "studio.ov.questions", sub: d.questions_inactive ? t("studio.ov.inactive", { n: d.questions_inactive }) : undefined },
-    { tab: "words", illo: "dictionary", n: d.words, label: "studio.ov.words" },
-    { tab: "content", illo: "listening", n: d.content, label: "studio.ov.content" },
-    { tab: "docs", illo: "library", n: d.docs, label: "studio.ov.docs", sub: t("studio.ov.chunks", { n: d.chunks }) },
-  ];
-  return (
-    <div className="stack" style={{ gap: 32 }}>
-      <div className="studio-cards">
-        {cards.map((c) => (
-          <button key={c.tab} type="button" className="studio-card" onClick={() => go(c.tab)}>
-            <Illo name={c.illo} size={88} />
-            <b className="num">{fmt.num(c.n)}</b>
-            <span>{t(c.label)}</span>
-            {c.sub && <span className="subtle">{c.sub}</span>}
-          </button>
-        ))}
+    <section className="sd-news-look">
+      <h2 className="h-sec">{t("studio.news.look")}</h2>
+      <div className="notif is-unread">
+        <span className="notif-mark" aria-hidden="true"><Bell /></span>
+        <div className="notif-text">
+          <p className="notif-title" dir="auto">{title.trim() || t("studio.news.title")}</p>
+          <p className="notif-body" dir="auto">{body.trim() || t("studio.news.body")}</p>
+          {link.trim() && <div className="row notif-actions"><span className="btn btn-quiet btn-sm">{t("notif.open")}</span></div>}
+        </div>
       </div>
-      <section>
-        <h2 className="h-sec">{t("studio.ov.howTitle")}</h2>
-        <ol className="plan">
-          {(["studio.ov.how1", "studio.ov.how2", "studio.ov.how3", "studio.ov.how4"] as Key[]).map((k) => <li key={k}><p>{t(k)}</p></li>)}
-        </ol>
-      </section>
-      <section>
-        <h2 className="h-sec">{t("studio.ov.sources")}</h2>
-        <ul className="studio-list">{d.question_sources.map((s) => <li key={s.source}><div className="grow"><b>{s.source || "—"}</b></div><span className="num">{fmt.num(s.count)}</span></li>)}</ul>
-      </section>
-      <p className="subtle">{t("studio.rights")}</p>
+    </section>
     </div>
   );
 }
@@ -692,16 +677,21 @@ export default function Studio() {
   const { user } = useAuth();
   const [params, setParams] = useSearchParams();
   const tab = (TABS.includes(params.get("tab") as Tab) ? params.get("tab") : "overview") as Tab;
+  const [add, setAdd] = useState<Tab | null>(null);  // "Add" on the overview opens that tab with its form
+  const members = useQuery(() => (user?.is_admin ? api.studioMembers("") : Promise.resolve([])), [tab === "overview"]);
+  const stats = useQuery(() => (user?.is_admin ? api.siteStats() : Promise.reject(new Error())), []);
   useDocumentTitle(t("studio.title"));
   if (!user?.is_admin) return <Navigate to="/app" replace />;
-  const go = (k: Tab) => setParams(k === "overview" ? {} : { tab: k }, { replace: true });
   return (
     <>
       <PageHeader title={t("studio.title")} sub={t("studio.sub")} />
-      <div className="seg" role="tablist" aria-label={t("studio.title")} style={{ marginBottom: 24, flexWrap: "wrap" }}>
-        {TABS.map((k) => <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => go(k)}>{t(`studio.tabs.${k}` as Key)}</button>)}
+      <StudioNav tab={tab} onGo={() => setAdd(null)} badges={{ members: members.data?.filter((m) => m.waiting).length, stats: stats.data?.errors.length }} />
+      <div className="sd-panel" key={tab + (params.get("source") ?? "")}>
+        {tab === "overview" ? <OverviewTab members={members} stats={stats} onAdd={(k) => { setAdd(k); setParams({ tab: k }); }} />
+          : tab === "questions" ? <QuestionsTab add={add === tab} from={params.get("source") ?? ""} /> : tab === "words" ? <WordsTab add={add === tab} />
+          : tab === "content" ? <ContentTab add={add === tab} /> : tab === "docs" ? <DocsTab add={add === tab} /> : tab === "reviews" ? <ReviewsTab />
+          : tab === "members" ? <MembersTab /> : tab === "stats" ? <StatsTab q={stats} /> : <NewsTab />}
       </div>
-      {tab === "overview" ? <OverviewTab go={go} /> : tab === "questions" ? <QuestionsTab /> : tab === "words" ? <WordsTab /> : tab === "content" ? <ContentTab /> : tab === "docs" ? <DocsTab /> : tab === "reviews" ? <ReviewsTab /> : tab === "members" ? <MembersTab /> : tab === "stats" ? <StatsTab /> : <NewsTab />}
     </>
   );
 }

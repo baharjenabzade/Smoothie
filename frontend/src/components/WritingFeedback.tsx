@@ -17,12 +17,12 @@ const TILES: { c: WritingCriterion; icon: typeof Target; tone: string }[] = [
 ];
 
 /** The examiner's report on one writing task: bands, comments, notes per paragraph, corrections, a model answer.
- *  `teacher`: read by the teacher, without the student's own model-answer highlighter. */
-export function WritingFeedback({ a, teacher = false }: { a: WritingAnswer; teacher?: boolean }) {
+ *  `studentTarget`: set when the teacher reads it; bands compare with the student's target and the model-answer highlighter is left out. */
+export function WritingFeedback({ a, studentTarget }: { a: WritingAnswer; studentTarget?: number }) {
   const { t, fmt } = useI18n();
   const { user } = useAuth();
   const f = a.feedback!;
-  const target = user?.target_band ?? 7;
+  const target = studentTarget ?? user?.target_band ?? 7;
   const paras = (a.text ?? "").split(/\n\s*\n/).filter((p) => p.trim());
   const crit = (c: WritingCriterion) => t(`wcrit.${c}${c === "task_response" ? (a.task === 1 ? ".1" : ".2") : ""}` as Key);
 
@@ -90,7 +90,7 @@ export function WritingFeedback({ a, teacher = false }: { a: WritingAnswer; teac
         </section>
       )}
 
-      {!teacher && <section className="panel wfb-model">
+      {studentTarget === undefined && <section className="panel wfb-model">
         <h3>{t("result.model", { band: fmt.band(8) })}</h3>
         <p className="subtle">{t("writing.modelNote")}</p>
         <ModelHighlighter answerId={a.id} text={f.model_answer} initial={a.highlights ?? []} onSave={api.saveWritingHighlights} />

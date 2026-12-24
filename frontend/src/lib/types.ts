@@ -501,7 +501,8 @@ export interface SiteStats {
   pages: { name: string; count: number }[]; referrers: { name: string; count: number }[];
   errors: SiteError[]; alerts_on: boolean;
 }
-export interface StudioMember { id: number; name: string; email: string; premium: boolean; premium_until: string | null; created_at: string }
+export interface StudioMember { id: number; name: string; email: string; premium: boolean; premium_until: string | null; created_at: string;
+  waiting?: number }  // pieces of work without a teacher's comment; only in the Members list
 
 export interface SimGroup {
   type: "tfng" | "ynng" | "choice" | "match" | "gap"; range: [number, number]; instructions: string; title?: string;

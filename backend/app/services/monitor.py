@@ -81,7 +81,7 @@ def stats(db: Session) -> dict:
     return {
         "today": total(1), "week": total(7), "month": total(30),
         "days": [{"day": d.isoformat(), "visitors": per_day.get(d, (0, 0))[0], "views": per_day.get(d, (0, 0))[1]}
-                 for d in (day - timedelta(days=i) for i in range(14))],
+                 for d in (day - timedelta(days=i) for i in range(30))],
         "pages": top(PageView.path), "referrers": top(PageView.referrer, PageView.referrer != ""),
         "errors": [{"id": e.id, "source": e.source, "title": e.title, "path": e.path, "detail": e.detail,
                     "count": e.count, "first_seen": e.first_seen, "last_seen": e.last_seen}

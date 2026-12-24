@@ -1,10 +1,12 @@
-import { MessageSquareText, Trash2 } from "lucide-react";
-import { useId, useState } from "react";
+import { MessageSquareText, Plus, Trash2 } from "lucide-react";
+import { useId, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../lib/api";
 import { useI18n, type Key } from "../lib/i18n";
 import type { TeacherNote } from "../lib/types";
 import { ConfirmDialog, useToast } from "./ui";
+
+export interface Quote { from: string; to: string }
 
 /** What a comment is about: "Speaking", "Mock test", or nothing for a general one. */
 function useAbout() {
@@ -37,9 +39,10 @@ export function NoteList({ notes, about = false, onDelete }: { notes: TeacherNot
   );
 }
 
-/** Teacher side: the comments on one piece of work (or general ones) and a box to add another. */
-export function NoteEditor({ uid, kind = "general", itemId, notes, onChange, about }: {
-  uid: number; kind?: TeacherNote["kind"]; itemId?: number; notes: TeacherNote[]; onChange: () => void; about?: boolean;
+/** Teacher side: a box to write a comment on one piece of work (or a general one), then the comments so far.
+ *  `quotes` are the student's mistakes; tapping one adds it to the comment. */
+export function NoteEditor({ uid, kind = "general", itemId, notes, onChange, about, quotes = [] }: {
+  uid: number; kind?: TeacherNote["kind"]; itemId?: number; notes: TeacherNote[]; onChange: () => void; about?: boolean; quotes?: Quote[];
 }) {
   const { t, errorText } = useI18n();
   const toast = useToast();
@@ -47,6 +50,13 @@ export function NoteEditor({ uid, kind = "general", itemId, notes, onChange, abo
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [deleting, setDeleting] = useState<number | null>(null);
+  const [all, setAll] = useState(false);
+  const box = useRef<HTMLTextAreaElement>(null);
+  const line = (q: Quote) => `"${q.from}" → "${q.to}"`;
+  function quote(q: Quote) {
+    setText((x) => `${x.trimEnd()}${x.trim() ? "\n" : ""}${line(q)}\n`.slice(0, 4000));
+    box.current?.focus();
+  }
 
   async function run(work: () => Promise<unknown>, done: Key, after: () => void) {
     setBusy(true);
@@ -54,12 +64,23 @@ export function NoteEditor({ uid, kind = "general", itemId, notes, onChange, abo
   }
   return (
     <div className="stack" style={{ gap: 12 }}>
-      <NoteList notes={notes} about={about} onDelete={setDeleting} />
       <form className="stack" style={{ gap: 8 }} onSubmit={(e) => { e.preventDefault(); run(() => api.addNote(uid, { kind, item_id: itemId, text }), "teacher.sent", () => setText("")); }}>
         <label htmlFor={id}><b>{t(kind === "general" ? "teacher.writeGeneral" : "teacher.write")}</b></label>
-        <textarea id={id} className="input" dir="auto" rows={4} maxLength={4000} value={text} onChange={(e) => setText(e.target.value)} />
+        <textarea ref={box} id={id} className="input tnote-box" dir="auto" rows={5} maxLength={4000} value={text} onChange={(e) => setText(e.target.value)} />
+        {quotes.length > 0 && (
+          <div className="tquotes" role="group" aria-label={t("student.quotes")}>
+            <span className="subtle">{t("student.quotes")}</span>
+            {quotes.slice(0, 6).map((q, i) => (
+              <button key={i} type="button" className="tquote" disabled={text.includes(line(q))} title={line(q)} onClick={() => quote(q)}>
+                <Plus aria-hidden="true" /><span className="en" dir="ltr"><del>{q.from}</del> <ins>{q.to}</ins></span>
+              </button>
+            ))}
+          </div>
+        )}
         <button type="submit" className="btn btn-primary btn-sm" style={{ justifySelf: "start", alignSelf: "start" }} disabled={busy || !text.trim()}>{t("teacher.send")}</button>
       </form>
+      <NoteList notes={all ? notes : notes.slice(0, 3)} about={about} onDelete={setDeleting} />
+      {!all && notes.length > 3 && <button type="button" className="btn btn-quiet btn-sm" style={{ justifySelf: "start", alignSelf: "start" }} onClick={() => setAll(true)}>{t("student.showAll", { n: notes.length })}</button>}
       <ConfirmDialog open={deleting !== null} title={t("teacher.deleteTitle")} body={t("teacher.deleteBody")} confirmLabel={t("action.delete")} busy={busy}
         onCancel={() => setDeleting(null)} onConfirm={() => run(() => api.deleteNote(deleting!), "teacher.deleted", () => setDeleting(null))} />
     </div>
