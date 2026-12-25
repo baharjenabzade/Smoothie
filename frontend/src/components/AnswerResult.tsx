@@ -1,6 +1,6 @@
 import { AlertTriangle, ArrowRight, AudioLines, Check, CircleAlert, Info, Mic, Volume2 } from "lucide-react";
 import { speak, ttsSupported } from "../lib/speech";
-import { useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { api, ApiError } from "../lib/api";
 import { useI18n } from "../lib/i18n";
@@ -29,9 +29,11 @@ export function AnswerResult({ answer, actions, showAnswer = false, headingLevel
     criteria: f.model_criteria, highlights: answer.highlights ?? [] });
   const [pick, setPick] = useState(snapBand(model.band));
   const [rewriting, setRewriting] = useState(false);
+  const marks = useRef(0);
+  const countMarks = useCallback((n: number) => { marks.current = n; }, []);
 
   async function rewrite() {
-    if (model.highlights.length && !window.confirm(t("sample.clearHl"))) return;
+    if (marks.current && !window.confirm(t("sample.clearHl"))) return;
     setRewriting(true);
     try {
       const a = await api.modelAnswer(answer.id, pick, lang);
@@ -153,7 +155,7 @@ export function AnswerResult({ answer, actions, showAnswer = false, headingLevel
             </button>
           </div>
           <CheckBadge check={model.check} target={model.band} criteria={model.criteria} />
-          <ModelHighlighter key={model.text} answerId={answer.id} text={model.text} initial={model.highlights} />
+          <ModelHighlighter key={model.text} answerId={answer.id} text={model.text} initial={model.highlights} onCount={countMarks} />
           <div className="model-foot">
             <button type="button" className="btn btn-secondary btn-sm" aria-expanded={shadowing} onClick={() => setShadowing((v) => !v)}>
               <AudioLines />{shadowing ? t("shadow.close") : t("shadow.open")}

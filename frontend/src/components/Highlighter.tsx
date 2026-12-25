@@ -8,7 +8,7 @@ import type { Highlight, HighlightKind } from "../lib/types";
  * Marker-pen highlighting for model answers.
  * Pick a pen (collocation = yellow, grammar = coral, linking = violet, idiom = mint), then select words: the selection
  * snaps to whole words and is painted with a quick marker stroke. The eraser removes marks. Highlights are character
- * ranges over the model answer, saved automatically (debounced) and shown read-only when reviewing.
+ * ranges over the model answer, saved with the Save button and shown read-only when reviewing.
  * "Highlights only" dims everything else, and the summary lists what was marked under each colour.
  */
 
@@ -90,39 +90,46 @@ export function HighlightSummary({ text, highlights }: { text: string; highlight
   );
 }
 
-export function ModelHighlighter({ answerId, text, initial, onSave }: {
+/** Unsaved marks by model answer, so leaving the page and coming back does not lose them (until the tab closes). */
+const drafts = new Map<string, Highlight[]>();
+
+export function ModelHighlighter({ answerId, text, initial, onSave, onCount }: {
   answerId: number; text: string; initial: Highlight[];
   /** where highlights are saved; speaking answers by default */
   onSave?: (id: number, highlights: Highlight[]) => Promise<unknown>;
+  /** told how many marks there are now, saved or not */
+  onCount?: (n: number) => void;
 }) {
   const persist = onSave ?? api.saveHighlights;
   const { t, fmt } = useI18n();
-  const [hl, setHl] = useState<Highlight[]>(initial);
+  const [hl, setHl] = useState<Highlight[]>(() => drafts.get(text) ?? initial);
+  const [saved, setSaved] = useState<Highlight[]>(initial);
   const [pen, setPen] = useState<Pen>(null);
   const [only, setOnly] = useState(false);
   const [fresh, setFresh] = useState<string | null>(null);
   const [status, setStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const textRef = useRef<HTMLParagraphElement>(null);
-  const dirty = useRef(false);
-  const timer = useRef<number>(0);
   const latest = useRef(hl);
   latest.current = hl;
+  const dirty = JSON.stringify(hl) !== JSON.stringify(saved);
 
-  const save = useCallback(async () => {
+  const save = async () => {
+    const sent = hl;
     setStatus("saving");
-    try { await persist(answerId, latest.current); dirty.current = false; setStatus("saved"); }
+    try { await persist(answerId, sent); setSaved(sent); setStatus("saved"); }
     catch { setStatus("error"); }
-  }, [answerId, persist]);
+  };
 
-  // debounce saves; flush on unmount
+  useEffect(() => { onCount?.(hl.length); }, [hl, onCount]);
   useEffect(() => {
-    if (!dirty.current) return;
-    window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(save, 700);
-  }, [hl, save]);
-  useEffect(() => () => { window.clearTimeout(timer.current); if (dirty.current) persist(answerId, latest.current).catch(() => {}); }, [answerId]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (!dirty) { drafts.delete(text); return; }
+    drafts.set(text, hl);
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty, hl, text]);
 
-  const change = (next: Highlight[], newKey: string | null) => { dirty.current = true; setHl(next); setFresh(newKey); };
+  const change = (next: Highlight[], newKey: string | null) => { setHl(next); setFresh(newKey); setStatus((s) => (s === "saving" ? s : "idle")); };
 
   const applySelection = useCallback(() => {
     if (!pen || !textRef.current) return;
@@ -163,8 +170,11 @@ export function ModelHighlighter({ answerId, text, initial, onSave }: {
         <span className="subtle">{pen ? (pen === "erase" ? t("hl.eraseHint") : t("hl.hint")) : t("hl.pickHint")}</span>
         {pen && pen !== "erase" && <button type="button" className="btn btn-quiet btn-sm" onMouseDown={(e) => e.preventDefault()} onClick={applySelection}>{t("hl.apply")}</button>}
         <span className={`hl-status is-${status}`} aria-live="polite">
-          {status === "saving" ? t("hl.saving") : status === "saved" ? t("hl.saved") : status === "error" ? t("hl.saveFailed") : ""}
+          {status === "saving" ? t("hl.saving") : status === "error" ? t("hl.saveFailed") : dirty ? t("hl.unsaved") : status === "saved" ? t("hl.saved") : ""}
         </span>
+        {(dirty || hl.length > 0) && (
+          <button type="button" className="btn btn-primary btn-sm" onClick={save} disabled={!dirty || status === "saving"}>{t("hl.save")}</button>
+        )}
       </div>
       <HighlightSummary text={text} highlights={hl} />
     </div>
