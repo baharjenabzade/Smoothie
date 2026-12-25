@@ -6,7 +6,7 @@
 
 .lt-intro, .lt-result { display: grid; gap: var(--s-4); justify-items: center; text-align: center; padding: var(--s-8) var(--s-6); border-radius: var(--r-lg); border: 1px solid var(--line); background: var(--surface); position: relative; overflow: hidden; }
 .lt-intro::before, .lt-result::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 4px; background: var(--blend); }
-.lt-intro h1 { margin: 0; font-size: clamp(28px, 5vw, 40px); }
+.lt-intro h1 { margin: 0; font-size: clamp(26px, 4vw, 32px); }
 .lt-intro .muted { max-width: 46ch; margin: 0; }
 .lt-facts { list-style: none; margin: var(--s-2) 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-3); text-align: start; }
 @media (max-width: 520px) { .lt-facts { grid-template-columns: 1fr; } }
@@ -31,7 +31,7 @@
 .lt-nav { display: flex; justify-content: space-between; gap: var(--s-3); }
 .lt-skip { justify-self: center; background: none; border: 0; font: inherit; font-size: var(--fs-sm); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; padding: 6px 8px; min-height: 32px; }
 
-.lt-level { margin: 0; font-size: 72px; line-height: 1; font-weight: 800; background: var(--blend); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.lt-level { margin: 0; font-size: 60px; line-height: 1; font-weight: 800; background: var(--blend); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .lt-name { margin: 0; font-weight: 700; color: var(--ink-2); }
 .lt-band { margin: 0; font-size: var(--fs-lg, 18px); font-weight: 620; }
 .lt-skills { list-style: none; margin: 0; padding: 0; width: min(380px, 100%); display: grid; gap: var(--s-2); }

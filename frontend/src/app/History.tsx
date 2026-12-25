@@ -48,7 +48,7 @@ export default function History() {
 
   return (
     <>
-      <PageHeader title={t("history.title")} sub={t("history.sub")}
+      <PageHeader art="rewind" title={t("history.title")} sub={t("history.sub")}
         actions={<Link className="btn btn-secondary" to="/app/highlights"><Highlighter aria-hidden="true" />{t("hl.pageTitle")}</Link>} />
       <div className="seg" role="group" aria-label={t("part.all")} style={{ marginBottom: 20 }}>
         <button type="button" aria-pressed={part === null} onClick={() => setParams({}, { replace: true })}>{t("part.all")}</button>
@@ -60,7 +60,7 @@ export default function History() {
       {error !== null ? <ErrorState error={error} onRetry={() => setTick((x) => x + 1)} /> : loading && !items.length ? (
         <div className="stack"><Skeleton h={56} /><Skeleton h={56} /><Skeleton h={56} /></div>
       ) : items.length === 0 ? (
-        <EmptyState art={<Illo name="progress" size={150} />} title={t("history.empty.title")} body={t("history.empty.body")}
+        <EmptyState art={<Illo name="backpack" size={150} />} title={t("history.empty.title")} body={t("history.empty.body")}
           action={<Link className="btn btn-primary" to="/app/practice">{t("nav.startPractice")}</Link>} />
       ) : (
         <>

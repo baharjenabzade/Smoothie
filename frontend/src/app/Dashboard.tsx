@@ -83,7 +83,7 @@ export default function Dashboard() {
 
   return (
     <>
-      <PageHeader title={t(greetingKey(), { name: first })} sub={summary}
+      <PageHeader art="panel" title={t(greetingKey(), { name: first })} sub={summary}
         actions={<Link className="btn btn-primary" to="/app/practice">{t("nav.startPractice")}</Link>} />
 
       {d.exam_review && <ExamReview days={d.exam_review.days_left} items={d.exam_review.items} />}

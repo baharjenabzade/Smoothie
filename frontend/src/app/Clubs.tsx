@@ -259,7 +259,7 @@ function SessionsTab() {
         <button type="button" className="btn btn-primary" onClick={() => setCreating(true)}><Plus />{t("sessions.new")}</button>
       </div>
       {rooms.error ? <ErrorState error={rooms.error} onRetry={rooms.reload} /> : !rooms.data ? <Skeleton h={160} r={14} /> :
-        rooms.data.length === 0 ? <EmptyState art={<Illo name="community" size={150} />} title={t("sessions.empty")} /> : <RoomList rooms={rooms.data} />}
+        rooms.data.length === 0 ? <EmptyState art={<Illo name="bubble" size={150} />} title={t("sessions.empty")} /> : <RoomList rooms={rooms.data} />}
       <Modal open={creating} onClose={() => setCreating(false)} wide>
         {creating && <NewSessionForm onCancel={() => setCreating(false)} />}
       </Modal>

@@ -191,7 +191,7 @@ const SCENES: Record<string, () => Scene> = {
   </> }),
   persian: () => ({ bg: "var(--peach-soft)", art: <>
     <path d="M70 34 h66 a14 14 0 0 1 14 14 v20 a14 14 0 0 1 -14 14 h-30 l-14 14 v-14 h-22 a14 14 0 0 1 -14 -14 v-20 a14 14 0 0 1 14 -14z" fill={C} />
-    <text x="103" y="68" textAnchor="middle" fontFamily="Vazirmatn, Tahoma, sans-serif" fontSize="24" fontWeight="700" fill={S}>سلام</text>
+    <text x="103" y="68" textAnchor="middle" fontFamily="'Baloo Bhaijaan 2 Variable', Tahoma, sans-serif" fontSize="24" fontWeight="700" fill={S}>سلام</text>
     <path d="M230 44 h-66 a14 14 0 0 0 -14 14 v20 a14 14 0 0 0 14 14 h30 l14 14 v-14 h22 a14 14 0 0 0 14 -14 v-20 a14 14 0 0 0 -14 -14z" fill={V} />
     <text x="197" y="77" textAnchor="middle" fontFamily="Young Serif, Georgia, serif" fontSize="18" fill={S}>Hello</text>
     {gap("M150 30 C 136 50, 166 70, 150 104", 4)}

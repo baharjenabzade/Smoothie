@@ -1,3 +1,4 @@
+import { Illo, type ClayName } from "./Illustrations";
 import { AlertCircle, Eye, EyeOff, Languages, Moon, RotateCcw, Sun } from "lucide-react";
 import {
   createContext, useCallback, useContext, useEffect, useId, useRef, useState,
@@ -201,12 +202,15 @@ export function Meter({ value, max = 9, label }: { value: number; max?: number; 
   );
 }
 
-export function PageHeader({ title, sub, actions }: { title: string; sub?: string; actions?: ReactNode }) {
+export function PageHeader({ title, sub, art, actions }: { title: string; sub?: string; art?: ClayName; actions?: ReactNode }) {
   return (
     <header className="page-head">
-      <div className="page-head-text">
-        <h1>{title}</h1>
-        {sub && <p className="muted">{sub}</p>}
+      <div className="page-head-main">
+        {art && <Illo name={art} size={88} />}
+        <div className="page-head-text">
+          <h1>{title}</h1>
+          {sub && <p className="muted">{sub}</p>}
+        </div>
       </div>
       {actions && <div className="page-head-actions">{actions}</div>}
     </header>

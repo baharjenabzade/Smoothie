@@ -31,7 +31,7 @@ Live beta: https://baharjbz-smoothie.hf.space
 | AI | Google Gemini behind a provider interface (`app/ai/provider.py`) | Key stays on the server; structured, validated JSON output |
 | Auth | Argon2 password hashing, JWT in an HTTP-only cookie | No tokens in `localStorage` |
 | Frontend | React 19 + TypeScript + Vite, plain CSS design tokens | Small, fast, code-split per page |
-| Fonts | Young Serif, Onest, Vazirmatn (self-hosted) | No third-party font requests |
+| Fonts | Young Serif, Onest, Baloo Bhaijaan 2, Estedad (self-hosted) | No third-party font requests |
 
 ## First-time setup (Windows, PowerShell)
 

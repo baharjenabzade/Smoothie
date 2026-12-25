@@ -8,6 +8,10 @@ export type Key = keyof Dict;
 
 type Vars = Record<string, string | number>;
 
+// The Persian title font joins a double "ye" into an Arabic letter with dots. A zero-width joiner between them stops that.
+// shortcut: covers interface text and topic names only, move into the font file if people's own Persian text needs it.
+const splitYe = (s: string) => s.replace(/یی/g, "ی\u200dی");
+
 function interpolate(s: string, vars?: Vars) {
   if (!vars) return s;
   return s.replace(/\{(\w+)\}/g, (_, k) => (vars[k] !== undefined ? String(vars[k]) : `{${k}}`));
@@ -19,7 +23,7 @@ export function translate(lang: Lang, key: Key, vars?: Vars): string {
     if (import.meta.env.DEV) console.warn(`[i18n] missing key: ${key}`);
     return key;
   }
-  return interpolate(s, vars);
+  return interpolate(splitYe(s), vars);
 }
 
 export function useI18n() {
@@ -59,7 +63,7 @@ export function useI18n() {
     };
   }, [locale]);
 
-  const topicName = useCallback((tp: Pick<Topic, "name_en" | "name_fa">) => (lang === "fa" ? tp.name_fa : tp.name_en), [lang]);
+  const topicName = useCallback((tp: Pick<Topic, "name_en" | "name_fa">) => (lang === "fa" ? splitYe(tp.name_fa) : tp.name_en), [lang]);
 
   /** Human message for an API error code, falling back to the server's message. */
   const errorText = useCallback((e: unknown) => {

@@ -245,7 +245,7 @@ export default function Practice() {
 
   return (
     <>
-      <PageHeader title={t("practice.title")} sub={t("practice.sub")} />
+      <PageHeader art="bubble" title={t("practice.title")} sub={t("practice.sub")} />
 
       {/* filters */}
       <div className="prac-controls" role="group" aria-label={t("practice.filters")}>

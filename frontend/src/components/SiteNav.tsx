@@ -6,15 +6,16 @@ import { useI18n, type Key } from "../lib/i18n";
 import { LangToggle, Logo, ThemeToggle } from "./ui";
 import "../styles/landing.css";
 
-/** The public site's top bar: homepage sections, About, language, theme and sign-in. Used on the homepage and the About page. */
+/** The public site's top bar: Skills, How it works, About, language, theme and sign-in. Used on all public pages with a footer. */
 export function SiteNav() {
   const { t } = useI18n();
   const { user } = useAuth();
   const [open, setOpen] = useState(false);
   const path = useLocation().pathname;
-  const home = path === "/";   // on other pages the section links point back to the homepage
+  const home = path === "/";   // on other pages the section link points back to the homepage
   const btnRef = useRef<HTMLButtonElement>(null);
-  const links: [string, Key][] = [["#parts", "landing.nav.parts"], ["#features", "landing.nav.features"]];
+  const pages: [string, Key][] = [["/how-it-works", "landing.nav.how"], ["/about", "landing.footer.about"]];
+  const go = () => { setOpen(false); window.scrollTo(0, 0); };   // the router would keep this page's scroll position
 
   useEffect(() => {
     if (!open) return;
@@ -28,10 +29,10 @@ export function SiteNav() {
       <div className="site-nav-inner">
         <Logo size={30} />
         <nav className={`site-links ${open ? "is-open" : ""}`} id="site-links" aria-label={t("nav.main")}>
-          {links.map(([href, key]) => (
-            <a key={href} href={home ? href : `/${href}`} onClick={() => setOpen(false)}>{t(key)}</a>
+          <a href={home ? "#parts" : "/#parts"} onClick={() => setOpen(false)}>{t("landing.nav.parts")}</a>
+          {pages.map(([to, key]) => (
+            <Link key={to} to={to} onClick={go} aria-current={path === to ? "page" : undefined}>{t(key)}</Link>
           ))}
-          <Link to="/about" onClick={() => setOpen(false)} aria-current={path === "/about" ? "page" : undefined}>{t("landing.footer.about")}</Link>
           <div className="site-links-mobile-actions">
             {user ? (
               <Link className="btn btn-primary btn-block" to="/app">{t("landing.nav.open")}</Link>

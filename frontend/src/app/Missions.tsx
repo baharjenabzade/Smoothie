@@ -51,7 +51,7 @@ export default function Missions() {
 
   return (
     <>
-      <PageHeader title={t("missions.title")} sub={t("missions.sub")} />
+      <PageHeader art="backpack" title={t("missions.title")} sub={t("missions.sub")} />
       <div className="missions-top">
         <section className="points-card" aria-label={t("missions.balance")}>
           <span>{t("missions.balance")}</span>

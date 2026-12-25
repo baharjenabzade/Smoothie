@@ -79,15 +79,18 @@
 .auth-or::before, .auth-or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
 /* Google draws its button in an iframe. Its page is light, and a cross-origin iframe whose color scheme differs from
    the page's gets an opaque white backdrop: that was the white box in dark mode. Matching the scheme keeps it clear. */
-.google-btn { position: relative; display: grid; min-height: 44px; color-scheme: light; }
-.google-real { display: flex; justify-content: center; align-items: center; }
-.google-btn.is-custom .google-real { position: absolute; inset: 0; opacity: 0.001; }
+.google-btn { position: relative; height: 50px; border-radius: var(--r-md); overflow: clip; overflow-clip-margin: 6px; color-scheme: light; }
+/* Google's button is 40px tall: stretched, so the edges of our 50px face are clickable too */
+.google-real { position: absolute; inset: 0; display: flex; justify-content: center; align-items: center; opacity: 0.001; transform: scaleY(1.3); }
 .google-face {
-  display: flex; align-items: center; justify-content: center; gap: var(--s-3); height: 48px; border-radius: var(--r-md);
-  background: var(--coral); color: #231f42; font-size: var(--fs-sm); font-weight: 600; transition: background 150ms var(--ease);
+  display: flex; align-items: center; justify-content: center; gap: var(--s-2); height: 100%; border-radius: var(--r-md);
+  border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink); font-size: var(--fs-md); font-weight: 600;
+  transition: background 150ms var(--ease), border-color 150ms var(--ease);
 }
-.google-btn.is-custom:hover .google-face { background: color-mix(in oklab, var(--coral) 85%, var(--peach)); }
-.google-btn.is-custom:focus-within .google-face { outline: 2px solid var(--focus); outline-offset: 2px; }
+.google-btn:hover .google-face { background: var(--surface-2); border-color: var(--ink-3); }
+.google-btn:focus-within .google-face { outline: 2px solid var(--focus); outline-offset: 2px; }
+[data-theme="dark"] .google-face { border-color: transparent; background: var(--coral); color: #231f42; }
+[data-theme="dark"] .google-btn:hover .google-face { border-color: transparent; background: color-mix(in oklab, var(--coral) 85%, var(--peach)); }
 .google-g { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #fff; }
 .google-btn iframe { color-scheme: light; border-radius: var(--r-sm); }
 :lang(fa) .auth-paper-title { font-weight: 750; line-height: 1.45; }

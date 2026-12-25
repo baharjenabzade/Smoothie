@@ -1,7 +1,7 @@
-import { ArrowRight } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { usePrefersReducedMotion } from "../lib/hooks";
+import { Illo } from "./Illustrations";
 import { AnimatedGradient, type GradientParams } from "./AnimatedGradient";
 
 /*
@@ -93,8 +93,8 @@ export function FinalCta({ title, cta, to }: { title: string; cta: string; to: s
             </span>
           ))}
         </h2>
-        <Link className="btn btn-lg final-btn" to={to}>
-          <span>{cta}</span><ArrowRight className="flip" aria-hidden="true" />
+        <Link className="final-btn" to={to}>
+          <span>{cta}</span><Illo name="plane" size={76} />
         </Link>
       </div>
     </section>

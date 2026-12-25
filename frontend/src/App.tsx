@@ -14,6 +14,7 @@ const AuthPage = lazy(() => import("./pages/Auth"));
 const Recovery = lazy(() => import("./pages/Recovery"));
 const Privacy = lazy(() => import("./pages/Privacy"));
 const About = lazy(() => import("./pages/About"));
+const HowItWorks = lazy(() => import("./pages/HowItWorks"));
 const LevelTest = lazy(() => import("./pages/LevelTest"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 const AppLayout = lazy(() => import("./app/AppLayout"));
@@ -49,6 +50,7 @@ const SimPaper = lazy(() => import("./app/SimPaper"));
 /** Search-result text of the public pages; the rest keep the one in index.html. */
 const DESCRIPTIONS: Record<string, string> = {
   "/about": "اسموتی را یک معلم آیلتس ساخته تا بدون یک هفته انتظار بفهمی پاسخ اسپیکینگ و رایتینگت چقدر خوب است و کجایش ایراد دارد.",
+  "/how-it-works": "ببین تمرین آیلتس در اسموتی چطور پیش می‌رود: مهارت را انتخاب کن، جواب بده، نمره هر معیار و اصلاح جمله‌هایت را بگیر و همان اشتباه‌ها را تمرین کن.",
   "/level-test": "تعیین سطح رایگان انگلیسی با ۲۰ سؤال: سطحت را در مقیاس CEFR و نمره تقریبی آیلتست را همان لحظه ببین.",
   "/privacy": "اسموتی چه اطلاعاتی از تو نگه می‌دارد، برای چه کاری و چطور می‌توانی آن‌ها را ببینی یا پاک کنی.",
 };
@@ -129,6 +131,7 @@ export function App() {
                 <Route path="/reset-password" element={<Recovery mode="reset" />} />
                 <Route path="/privacy" element={<Privacy />} />
                 <Route path="/about" element={<About />} />
+                <Route path="/how-it-works" element={<HowItWorks />} />
                 <Route path="/level-test" element={<LevelTest />} />
                 <Route path="/app" element={<RequireAuth><AppLayout /></RequireAuth>}>
                   <Route index element={<Suspense fallback={<PageSkeleton />}><Dashboard /></Suspense>} />

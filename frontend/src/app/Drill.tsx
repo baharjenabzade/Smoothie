@@ -61,7 +61,7 @@ export default function Drill() {
   if (q.error) return <ErrorState error={q.error} onRetry={q.reload} />;
 
   const catLabel = category ? t(`gram.${category}` as Key).replace(/^./, (c) => c.toUpperCase()) : t("drill.mixed");
-  const header = <PageHeader title={t("drill.title")} sub={t("drill.sub", { what: catLabel })} />;
+  const header = <PageHeader art="pencils" title={t("drill.title")} sub={t("drill.sub", { what: catLabel })} />;
 
   if (items.length === 0) {
     return <>{header}<EmptyState title={t("drill.empty")} body={t("drill.emptyBody")}

@@ -33,6 +33,7 @@ export default function AuthPage({ mode }: { mode: "login" | "register" }) {
   const providers = useQuery(() => api.authProviders(), []);
 
   async function google(credential: string) {
+    if (busy) return;   // the prompt can answer while the form is being sent
     setFormError(null);
     setBusy(true);
     try {

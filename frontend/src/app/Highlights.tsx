@@ -32,11 +32,11 @@ export default function Highlights() {
 
   return (
     <>
-      <PageHeader title={t("hl.pageTitle")} sub={t("hl.pageSub")} />
+      <PageHeader art="bulb" title={t("hl.pageTitle")} sub={t("hl.pageSub")} />
       {q.error ? <ErrorState error={q.error} onRetry={q.reload} /> : !q.data ? (
         <div className="stack"><Skeleton h={160} r={18} /><Skeleton h={160} r={18} /></div>
       ) : q.data.length === 0 ? (
-        <EmptyState art={<Illo name="library" size={150} />} title={t("hl.pageTitle")} body={t("hl.empty")}
+        <EmptyState art={<Illo name="books" size={150} />} title={t("hl.pageTitle")} body={t("hl.empty")}
           action={<Link className="btn btn-primary" to="/app/practice">{t("nav.startPractice")}</Link>} />
       ) : (
         <>

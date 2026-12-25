@@ -64,7 +64,7 @@ export default function Plans() {
 
   return (
     <>
-      <PageHeader title={t("plans.title")} sub={t("plans.sub")} />
+      <PageHeader art="cap" title={t("plans.title")} sub={t("plans.sub")} />
       {d.open_beta && <div className="alert alert-info" role="status" style={{ marginBottom: 20 }}>{t("plans.beta")}</div>}
       {why && !premium && !returned && <div className="alert alert-info" role="status" style={{ marginBottom: 20 }}>{t(why === "premium_required" ? "sim.lockedBody" : "error.quota_reached")}</div>}
       {returned && (

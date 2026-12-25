@@ -109,7 +109,7 @@ button.chip:hover { border-color: var(--ink-3); color: var(--ink); }
 /* ---------- surfaces ---------- */
 .panel {
   background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md);
-  padding: var(--s-6);
+  padding: var(--s-5);
 }
 .panel-tight { padding: var(--s-4); }
 .panel-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); margin-bottom: var(--s-4); }

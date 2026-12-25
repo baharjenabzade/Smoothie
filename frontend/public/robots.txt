@@ -1,6 +1,7 @@
 User-agent: *
 Allow: /$
 Allow: /about
+Allow: /how-it-works
 Allow: /level-test
 Allow: /privacy
 # the pages are drawn by these scripts and styles: search engines must load them to see any content

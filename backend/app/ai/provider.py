@@ -5,6 +5,7 @@ from typing import Protocol, TypeVar
 from pydantic import BaseModel, ValidationError
 
 from app.core.config import get_settings
+from app.core.slots import slot_released
 
 T = TypeVar("T", bound=BaseModel)
 
@@ -73,14 +74,15 @@ class GeminiProvider:
         )
         try:
             # Gemini answers "503 UNAVAILABLE" in short demand spikes: two quick retries usually get through
-            for attempt in range(3):
-                try:
-                    resp = await self._client.aio.models.generate_content(model=use_model, contents=contents, config=config)
-                    break
-                except Exception as exc:
-                    if attempt == 2 or not ("503" in str(exc) or "unavailable" in str(exc).lower()):
-                        raise
-                    await asyncio.sleep(1.5 * (attempt + 1))
+            async with slot_released():  # other learners' requests run while this one waits
+                for attempt in range(3):
+                    try:
+                        resp = await self._client.aio.models.generate_content(model=use_model, contents=contents, config=config)
+                        break
+                    except Exception as exc:
+                        if attempt == 2 or not ("503" in str(exc) or "unavailable" in str(exc).lower()):
+                            raise
+                        await asyncio.sleep(1.5 * (attempt + 1))
         except Exception as exc:  # network, auth, quota, timeout
             msg = str(exc).lower()
             if "api key" in msg or "permission" in msg or "401" in msg or "403" in msg:

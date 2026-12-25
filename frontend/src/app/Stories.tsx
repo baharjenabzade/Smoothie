@@ -87,7 +87,7 @@ export default function Stories() {
   useDocumentTitle(tab === "mine" ? t("stories.tabs.mine") : t("stories.tabs.listen"));
   return (
     <>
-      <PageHeader title={t("stories.title")} sub={tab === "mine" ? t("stories.sub") : t("listen.sub")} />
+      <PageHeader art="books" title={t("stories.title")} sub={tab === "mine" ? t("stories.sub") : t("listen.sub")} />
       <div className="seg" role="tablist" aria-label={t("stories.title")} style={{ marginBottom: 24 }}>
         <button type="button" role="tab" aria-selected={tab === "listen"} onClick={() => setParams({}, { replace: true })}>{t("stories.tabs.listen")}</button>
         <button type="button" role="tab" aria-selected={tab === "mine"} onClick={() => setParams({ tab: "mine" }, { replace: true })}>{t("stories.tabs.mine")}</button>

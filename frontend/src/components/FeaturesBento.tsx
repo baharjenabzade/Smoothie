@@ -29,13 +29,13 @@ function useConnectors(wrap: React.RefObject<HTMLDivElement | null>) {
         const [L, R] = A.l < B.l ? [A, B] : [B, A];
         const vOverlap = Math.min(A.b, B.b) - Math.max(A.t, B.t);
         if (R.l - L.r > 0 && R.l - L.r < 48 && vOverlap > 60) {          // side by side
-          const y = Math.max(A.t, B.t) + vOverlap / 2, x1 = L.r - 14, x2 = R.l + 14, mx = (x1 + x2) / 2;
+          const y = Math.max(A.t, B.t) + vOverlap / 2, x1 = L.r - 8, x2 = R.l + 8, mx = (x1 + x2) / 2;
           out.push({ id: `${a}-${b}`, a: [x1, y - 10], b: [x2, y + 10], d: `M${x1} ${y - 10} C ${mx} ${y - 10}, ${mx} ${y + 10}, ${x2} ${y + 10}` });
         }
         const [T, U] = A.t < B.t ? [A, B] : [B, A];
         const hOverlap = Math.min(A.r, B.r) - Math.max(A.l, B.l);
         if (U.t - T.b > 0 && U.t - T.b < 48 && hOverlap > 60) {          // stacked
-          const x = Math.max(A.l, B.l) + hOverlap / 2, y1 = T.b - 14, y2 = U.t + 14, my = (y1 + y2) / 2;
+          const x = Math.max(A.l, B.l) + hOverlap / 2, y1 = T.b - 8, y2 = U.t + 8, my = (y1 + y2) / 2;
           out.push({ id: `${a}-${b}v`, a: [x - 10, y1], b: [x + 10, y2], d: `M${x - 10} ${y1} C ${x - 10} ${my}, ${x + 10} ${my}, ${x + 10} ${y2}` });
         }
       }

@@ -57,7 +57,7 @@ function WritingHome() {
 
   return (
     <>
-      <PageHeader title={t("nav.writing")} sub={t("writing.sub")}
+      <PageHeader art="notebook" title={t("nav.writing")} sub={t("writing.sub")}
         actions={<Link to="/app/simulator" className="btn btn-secondary"><TimerIcon aria-hidden="true" />{t("nav.simulator")}</Link>} />
 
       <div className="wmodes">

@@ -206,7 +206,7 @@ export default function Vocabulary() {
 
   return (
     <>
-      <PageHeader title={t("vocab.title")} sub={t("vocab.sub")} actions={
+      <PageHeader art="blocks" title={t("vocab.title")} sub={t("vocab.sub")} actions={
         <>
           <button type="button" className="btn btn-primary" onClick={() => setModal("gen")}><Sparkles />{t("vocab.generate")}</button>
           <button type="button" className="btn btn-secondary" onClick={() => setModal("add")}><Plus />{t("vocab.add")}</button>
@@ -256,7 +256,7 @@ export default function Vocabulary() {
         <div className="stack"><Skeleton h={72} r={14} /><Skeleton h={72} r={14} /><Skeleton h={72} r={14} /></div>
       ) : items.length === 0 ? (
         filtered ? <p className="muted">{t("vocab.empty.filtered")}</p> : (
-          <EmptyState art={<Illo name="dictionary" size={150} />} title={t("vocab.empty.title")} body={t("vocab.empty.body")}
+          <EmptyState art={<Illo name="notebook" size={150} />} title={t("vocab.empty.title")} body={t("vocab.empty.body")}
             action={<button type="button" className="btn btn-primary" onClick={() => setModal("gen")}><Sparkles />{t("vocab.generate")}</button>} />
         )
       ) : (

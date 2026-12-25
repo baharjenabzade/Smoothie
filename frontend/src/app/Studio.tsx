@@ -310,7 +310,7 @@ function WordsTab({ add }: { add: boolean }) {
         <SearchBox value={q} onChange={setQ} />
       </Toolbar>
       {list.error ? <ErrorState error={list.error} onRetry={list.reload} /> : !list.data ? <Skeleton h={200} r={14} /> : list.data.items.length === 0 ? (
-        <div className="studio-empty"><Illo name="dictionary" size={140} /><p className="muted">{t("studio.ov.how2")}</p></div>
+        <div className="studio-empty"><Illo name="notebook" size={140} /><p className="muted">{t("studio.ov.how2")}</p></div>
       ) : (
         <ul className="studio-list">
           {list.data.items.map((w) => (
@@ -475,7 +475,7 @@ function DocsTab({ add }: { add: boolean }) {
       <div className="studio-cols">
         <section>
           {list.error ? <ErrorState error={list.error} onRetry={list.reload} /> : !list.data ? <Skeleton h={200} r={14} /> : list.data.length === 0 ? (
-            <div className="studio-empty"><Illo name="library" size={150} /><p className="muted">{t("studio.ov.how4")}</p></div>
+            <div className="studio-empty"><Illo name="books" size={150} /><p className="muted">{t("studio.ov.how4")}</p></div>
           ) : !shown.length ? <p className="muted">{t("studio.noMatch")}</p> : (
             <ul className="studio-list" key={kind}>
               {shown.map((d) => (

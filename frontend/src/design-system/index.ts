@@ -5,7 +5,8 @@
  */
 import "@fontsource/young-serif/latin-400.css";
 import "@fontsource-variable/onest/wght.css";
-import "@fontsource-variable/vazirmatn/wght.css";
+import "@fontsource-variable/baloo-bhaijaan-2/wght.css";
+import "@fontsource-variable/estedad/wght.css";
 import "../styles/tokens.css";
 import "../styles/base.css";
 import "../styles/components.css";

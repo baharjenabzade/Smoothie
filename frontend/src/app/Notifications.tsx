@@ -2,6 +2,7 @@ import { Bell, CalendarClock, Copy, Gift, Megaphone, MessageCircle, MessageSquar
 import { useEffect, useRef, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { reviewTitle } from "../components/ExamReview";
+import { Illo } from "../components/Illustrations";
 import { EmptyState, ErrorState, PageHeader, PageSkeleton, useToast } from "../components/ui";
 import { api } from "../lib/api";
 import { useDocumentTitle, useQuery } from "../lib/hooks";
@@ -89,11 +90,11 @@ export default function Notifications() {
   const items = q.data.items;
   return (
     <>
-      <PageHeader title={t("nav.notifications")} sub={t("notif.sub")} />
+      <PageHeader art="plane" title={t("nav.notifications")} sub={t("notif.sub")} />
       {items.length ? (
         <ul className="notif-list">{items.map((n) => <Item key={n.id} n={n} />)}</ul>
       ) : (
-        <EmptyState icon={<Bell />} title={t("notif.emptyTitle")} body={t("notif.emptyBody")} />
+        <EmptyState art={<Illo name="mug" size={150} />} title={t("notif.emptyTitle")} body={t("notif.emptyBody")} />
       )}
     </>
   );

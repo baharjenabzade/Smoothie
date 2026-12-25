@@ -14,7 +14,7 @@ function rand(seed: number) {
 
 export function HeroTitle({ text, lang }: { text: string; lang: string }) {
   const lines = useMemo(() => {
-    const parts = text.split(/(?<=[.!?؟،,])\s+/);
+    const parts = text.split(/\n|(?<=[.!?؟،,])\s+/);
     return parts.length >= 2 ? [parts[0], parts.slice(1).join(" ")] : [text];
   }, [text]);
 
@@ -32,7 +32,7 @@ export function HeroTitle({ text, lang }: { text: string; lang: string }) {
 
   const fa = lang === "fa";
   return (
-    <h1 className="hero-title" aria-label={text}>
+    <h1 className="hero-title" aria-label={text.replace("\n", " ")}>
       {lines.map((line, li) => (
         <span key={li} className={`ht-line ht-line-${li + 1}`} aria-hidden="true">
           {line.split(" ").map((word, wi, words) => (

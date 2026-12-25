@@ -15,7 +15,7 @@ export default function Shadow() {
   if (q.loading && !q.data) return <PageSkeleton />;
   if (q.error) return <ErrorState error={q.error} onRetry={q.reload} />;
   const a = q.data;
-  const header = <PageHeader title={t("shadow.title")} sub={t("shadow.sub")} />;
+  const header = <PageHeader art="headphones" title={t("shadow.title")} sub={t("shadow.sub")} />;
   if (!a || !a.feedback.model_answer) {
     return <>{header}<EmptyState title={t("shadow.none")} body={t("shadow.noneBody")}
       action={<Link className="btn btn-primary" to="/app/practice">{t("drill.goPractise")}</Link>} /></>;

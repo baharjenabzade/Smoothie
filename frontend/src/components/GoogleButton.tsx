@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useI18n } from "../lib/i18n";
 import { usePrefs } from "../lib/prefs";
 
@@ -6,6 +6,8 @@ import { usePrefs } from "../lib/prefs";
 interface Gsi {
   accounts: { id: {
     initialize: (o: { client_id: string; callback: (r: { credential: string }) => void; ux_mode?: "popup" }) => void;
+    prompt: () => void;
+    cancel: () => void;
     renderButton: (el: HTMLElement, o: Record<string, string | number>) => void;
   } };
 }
@@ -31,11 +33,11 @@ export function GoogleButton({ clientId, register, onCredential }: {
   const box = useRef<HTMLDivElement>(null);
   const cb = useRef(onCredential);
   cb.current = onCredential;
-  const { lang, theme } = usePrefs();
+  const { lang } = usePrefs();
   const { t } = useI18n();
-  // Google's iframe only comes in white, black or blue. In dark mode we draw a brand-violet face and keep
-  // Google's real button invisible on top of it, so clicks and keyboard focus still go to Google.
-  const custom = theme === "dark";
+  // Google's iframe has its own font, size and Persian wording. We draw the face ourselves and keep Google's real
+  // button invisible on top of it, so clicks and keyboard focus still go to Google. No face until that button is there.
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -46,16 +48,18 @@ export function GoogleButton({ clientId, register, onCredential }: {
       // full card width (Google allows 200-400px), so it lines up with the form's own button
       g.accounts.id.renderButton(box.current, {
         type: "standard", size: "large", shape: "rectangular", text: register ? "signup_with" : "signin_with",
-        theme: theme === "dark" ? "filled_black" : "outline", locale: lang,
+        theme: "outline", locale: lang,
         width: Math.max(200, Math.min(400, Math.floor(box.current.clientWidth || 320))),
       });
+      setReady(true);
+      g.accounts.id.prompt();   // "Continue as ..." for people already signed in to Google in this browser
     }).catch(() => { /* blocked or offline: the email form still works */ });
-    return () => { alive = false; };
-  }, [clientId, register, lang, theme]);
+    return () => { alive = false; window.google?.accounts.id.cancel(); };
+  }, [clientId, register, lang]);
 
   return (
-    <div className={`google-btn${custom ? " is-custom" : ""}`}>
-      {custom && (
+    <div className="google-btn">
+      {ready && (
         <span className="google-face" aria-hidden="true">
           <span className="google-g">
             <svg viewBox="0 0 48 48" width="18" height="18">

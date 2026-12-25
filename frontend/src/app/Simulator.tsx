@@ -34,7 +34,7 @@ export default function Simulator() {
 
   return (
     <>
-      <PageHeader title={t("nav.simulator")} sub={t("sim.sub")} />
+      <PageHeader art="computer" title={t("nav.simulator")} sub={t("sim.sub")} />
 
       <h2 className="sim-h">{t("sim.free")}</h2>
       <ul className="sim-free">

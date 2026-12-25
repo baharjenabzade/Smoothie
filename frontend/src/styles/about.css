@@ -2,7 +2,7 @@
 .about-main { width: min(1080px, 100% - 40px); margin: 0 auto; padding: 40px 0 96px; display: grid; gap: var(--s-10); }
 .about-hero { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: var(--s-8); align-items: center; }
 .about-hero-text { display: grid; gap: var(--s-4); align-content: center; }
-.about-hero h1 { margin: 0; font-size: clamp(2.4rem, 5vw, 3.8rem); line-height: 1.05; text-wrap: balance; }
+.about-hero h1 { margin: 0; font-size: clamp(2.1rem, 4.2vw, 3.2rem); line-height: 1.05; text-wrap: balance; }
 .about-lead { margin: 0; font-size: var(--fs-lg); line-height: 1.6; color: var(--ink-2); max-width: 46ch; }
 .about-lanyard { position: relative; height: 620px; isolation: isolate; }
 /* no panel: the card hangs on the page itself, with a soft glow of the palette behind it */

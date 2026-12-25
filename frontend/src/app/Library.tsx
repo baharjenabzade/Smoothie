@@ -132,7 +132,7 @@ export default function Library() {
 
   return (
     <>
-      <PageHeader title={t("library.title")} sub={t("library.sub")}
+      <PageHeader art="globe" title={t("library.title")} sub={t("library.sub")}
         actions={<button type="button" className="btn btn-primary" onClick={() => setEditing("new")}><Plus />{t("library.newGroup")}</button>} />
 
       <div className="row-between" style={{ marginBottom: 24 }}>
@@ -187,7 +187,7 @@ export default function Library() {
       ) : (
         <div role="tabpanel">
           {groups.error ? <ErrorState error={groups.error} onRetry={groups.reload} /> : groups.data!.length === 0 ? (
-            <EmptyState art={<Illo name="community" size={150} />} title={t("library.groups.empty.title")} body={t("library.groups.empty.body")}
+            <EmptyState art={<Illo name="books" size={150} />} title={t("library.groups.empty.title")} body={t("library.groups.empty.body")}
               action={<button type="button" className="btn btn-primary" onClick={() => setEditing("new")}><Plus />{t("library.newGroup")}</button>} />
           ) : (
             <div className="groups">

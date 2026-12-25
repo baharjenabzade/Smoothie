@@ -426,7 +426,7 @@ export default function MockTestPage() {
 
   return (
     <>
-      <PageHeader title={t("mock.title")} sub={running ? undefined : t("mock.sub")} />
+      <PageHeader art="clock" title={t("mock.title")} sub={running ? undefined : t("mock.sub")} />
       {running
         ? <Runner test={running} onFinished={(d) => { setRunning(null); nav(`/app/mock/${d.id}`, { replace: true }); }} />
         : <Intro onStart={setRunning} />}
