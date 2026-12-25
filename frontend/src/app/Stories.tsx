@@ -144,7 +144,7 @@ function MyStories() {
 
   if ((stories.loading && !stories.data) || (topics.loading && !topics.data)) return <PageSkeleton />;
   const groupOf = new Map((topics.data ?? []).flatMap((c) => c.topics.map((tp) => [tp.slug, c.key] as const)));
-  const storyArt = (slug?: string) => { const g = slug ? TOPIC_ART[slug] ?? STORY_ART[groupOf.get(slug) ?? ""] : undefined; return g ? `/story-art/${g}.webp` : undefined; };
+  const storyArt = (slug?: string) => { const g = slug ? TOPIC_ART[slug] ?? STORY_ART[groupOf.get(slug) ?? ""] : undefined; return g ? `/story-art/${g}.webp?v=2` : undefined; };
   if (stories.error || topics.error) return <ErrorState error={stories.error || topics.error} onRetry={() => { stories.reload(); topics.reload(); }} />;
 
   return (

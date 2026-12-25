@@ -94,7 +94,7 @@ export default function Notifications() {
       {items.length ? (
         <ul className="notif-list">{items.map((n) => <Item key={n.id} n={n} />)}</ul>
       ) : (
-        <EmptyState art={<Illo name="mug" size={150} />} title={t("notif.emptyTitle")} body={t("notif.emptyBody")} />
+        <EmptyState art={<Illo name="bored" size={220} />} title={t("notif.emptyTitle")} body={t("notif.emptyBody")} />
       )}
     </>
   );

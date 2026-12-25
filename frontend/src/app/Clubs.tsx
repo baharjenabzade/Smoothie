@@ -3,7 +3,6 @@ import { useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { NewSessionForm, PersonCard } from "../components/Community";
 import { Cover, Illo } from "../components/Illustrations";
-import { ClubsCrowd } from "../components/ClubsCrowd";
 import { ConfirmDialog, EmptyState, ErrorState, Field, Modal, PageHeader, PageSkeleton, Skeleton, useToast } from "../components/ui";
 import { api } from "../lib/api";
 import { useAuth } from "../lib/auth";
@@ -276,10 +275,7 @@ export default function Clubs() {
   if (!tabs.includes(tab)) return <PageSkeleton />;
   return (
     <>
-      <div className="clubs-hero">
-        <ClubsCrowd />
-        <PageHeader title={t("clubs.title")} sub={t("clubs.sub")} />
-      </div>
+      <PageHeader art="clubs" title={t("clubs.title")} sub={t("clubs.sub")} />
       <div className="seg" role="tablist" aria-label={t("clubs.title")} style={{ marginBottom: 24 }}>
         {tabs.map((k) => (
           <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setParams(k === "clubs" ? {} : { tab: k }, { replace: true })}>

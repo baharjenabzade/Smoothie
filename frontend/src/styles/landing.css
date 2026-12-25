@@ -91,18 +91,11 @@
 @media (max-width: 520px) { .blend-replay { position: static; margin-top: var(--s-3); } .blend { padding: var(--s-5) var(--s-4); } }
 
 /* ---------- sections ---------- */
-.how-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: clamp(12px, 4vw, 48px); padding-block: clamp(48px, 7vw, 88px) clamp(32px, 4vw, 56px); }
-.how-head > div { display: grid; gap: var(--s-3); }
-.how-head h1 { font-size: var(--fs-4xl); line-height: 1.1; }
-:lang(fa) .how-head h1 { line-height: 1.35; }
-.how-head p { font-size: var(--fs-lg); max-width: 60ch; }
-/* the sitting mascot with a pile of books at its feet; the group flips in RTL so it always looks at the title */
-.how-mascot { position: relative; display: flex; align-items: flex-end; width: clamp(150px, 29vw, 350px); margin-inline-end: clamp(0px, 3vw, 40px); }
-.how-mascot img { position: relative; display: block; width: 70%; height: auto; }
-.how-mascot .illo { width: 36%; margin-inline-end: -6%; margin-bottom: 1.5%; }
-.how-mascot::before { content: ""; position: absolute; inset: auto 0 -1.5%; height: 13%; border-radius: 50%; background: radial-gradient(closest-side, rgb(45 28 110 / .5), transparent); }
-[dir="rtl"] .how-mascot img { transform: scaleX(-1); }
-@media (max-width: 520px) { .how-head { grid-template-columns: 1fr; gap: var(--s-5); padding-block: var(--s-8) var(--s-5); } .how-mascot { width: 210px; margin: 0; justify-self: center; } }
+.how-head { position: relative; display: grid; align-content: center; min-height: inherit; }
+.how-head > div { display: grid; gap: var(--s-4); width: 46%; margin-inline-end: auto; }
+.how-head h1 { color: #fbf6ee; font-size: clamp(2.25rem, 1.1rem + 3.4vw, 4.25rem); line-height: 1.12; text-wrap: balance; text-shadow: 0 3px 14px rgb(20 10 60 / .45); }
+:lang(fa) .how-head h1 { line-height: 1.4; }
+.how-head p { color: #ffc9ae; font-size: var(--fs-lg); line-height: 1.7; }
 .section { padding-block: clamp(48px, 6.4vw, 84px); border-top: 1px solid var(--line); }
 .section-title { font-size: clamp(1.625rem, 1.35rem + 0.9vw, 2.125rem); max-width: 22ch; }
 .section-intro { display: grid; gap: var(--s-3); max-width: 60ch; }
@@ -1061,15 +1054,15 @@ mark.hw-link { background: linear-gradient(var(--mk-link), var(--mk-link)) no-re
 .final.has-gl::before { display: none; }
 @media (prefers-reduced-motion: reduce) { .fc-gradient { transition: none; } }
 /* ---------- how it works: one colour per section, joined by the logo's wave ---------- */
-.how-top { --under: calc(clamp(28px, 4.5vw, 60px) + clamp(32px, 4vw, 56px)); --rise: clamp(44px, 6.5vw, 84px);
-  position: relative; isolation: isolate; background: var(--accent-soft); margin-top: -60px; padding: 60px 0 clamp(28px, 4.5vw, 60px); }   /* 60px: runs up under the top bar */
-@media (max-width: 520px) { .how-top { --under: calc(28px + var(--s-5)); } }
-/* the ground: a hill whose crest passes behind the mascot, so its feet and the books rest on the slope */
-.how-top::before { content: ""; position: absolute; z-index: -1; inset: auto 0 0; height: calc(var(--under) + var(--rise)); background: linear-gradient(#d9cef7, #c4b5ee);
-  -webkit-mask: var(--hill) 0 0 / 100% 100% no-repeat; mask: var(--hill) 0 0 / 100% 100% no-repeat;
-  --hill: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 100' preserveAspectRatio='none'%3E%3Cpath d='M0 100V46C160 34 330 56 540 44S860 2 1010 2 1140 12 1200 22V100Z'/%3E%3C/svg%3E"); }
-[dir="rtl"] .how-top::before { transform: scaleX(-1); }
-[data-theme="dark"] .how-top::before { background: linear-gradient(#483c8a, #382f6e); }
+/* the user's picture fills the header; the words on it are real text. It is drawn for right-to-left, so English mirrors it. */
+.how-top { position: relative; isolation: isolate; overflow: hidden; background: #33216c; margin-top: -60px; min-height: clamp(440px, 49vw, 860px); }   /* 60px: runs up under the top bar */
+.how-top > img { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 70%; }
+[dir="ltr"] .how-top > img { transform: scaleX(-1); }
+@media (max-width: 699px) {   /* the words first, then the picture's mascot half */
+  .how-top { min-height: 0; padding-top: 60px; }
+  .how-head { padding-block: var(--s-8) 0; } .how-head > div { width: auto; }
+  .how-top > img { position: static; display: block; height: auto; aspect-ratio: 1 / .98; object-position: 0 100%; margin-top: calc(-1 * var(--s-5)); -webkit-mask: linear-gradient(transparent, #000 14%); mask: linear-gradient(transparent, #000 14%); }
+}
 .how-band { --band: var(--bg); position: relative; background: var(--band); padding-bottom: clamp(28px, 4.5vw, 60px); }
 .how-band-peach { --band: var(--peach-soft); }
 [data-theme="dark"] .how-band-peach { --band: var(--coral-soft); }

@@ -39,7 +39,7 @@ def test_unknown_email_and_wrong_password_look_the_same(client):
 
 def test_avatar_must_be_a_built_in_key(client):
     register(client)
-    assert client.patch("/api/account", json={"avatar": "a7"}).json()["avatar"] == "a7"
-    assert client.patch("/api/account", json={"avatar": "a8"}).status_code == 422
+    assert client.patch("/api/account", json={"avatar": "a11"}).json()["avatar"] == "a11"
+    assert client.patch("/api/account", json={"avatar": "a12"}).status_code == 422
     assert client.patch("/api/account", json={"avatar": "https://evil.example/x.png"}).status_code == 422
     assert client.patch("/api/account", json={"avatar": ""}).json()["avatar"] == ""

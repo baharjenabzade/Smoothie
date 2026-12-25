@@ -4,7 +4,6 @@ import { Faq } from "../components/Faq";
 import { FeaturesBento } from "../components/FeaturesBento";
 import { FeatureTour } from "../components/FeatureTour";
 import { FinalCta } from "../components/FinalCta";
-import { Illo } from "../components/Illustrations";
 import { ScrollPath, useInView } from "../components/ScrollPath";
 import { SiteFooter } from "../components/SiteFooter";
 import { SiteNav } from "../components/SiteNav";
@@ -76,13 +75,13 @@ export default function HowItWorks() {
       <a className="skip-link" href="#main">{t("nav.skip")}</a>
       <SiteNav />
       <main id="main">
-        <div className="how-top"><header className="how-head wrap">
-          <div>
+        <div className="how-top">
+          <header className="how-head wrap"><div>
             <h1>{t("how.title")}</h1>
-            <p className="muted">{t("how.sub")}</p>
-          </div>
-          <span className="how-mascot"><Illo name="books" size={320} /><img src="/guide-mascot-sitting.webp" alt="" width={600} height={819} fetchPriority="high" /></span>
-        </header></div>
+            <p>{t("how.sub")}</p>
+          </div></header>
+          <img src="/how-hero.webp?v=3" alt="" width={2688} height={1480} fetchPriority="high" />
+        </div>
 
         <div className="path-zone">
         <ScrollPath />
