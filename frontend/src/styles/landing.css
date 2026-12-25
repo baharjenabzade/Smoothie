@@ -10,14 +10,14 @@
 .site-nav-inner { width: min(var(--content), 100% - 40px); margin-inline: auto; height: 68px;
   display: flex; align-items: center; gap: var(--s-6); }
 .site-links { display: flex; gap: var(--s-6); margin-inline-start: var(--s-4); }
-.site-links a { color: var(--ink-2); text-decoration: none; font-size: var(--fs-sm); font-weight: 520; }
-.site-links a:hover { color: var(--ink); }
+.site-links > a { color: var(--ink-2); text-decoration: none; font-size: var(--fs-sm); font-weight: 520; }
+.site-links > a:hover { color: var(--ink); }
 .site-links-mobile-actions { display: none; }
 .site-actions { margin-inline-start: auto; display: flex; align-items: center; gap: var(--s-1); }
 .site-actions .btn-primary { margin-inline-start: var(--s-2); }
 .show-sm { display: none; }
 
-@media (max-width: 900px) {
+@media (max-width: 1139px) {
   .hide-sm { display: none; }
   .show-sm { display: inline-flex; }
   .site-links {
@@ -26,7 +26,7 @@
     box-shadow: var(--shadow-2); display: none;
   }
   .site-links.is-open { display: flex; }
-  .site-links a { padding: 14px 0; font-size: var(--fs-md); border-bottom: 1px solid var(--line); }
+  .site-links > a { padding: 14px 0; font-size: var(--fs-md); border-bottom: 1px solid var(--line); }
   .site-links-mobile-actions { display: grid; gap: var(--s-2); padding-top: var(--s-4); }
 }
 
@@ -561,20 +561,6 @@
 @media (prefers-reduced-motion: reduce) { .ft-glow { animation: none; } .ft-stage .ft-slide, .ft-icon, .ft-dots i { transition: none; } }
 
 /* pricing */
-.price-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-5); margin-top: var(--s-10); max-width: 900px; }
-@media (max-width: 760px) { .price-cards { grid-template-columns: 1fr; } }
-.price-card { position: relative; overflow: hidden; display: grid; gap: var(--s-4); align-content: start; padding: var(--s-8); border-radius: var(--r-lg); background: var(--surface); border: 1px solid var(--line); }
-.price-card h3 { display: inline-flex; align-items: center; gap: 8px; font-size: var(--fs-2xl); }
-.price-card h3 svg { color: var(--coral); }
-.price-card.is-premium { border-color: var(--violet); }
-.price-card.is-premium::before { content: ""; position: absolute; inset-inline: 0; top: 0; height: 4px; background: var(--blend); }
-.price-card .price { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s-2); }
-.price-card .price b { font-family: var(--font-display); font-weight: 400; font-size: var(--fs-3xl); white-space: nowrap; }
-.price-card .price span { color: var(--ink-3); }
-.price-card .btn { justify-self: start; margin-top: var(--s-2); }
-.price-card .plan-list { list-style: none; display: grid; gap: var(--s-2); }
-.price-card .plan-list li { display: flex; gap: var(--s-2); }
-.price-card .plan-list svg { width: 18px; height: 18px; color: var(--success); flex: none; margin-top: 3px; }
 .feature > svg.feature-art { width: 150px; height: auto; margin-bottom: var(--s-2); margin-inline-start: -8px; }
 
 /* ---------- speaking parts: expanding cards with generated scenes ---------- */

@@ -7,7 +7,7 @@ import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { CrashGuard } from "../components/CrashGuard";
 import { LookupProvider } from "../components/Dictionary";
 import { LangToggle, Logo, Modal, ThemeToggle, useAct } from "../components/ui";
-import { api } from "../lib/api";
+import { api, setUpgradeHandler } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { Onboarding } from "../components/Onboarding";
 import { useI18n, type Key } from "../lib/i18n";
@@ -78,6 +78,12 @@ export default function AppLayout() {
   useEffect(() => {
     if (sessionExpired) nav("/login", { replace: true, state: { from: loc.pathname } });
   }, [sessionExpired, nav, loc.pathname]);
+
+  // a used-up free limit or a Premium-only test, anywhere in the app, opens the pricing page
+  useEffect(() => {
+    setUpgradeHandler((why) => nav("/app/plans", { state: { why } }));
+    return () => setUpgradeHandler(null);
+  }, [nav]);
 
   const doLogout = () => act(async () => {
     await logout();

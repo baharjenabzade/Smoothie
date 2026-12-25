@@ -191,6 +191,7 @@ def recent_work(db: Session, user: User, limit: int = 6) -> list[dict]:
 
 
 def dashboard(db: Session, user: User) -> dict:
+    from app.services.exam_review import for_dashboard
     answers = _user_answers(db, user)
     today = datetime.now(timezone.utc).date()
     dates = {_as_date(a.created_at) for a in answers}
@@ -238,6 +239,7 @@ def dashboard(db: Session, user: User) -> dict:
         "recent_sessions": [session_summary(s) for s in sessions],
         "recommendations": recommendations(db, user, answers, patterns),
         "exam_date": user.exam_date,
+        "exam_review": for_dashboard(db, user),
         "today": today_plan(db, user, answers, patterns, vocab_count),
         **skill_overview(db, user, answers, current),
         "recent_work": recent_work(db, user),

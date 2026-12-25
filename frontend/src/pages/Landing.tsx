@@ -1,4 +1,4 @@
-import { ArrowRight, BookOpen, Check, Clock, Headphones, Lock, MessageCircle, Mic, PenLine, RotateCcw, Sparkles, Target, X } from "lucide-react";
+import { ArrowRight, BookOpen, Check, Clock, Headphones, Lock, MessageCircle, Mic, PenLine, RotateCcw, Target, X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { HeroDeck } from "../components/HeroDeck";
@@ -12,9 +12,7 @@ import { LiquidMetalButton } from "../components/LiquidMetalButton";
 import { ExpandingCards } from "../components/ExpandingCards";
 import { SceneFamiliar, SceneListening, SceneReading, SceneWriting } from "../components/PartScenes";
 import { ScrollPath, useInView } from "../components/ScrollPath";
-import { api } from "../lib/api";
-import { usePrefersReducedMotion, useQuery } from "../lib/hooks";
-import { money } from "../lib/format";
+import { usePrefersReducedMotion } from "../lib/hooks";
 import { useAuth } from "../lib/auth";
 import { useDocumentTitle } from "../lib/hooks";
 import { useI18n, type Key } from "../lib/i18n";
@@ -253,8 +251,6 @@ export function Landing() {
   useDocumentTitle("");
   const start = user ? "/app/practice" : "/register";
   const [stepsRef, stepsSeen] = useInView<HTMLOListElement>(0.5);
-  const plans = useQuery(() => api.plans(), []);
-  const locale = lang === "fa" ? "fa-IR" : "en-GB";
   const [intro, setIntro] = useState(shouldPlayIntro);
   const endIntro = useCallback(() => setIntro(false), []);
 
@@ -353,39 +349,6 @@ export function Landing() {
             <p className="muted">{t("landing.modes.sub")}</p>
           </div>
           <ModeCompare start={user ? "/app/simulator" : "/register"} />
-        </section>
-
-        <section id="pricing" className="section wrap" data-station>
-          <div className="section-intro">
-            <h2 className="section-title">{t("landing.pricing.title")}</h2>
-            <p className="muted">{t("landing.pricing.sub")}</p>
-          </div>
-          <div className="price-cards">
-            <article className="price-card">
-              <h3>{t("plan.free")}</h3>
-              <p className="price"><b>{plans.data ? money(0, plans.data.currency, locale) : "0"}</b></p>
-              <ul className="plan-list">
-                {plans.data && (["text_evaluation", "voice_evaluation", "story_adapt"] as const).map((k) => (
-                  <li key={k}><Check aria-hidden="true" />{t(({ text_evaluation: "plans.f.text", voice_evaluation: "plans.f.voice", story_adapt: "plans.f.adapt" } as const)[k], { n: plans.data!.free_limits[k] })}</li>
-                ))}
-                <li><Check aria-hidden="true" />{t("plans.f.always")}</li>
-              </ul>
-              <Link className="btn btn-secondary btn-lg" to={start}>{t("landing.pricing.free.cta")}</Link>
-            </article>
-            <article className="price-card is-premium">
-              <h3><Sparkles aria-hidden="true" />{t("plan.premium")}</h3>
-              {plans.data && (
-                <p className="price"><b>{money(plans.data.monthly, plans.data.currency, locale)}</b><span>{t("plans.perMonth")}</span></p>
-              )}
-              {plans.data && <p className="subtle">{money(plans.data.yearly, plans.data.currency, locale)} {t("plans.perYear")}</p>}
-              <ul className="plan-list">
-                <li><Check aria-hidden="true" />{t("plans.f.unlimited")}</li>
-                <li><Check aria-hidden="true" />{t("plans.f.unlimitedAI")}</li>
-                <li><Check aria-hidden="true" />{t("landing.more.missions.body")}</li>
-              </ul>
-              <Link className="btn btn-primary btn-lg" to={user ? "/app/plans" : "/register"}>{t("landing.pricing.premium.cta")}</Link>
-            </article>
-          </div>
         </section>
 
         <LandingReviews />

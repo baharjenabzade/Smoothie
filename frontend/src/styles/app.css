@@ -1596,6 +1596,21 @@ mark.cefr-C { font-weight: 600; }
   .drill-verdict { animation: rp-in 260ms cubic-bezier(.23, 1, .32, 1) both; }
 }
 
+/* ---------- review before the exam (dashboard) ---------- */
+.today-head .badge { flex: none; white-space: nowrap; text-transform: none; }
+.review-list { list-style: none; margin: 0; padding: 0; display: grid; }
+.review-list li { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: var(--s-3); align-items: center; padding: var(--s-3) 0; border-top: 1px solid var(--line); }
+.review-text { display: grid; gap: 4px; min-width: 0; }
+.review-text b { font-weight: 600; font-size: var(--fs-sm); }
+.review-text .subtle { font-size: var(--fs-xs); }
+.review-words { display: flex; flex-wrap: wrap; gap: 4px var(--s-4); margin: 0; font-size: var(--fs-sm); overflow-wrap: anywhere; }
+.review-words del { color: var(--ink-3); text-decoration-color: var(--coral); }
+.review-words ins { text-decoration: none; font-weight: 600; color: var(--success); }
+@media (max-width: 560px) {
+  .review-list li { grid-template-columns: 34px minmax(0, 1fr); }
+  .review-list .btn { grid-column: 2; justify-self: start; }
+}
+
 /* ---------- today's plan (dashboard) ---------- */
 .today { display: grid; gap: var(--s-3); margin-bottom: var(--s-6); padding: var(--s-5) var(--s-6); border-radius: var(--r-lg);
   background: var(--surface); border: 1px solid var(--line); }

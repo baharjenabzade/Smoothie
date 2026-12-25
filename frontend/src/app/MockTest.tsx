@@ -357,7 +357,7 @@ function Intro({ onStart }: { onStart: (t: MockDetail) => void }) {
         <div className="mk-hero-cta">
           {!canRecord ? <div className="alert alert-warning">{t("rec.unsupported")}</div> : (
             <>
-              <button type="button" className="btn btn-primary btn-lg" onClick={start} disabled={busy || out}>
+              <button type="button" className="btn btn-primary btn-lg" onClick={start} disabled={busy}>
                 {busy ? <span className="spinner" aria-hidden="true" /> : <Mic />}{t("mock.start")}
               </button>
               <span className="subtle">

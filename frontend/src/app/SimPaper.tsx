@@ -1,5 +1,5 @@
-import { ArrowLeft, BookOpen, Clock, Headphones, Lock, PenLine, Play, Sparkles, Target } from "lucide-react";
-import { Link, useParams } from "react-router-dom";
+import { ArrowLeft, BookOpen, Clock, Headphones, PenLine, Play, Target } from "lucide-react";
+import { Link, Navigate, useParams } from "react-router-dom";
 import { EmptyState, ErrorState, PageHeader, PageSkeleton } from "../components/ui";
 import { api } from "../lib/api";
 import { useDocumentTitle, useQuery } from "../lib/hooks";
@@ -22,6 +22,7 @@ export default function SimPaperPage() {
   if (q.error) return <ErrorState error={q.error} onRetry={q.reload} />;
   if (!q.data) return <PageSkeleton />;
   const p = q.data;
+  if (p.status === "locked") return <Navigate to="/app/plans" replace state={{ why: "premium_required" }} />;
   const skills = ORDER.filter((s) => p.sections[s]);
   const total = skills.reduce((n, s) => n + (p.sections[s]?.minutes ?? 0), 0);
   const first = skills[0] && p.sections[skills[0]]!.slug;
@@ -34,17 +35,6 @@ export default function SimPaperPage() {
         sub={skills.length ? `${skills.map((s) => t(`sim.skill.${s}`)).join(" · ")} · ${t("sim.total", { h: fmt.num(Math.floor(total / 60)), m: fmt.num(total % 60) })}` : undefined} />
 
       {p.status === "soon" && <EmptyState title={t("sim.soonTitle")} body={t("sim.soonBody")} />}
-
-      {p.status === "locked" && (
-        <div className="panel sim-lock">
-          <Lock aria-hidden="true" />
-          <div>
-            <h2>{t("sim.lockedTitle")}</h2>
-            <p className="muted">{t("sim.lockedBody")}</p>
-          </div>
-          <Link to="/app/plans" className="btn btn-primary"><Sparkles aria-hidden="true" />{t("sim.unlock")}</Link>
-        </div>
-      )}
 
       {p.status === "open" && first && (
         <>

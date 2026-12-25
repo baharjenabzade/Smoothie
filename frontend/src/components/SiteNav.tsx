@@ -14,7 +14,7 @@ export function SiteNav() {
   const path = useLocation().pathname;
   const home = path === "/";   // on other pages the section links point back to the homepage
   const btnRef = useRef<HTMLButtonElement>(null);
-  const links: [string, Key][] = [["#parts", "landing.nav.parts"], ["#features", "landing.nav.features"], ["#beyond", "landing.nav.beyond"], ["#pricing", "landing.nav.pricing"], ["#faq", "landing.nav.faq"]];
+  const links: [string, Key][] = [["#parts", "landing.nav.parts"], ["#features", "landing.nav.features"], ["#beyond", "landing.nav.beyond"]];
 
   useEffect(() => {
     if (!open) return;
@@ -37,6 +37,7 @@ export function SiteNav() {
               <Link className="btn btn-primary btn-block" to="/app">{t("landing.nav.open")}</Link>
             ) : (
               <>
+                <Link className="btn btn-secondary btn-block" to="/level-test">{t("landing.nav.level")}</Link>
                 <Link className="btn btn-secondary btn-block" to="/login">{t("landing.nav.login")}</Link>
                 <Link className="btn btn-primary btn-block" to="/register">{t("landing.nav.start")}</Link>
               </>
@@ -51,6 +52,7 @@ export function SiteNav() {
           ) : (
             <>
               <Link className="btn btn-quiet hide-sm" to="/login">{t("landing.nav.login")}</Link>
+              <Link className="btn btn-secondary hide-sm" to="/level-test">{t("landing.nav.level")}</Link>
               <Link className="btn btn-primary hide-sm" to="/register">{t("landing.nav.start")}</Link>
             </>
           )}

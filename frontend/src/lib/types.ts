@@ -173,10 +173,16 @@ export interface Dashboard {
   recommendations: Recommendation[];
   exam_date: string | null;
   today?: TodayPlan;
+  /** only in the last two weeks before the exam */
+  exam_review?: { days_left: number; items: ReviewItem[] } | null;
   overall: { band: number | null; from: number };
   skills: Record<SkillName, { band: number | null; count: number; history: number[]; last: string | null }>;
   recent_work: RecentWork[];
 }
+export type ReviewItem =
+  | { kind: "spelling"; skill: SkillName; words: { given: string; answer: string }[] }
+  | { kind: "question_type"; skill: SkillName; type: string; correct: number; total: number }
+  | { kind: "grammar"; skill: SkillName; category: string; count: number; example: { original: string; correction: string } };
 export type SkillName = "speaking" | "writing" | "reading" | "listening";
 export interface RecentWork {
   kind: SkillName; id: number; title: string; band: number | null; created_at: string;
@@ -429,12 +435,12 @@ export interface MemorableResult {
 
 export type NotificationKind =
   | "partner_request" | "partner_accepted" | "room_invite" | "room_message" | "club_reply"
-  | "discount" | "premium" | "referral_joined" | "news" | "teacher_note";
+  | "discount" | "premium" | "referral_joined" | "news" | "teacher_note" | "exam_reminder";
 
 export interface AppNotification {
   id: number;
   kind: NotificationKind;
-  data: Record<string, string | number | null>;
+  data: Record<string, string | number | null> & { items?: ReviewItem[] };
   title: string;
   body: string;
   link: string;

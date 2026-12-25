@@ -1,7 +1,7 @@
 import { ArrowLeft, ArrowRight, Check, Eraser, Highlighter, Pause, Play, RotateCcw, Settings, Volume2, X } from "lucide-react";
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
-import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { ConfirmDialog, EmptyState, ErrorState, PageSkeleton, useAct } from "../components/ui";
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { ConfirmDialog, ErrorState, PageSkeleton, useAct } from "../components/ui";
 import { SimReview } from "../components/SimReview";
 import { WritingChart } from "../components/WritingChart";
 import { api, ApiError } from "../lib/api";
@@ -289,12 +289,7 @@ export default function Exam() {
   useDocumentTitle(q.data?.title ?? "IELTS");
   const back = paperId ? `/app/simulator/${paperId}` : "/app/simulator";
   if (q.error instanceof ApiError && q.error.code === "premium_required") {
-    return (
-      <div className="exam-err">
-        <EmptyState title="This test is part of Premium" body="Upgrade to open every Cambridge test."
-          action={<Link to="/app/plans" className="btn btn-primary">See plans</Link>} />
-      </div>
-    );
+    return <Navigate to="/app/plans" replace state={{ why: "premium_required" }} />;
   }
   if (q.error) return <div className="exam-err"><ErrorState error={q.error} onRetry={q.reload} /></div>;
   if (!q.data) return <PageSkeleton />;

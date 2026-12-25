@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { BandChart } from "../components/BandChart";
 import { TodayPlan } from "../components/TodayPlan";
 import { BandPath } from "../components/BandPath";
+import { ExamReview } from "../components/ExamReview";
 import { GoalCard } from "../components/GoalCard";
 import { OnlineClasses } from "../components/OnlineClasses";
 import { SkillBoard } from "../components/SkillBoard";
@@ -68,6 +69,7 @@ export default function Dashboard() {
       setUser(u);
       q.setData((prev) => prev && { ...prev, estimate: { ...prev.estimate, target: u.target_band }, exam_date: u.exam_date });
       toast(t("dash.saved"));
+      if ("exam_date" in patch) q.reload();  // a near date brings the review list
     } catch {
       toast(t("error.generic"));
     } finally {
@@ -83,6 +85,8 @@ export default function Dashboard() {
     <>
       <PageHeader title={t(greetingKey(), { name: first })} sub={summary}
         actions={<Link className="btn btn-primary" to="/app/practice">{t("nav.startPractice")}</Link>} />
+
+      {d.exam_review && <ExamReview days={d.exam_review.days_left} items={d.exam_review.items} />}
 
       <SkillBoard d={d} />
 
@@ -202,7 +206,7 @@ export default function Dashboard() {
       <section aria-labelledby="recent-h">
         <div className="row-between" style={{ marginBottom: 8 }}>
           <h2 className="h-sec" id="recent-h" style={{ margin: 0 }}>{t("dash.recent")}</h2>
-          {d.recent_sessions.length > 0 && <Link to="/app/history">{t("action.viewAll")}</Link>}
+          {d.recent_sessions.length > 0 && <Link className="btn btn-secondary btn-sm" to="/app/history">{t("action.viewAll")}<ArrowRight className="flip" aria-hidden="true" /></Link>}
         </div>
         {d.recent_work.length === 0 ? (
           <EmptyState title={t("dash.recent.empty")} />

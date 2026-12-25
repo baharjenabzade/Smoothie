@@ -1,3 +1,4 @@
+from sqlalchemy import delete
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy.orm import Session
 
@@ -5,7 +6,8 @@ from app.core.config import get_settings
 from app.core.deps import get_current_user
 from app.core.security import hash_password, verify_password
 from app.db import get_db
-from app.models import User
+from app.models import Notification, User
+from app.services import exam_review
 from app.schemas import AccountUpdate, DeleteAccountIn, PasswordChange, UserOut
 
 router = APIRouter(prefix="/account", tags=["account"])
@@ -25,10 +27,10 @@ def update_account(data: AccountUpdate, user: User = Depends(get_current_user), 
         user.discoverable = data.discoverable
     if data.show_band is not None:
         user.show_band = data.show_band
-    if data.clear_exam_date:
-        user.exam_date = None
-    elif data.exam_date is not None:
-        user.exam_date = data.exam_date
+    exam_date = None if data.clear_exam_date else data.exam_date or user.exam_date
+    if exam_date != user.exam_date:
+        user.exam_date = exam_date  # reminders about the old date go; the new date gets its own
+        db.execute(delete(Notification).where(Notification.user_id == user.id, Notification.kind == exam_review.KIND))
     db.commit()
     db.refresh(user)
     return user

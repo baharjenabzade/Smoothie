@@ -83,7 +83,7 @@ export default function Simulator() {
                     const has = SKILLS.filter((k) => p.sections[k]);
                     return (
                       <li key={p.id}>
-                        <Link to={`/app/simulator/${p.id}`} className={`sim-test is-${p.status}`}
+                        <Link to={p.status === "locked" ? "/app/plans" : `/app/simulator/${p.id}`} state={p.status === "locked" ? { why: "premium_required" } : undefined} className={`sim-test is-${p.status}`}
                           aria-label={`${p.title} · ${has.map((k) => t(`sim.skill.${k}`)).join("، ")}${p.status === "locked" ? ` · ${t("sim.locked")}` : ""}`}>
                           <span className="sim-test-top">
                             {label}

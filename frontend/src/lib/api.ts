@@ -4,7 +4,7 @@ import type {
   DrillItem,  MockAllowance, MockDetail, MockSummary,
   CefrLevel, CuratedWord, Deck, Suggestion, Highlight, HighlightedAnswer, PublicReview, ReviewsOut, ImportResult, RagHit, StudioContent, StudioDoc, StudioOverview, StudioQuestion,
   AdaptResult, AnswerOut, Billing, Checkout, Club, ClubDetail, ClubPost, Cluster, ContentDetail, ContentSummary, Dashboard,
-  DictResult, GenerateResult, CoachState, Group, Insights, MissionsOverview, PartnersOut, PublicPlans, PublicUser, QuestionDetail,
+  DictResult, GenerateResult, CoachState, Group, Insights, MissionsOverview, PartnersOut, PublicUser, QuestionDetail,
   SimMark, SimResult, SimTest, SimPaper, WritingAnswer, WritingHighlighted, WritingPrompt,
   QuestionOut, RoomDetail, RoomMessage, RoomSummary, SessionDetail, SessionSummary, Story, StoryDetail, User, VocabItem, VocabPage, QuizAnswerResult, QuizStart, VocabQuizOverview, LevelQuestion, LevelResult, OnboardingIn, StudioMember, SiteStats, StudentProfile, StudentWork, TeacherNote } from "./types";
 
@@ -25,6 +25,13 @@ export class ApiError extends Error {
 let onUnauthorized: (() => void) | null = null;
 export function setUnauthorizedHandler(fn: () => void) {
   onUnauthorized = fn;
+}
+
+/** Where a Premium limit leads: the app shell sends the learner to the pricing page. */
+export type Upgrade = "quota_reached" | "premium_required";
+let onUpgrade: ((why: Upgrade) => void) | null = null;
+export function setUpgradeHandler(fn: typeof onUpgrade) {
+  onUpgrade = fn;
 }
 
 type Query = Record<string, string | number | boolean | undefined | null | (string | number)[]>;
@@ -68,6 +75,7 @@ async function request<T>(method: string, path: string, body?: unknown, query?: 
       ? new ApiError(res.status, d.code ?? "error", d.message ?? "Something went wrong.", d.fields ?? {}, d.retryable ?? true)
       : new ApiError(res.status, "error", typeof d === "string" ? d : "Something went wrong. Try again.");
     if (res.status === 401 && path !== "/auth/login" && path !== "/auth/me") onUnauthorized?.();
+    if (err.code === "quota_reached" || err.code === "premium_required") onUpgrade?.(err.code);
     throw err;
   }
   return data as T;
@@ -195,7 +203,6 @@ export const api = {
   listen: (q: Query, s?: AbortSignal) => get<{ items: ContentSummary[] }>("/listen", q, s),
   listenItem: (slug: string) => get<ContentDetail>(`/listen/${slug}`),
   completeListen: (slug: string) => post<void>(`/listen/${slug}/complete`),
-  plans: () => get<PublicPlans>("/plans"),
   billing: () => get<Billing>("/billing"),
   checkout: (interval: "monthly" | "yearly", code?: string) => post<Checkout>("/billing/checkout", { interval, code: code || undefined }),
   pay: (interval: "monthly" | "yearly", code?: string) => post<{ redirect_url: string }>("/billing/pay", { interval, code: code || undefined }),

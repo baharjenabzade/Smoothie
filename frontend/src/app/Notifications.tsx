@@ -1,6 +1,7 @@
-import { Bell, Copy, Gift, Megaphone, MessageCircle, MessageSquareText, Sparkles, UserCheck, UserPlus, UsersRound } from "lucide-react";
+import { Bell, CalendarClock, Copy, Gift, Megaphone, MessageCircle, MessageSquareText, Sparkles, UserCheck, UserPlus, UsersRound } from "lucide-react";
 import { useEffect, useRef, type ReactNode } from "react";
 import { Link } from "react-router-dom";
+import { reviewTitle } from "../components/ExamReview";
 import { EmptyState, ErrorState, PageHeader, PageSkeleton, useToast } from "../components/ui";
 import { api } from "../lib/api";
 import { useDocumentTitle, useQuery } from "../lib/hooks";
@@ -9,7 +10,7 @@ import type { AppNotification, NotificationKind } from "../lib/types";
 
 const ICONS: Record<NotificationKind, typeof Bell> = {
   partner_request: UserPlus, partner_accepted: UserCheck, room_invite: UsersRound, room_message: MessageCircle, club_reply: MessageCircle,
-  discount: Gift, premium: Sparkles, referral_joined: UserPlus, news: Megaphone, teacher_note: MessageSquareText,
+  discount: Gift, premium: Sparkles, referral_joined: UserPlus, news: Megaphone, teacher_note: MessageSquareText, exam_reminder: CalendarClock,
 };
 
 function Item({ n }: { n: AppNotification }) {
@@ -34,6 +35,10 @@ function Item({ n }: { n: AppNotification }) {
     case "premium": title = t("notif.premium", { date: d.until ? fmt.dateShort(s("until")) : "—" }); break;
     case "teacher_note": title = t(`notif.teacher.${s("work") || "general"}` as Key, { name: s("name") }); break;
     case "referral_joined": title = t("notif.referral", { name: s("name") }); break;
+    case "exam_reminder":
+      title = t("notif.exam", { date: fmt.dateShort(s("exam_date")) });
+      body = d.items?.length ? [t("notif.examReview"), ...d.items.map((i) => `• ${reviewTitle(i, t)}${i.kind === "spelling" ? `: ${i.words.map((w) => w.answer).join(", ")}` : ""}`)].join("\n") : t("review.empty");
+      break;
     case "discount":
       title = t("notif.discount", { pct: s("percent") });
       body = d.expires_at ? t("notif.discountUntil", { date: fmt.dateShort(s("expires_at")) }) : "";

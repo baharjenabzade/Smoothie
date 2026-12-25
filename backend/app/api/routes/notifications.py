@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from app.core.deps import get_current_user
 from app.db import get_db
 from app.models import Notification, User
+from app.services import exam_review
 from app.services import notifications as svc
 
 router = APIRouter(prefix="/notifications", tags=["notifications"])
@@ -42,6 +43,7 @@ def list_notifications(limit: int = Query(50, ge=1, le=100), user: User = Depend
 
 @router.get("/unread")
 def unread(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    exam_review.remind(db, user)  # the app asks for this every minute, so no scheduler is needed
     return {"unread": svc.unread_count(db, user.id)}
 
 

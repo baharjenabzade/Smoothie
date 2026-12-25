@@ -169,6 +169,9 @@ export default function Practice() {
   async function submit() {
     if (!question || busy) return;
     if (wordCount(text) < 5) { setTooShort(true); textRef.current?.focus(); return; }
+    // a used-up limit opens the pricing page: keep the answer, and let Back return to this question
+    localStorage.setItem(DRAFT(question.id), text);
+    window.history.replaceState(window.history.state, "", `?q=${question.id}`);
     setBusy(true); setSlow(false); setSubmitError(null); setTooShort(false);
     const slowTimer = setTimeout(() => setSlow(true), 12000);
     try {

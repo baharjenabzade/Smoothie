@@ -1,8 +1,8 @@
 import { Check, Sparkles } from "lucide-react";
 import { useState, type FormEvent } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { ErrorState, Meter, PageHeader, PageSkeleton } from "../components/ui";
-import { api, ApiError } from "../lib/api";
+import { api, ApiError, type Upgrade } from "../lib/api";
 import { useDocumentTitle, useQuery } from "../lib/hooks";
 import { useI18n, type Key } from "../lib/i18n";
 import type { Checkout, QuotaKind } from "../lib/types";
@@ -26,6 +26,7 @@ export default function Plans() {
   const locale = lang === "fa" ? "fa-IR" : "en-GB";
   // back from the gateway: /app/plans?payment=success|cancelled|failed|pending
   const [params, setParams] = useSearchParams();
+  const why = (useLocation().state as { why?: Upgrade } | null)?.why;  // sent here by a limit
   const returned = params.get("payment") as "success" | "cancelled" | "failed" | "pending" | null;
 
   if (b.loading && !b.data) return <PageSkeleton />;
@@ -65,6 +66,7 @@ export default function Plans() {
     <>
       <PageHeader title={t("plans.title")} sub={t("plans.sub")} />
       {d.open_beta && <div className="alert alert-info" role="status" style={{ marginBottom: 20 }}>{t("plans.beta")}</div>}
+      {why && !premium && !returned && <div className="alert alert-info" role="status" style={{ marginBottom: 20 }}>{t(why === "premium_required" ? "sim.lockedBody" : "error.quota_reached")}</div>}
       {returned && (
         <div className={`alert ${returned === "success" ? "alert-success" : returned === "cancelled" ? "alert-info" : "alert-error"}`} role="status" style={{ marginBottom: 20 }}>
           <div className="alert-body">

@@ -145,7 +145,13 @@ function Writer({ id }: { id: string }) {
       sent.current = true;
       try { localStorage.removeItem(draftKey); } catch { /* storage off */ }
       nav(`/app/writing/answers/${a.id}`, { replace: true });
-    } catch (x) { setErr(x); } finally { setBusy(false); }
+    } catch (x) {
+      setErr(x);
+      // the limit opens the pricing page: keep an exam-mode answer as a draft, after any draft already there
+      if (exam && x instanceof ApiError && x.code === "quota_reached") try {
+        localStorage.setItem(draftKey, [localStorage.getItem(draftKey), text].filter(Boolean).join("\n\n"));
+      } catch { /* storage off */ }
+    } finally { setBusy(false); }
   }
   // exam mode: the paper is collected when time is up
   useEffect(() => { if (exam && p && left === 0 && !sent.current && words(text) >= 20) submit(); }, [left]); // eslint-disable-line react-hooks/exhaustive-deps
