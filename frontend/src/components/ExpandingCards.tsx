@@ -1,15 +1,13 @@
 import { useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 
 export interface ExpandingCardItem {
-  id: string;
+  id: string;           // also picks the card colour (.xcard-<id>)
   title: string;
   kicker: string;       // e.g. "Part 1 · 4–5 minutes"
   description: string;
-  art: ReactNode;       // generated scene
-  icon: ReactNode;
+  image: string;
   numeral: string;
   action?: ReactNode;
-  tone: "violet" | "coral" | "peach";
 }
 
 /**
@@ -38,17 +36,15 @@ export function ExpandingCards({ items, defaultIndex = 0, label }: { items: Expa
       {items.map((it, i) => {
         const on = i === active;
         return (
-          <li key={it.id} className={`xcard tone-${it.tone}`} data-active={on}
+          <li key={it.id} className={`xcard xcard-${it.id}`} data-active={on}
             onMouseEnter={(e) => { if (window.matchMedia("(hover: hover) and (pointer: fine)").matches && e.buttons === 0) setActive(i); }}>
-            <div className="xcard-aurora" aria-hidden="true" />
-            <div className="xcard-art">{it.art}</div>
+            <div className="xcard-art"><img src={it.image} width={936} height={656} alt="" loading="lazy" decoding="async" /></div>
             <button ref={(el) => { refs.current[i] = el; }} type="button" className="xcard-hit" aria-expanded={on}
               aria-controls={`xcard-${it.id}`} onClick={() => setActive(i)} onFocus={() => setActive(i)} onKeyDown={(e) => onKey(e, i)}>
               <span className="sr-only">{it.kicker}: {it.title}</span>
             </button>
             <span className="xcard-spine" aria-hidden="true"><b>{it.numeral}</b><span>{it.title}</span></span>
             <div className="xcard-body" id={`xcard-${it.id}`} inert={!on}>
-              <span className="xcard-icon" aria-hidden="true">{it.icon}</span>
               <span className="xcard-kicker">{it.kicker}</span>
               <h3>{it.title}</h3>
               <p>{it.description}</p>

@@ -1,4 +1,4 @@
-import { ArrowRight, BookOpen, Check, Clock, Headphones, Lock, MessageCircle, Mic, PenLine, RotateCcw, Target, X } from "lucide-react";
+import { ArrowRight, Check, Mic, X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { HeroDeck } from "../components/HeroDeck";
@@ -10,14 +10,12 @@ import { FinalCta } from "../components/FinalCta";
 import { LandingReviews } from "../components/Reviews";
 import { LiquidMetalButton } from "../components/LiquidMetalButton";
 import { ExpandingCards } from "../components/ExpandingCards";
-import { SceneFamiliar, SceneListening, SceneReading, SceneWriting } from "../components/PartScenes";
 import { ScrollPath, useInView } from "../components/ScrollPath";
 import { usePrefersReducedMotion } from "../lib/hooks";
 import { useAuth } from "../lib/auth";
 import { useDocumentTitle } from "../lib/hooks";
 import { useI18n, type Key } from "../lib/i18n";
 import "../styles/landing.css";
-import { LevelClimb } from "../components/LevelClimb";
 import { SiteFooter } from "../components/SiteFooter";
 import { SiteNav } from "../components/SiteNav";
 
@@ -201,50 +199,6 @@ function ExamReport() {
   </>;
 }
 
-/* Practice mode vs exam mode, side by side. Each card loops one small scene while it is on screen:
-   practice checks an answer and shows the proof; exam runs the clock down and collects the paper. */
-const MODE_ROWS = ["timer", "audio", "answers", "writing", "after"] as const;
-
-function ModeCompare({ start }: { start: string }) {
-  const { t } = useI18n();
-  const [ref, seen] = useInView<HTMLDivElement>(0.3);
-  return (
-    <div ref={ref} className={`beyond-grid modes ${seen ? "in-view" : ""}`}>
-      {(["p", "x"] as const).map((m) => (
-        <article key={m} className={`beyond-card mode-card mode-${m}`}>
-          <div className="mode-head">
-            <span className="beyond-icon" aria-hidden="true">{m === "p" ? <Target /> : <Clock />}</span>
-            <div><h3>{t(`landing.modes.${m}.title` as Key)}</h3><p className="muted">{t(`landing.modes.${m}.sub` as Key)}</p></div>
-          </div>
-          {m === "p" ? (
-            <div className="md md-p en" dir="ltr" aria-hidden="true">
-              <div className="md-bar"><span className="md-replay"><RotateCcw /></span><span className="md-track"><i /></span><span>Part 1 · 0:48</span></div>
-              <p className="md-q"><b>7</b> A city hive can produce up to <span className="md-gap">50</span> kg of honey.</p>
-              <span className="md-btn">Check this part</span>
-              <div className="md-proof"><Check /><span><b>Correct.</b> “A colony can yield up to <mark>50 kilograms</mark> of honey a year.”</span></div>
-            </div>
-          ) : (
-            <div className="md md-x en" dir="ltr" aria-hidden="true">
-              <div className="md-xhead"><b>Listening · Part 4</b><span className="md-clock" /></div>
-              <div className="md-bar"><span className="md-replay is-off"><RotateCcw /></span><span className="md-track"><i /></span><span>Plays once</span></div>
-              <div className="md-hidden"><span>Answers</span>{Array.from({ length: 6 }, (_, i) => <i key={i} />)}</div>
-              <div className="md-lock"><Lock /><span><b>Time is up.</b> Your paper has been collected.</span></div>
-            </div>
-          )}
-          <dl className="mode-rows">
-            {MODE_ROWS.map((r) => (
-              <div key={r}><dt>{t(`landing.modes.row.${r}` as Key)}</dt><dd>{t(`landing.modes.${m}.${r}` as Key)}</dd></div>
-            ))}
-          </dl>
-          <Link className={`btn ${m === "x" ? "btn-primary" : "btn-secondary"}`} to={start}>
-            {t(`landing.modes.${m}.cta` as Key)}<ArrowRight className="flip" aria-hidden="true" />
-          </Link>
-        </article>
-      ))}
-    </div>
-  );
-}
-
 export function Landing() {
   const { t, fmt, lang } = useI18n();
   const { user } = useAuth();
@@ -290,7 +244,8 @@ export function Landing() {
           </ol>
         </section>
 
-        <section id="level" className="section wrap level-sec" data-station>
+        <section id="level" className="section wrap" data-station>
+          <div className="level-card">
           <div className="level-copy">
             <h2 className="section-title">{t("landing.level.title")}</h2>
             <p className="muted">{t("landing.level.sub")}</p>
@@ -299,9 +254,10 @@ export function Landing() {
               <li>{t("landing.level.f2")}</li>
               <li>{t("landing.level.f3")}</li>
             </ul>
-            <Link className="btn btn-primary btn-lg" to="/level-test">{t("landing.level.cta")}<ArrowRight className="flip" /></Link>
+            <Link className="level-go" to="/level-test">{t("landing.level.cta")}<span className="level-go-i" aria-hidden="true"><ArrowRight className="flip" /></span></Link>
           </div>
-          <LevelClimb />
+          <img src="/level-journey.webp" width={2304} height={1728} loading="lazy" decoding="async" alt={t("landing.level.alt")} />
+          </div>
         </section>
 
         <section id="parts" className="section wrap" data-station>
@@ -310,18 +266,18 @@ export function Landing() {
             <p className="muted">{t("landing.parts.sub")}</p>
           </div>
           <ExpandingCards label={t("landing.parts.title")} items={[
-            { id: "speaking", tone: "violet", numeral: fmt.num(1), art: <SceneFamiliar />, icon: <MessageCircle />,
+            { id: "speaking", numeral: fmt.num(1), image: "/skills/speaking.webp",
               kicker: t("landing.skills.s.meta"), title: t("sim.skill.speaking"), description: t("landing.skills.s.body"),
-              action: <Link className="btn btn-sm xcard-btn" to={user ? "/app/practice" : "/register"}>{t("landing.skills.s.cta")}<ArrowRight className="flip" /></Link> },
-            { id: "writing", tone: "coral", numeral: fmt.num(2), art: <SceneWriting />, icon: <PenLine />,
+              action: <Link className="btn btn-primary btn-sm" to={user ? "/app/practice" : "/register"}>{t("landing.skills.s.cta")}<ArrowRight className="flip" /></Link> },
+            { id: "writing", numeral: fmt.num(2), image: "/skills/writing.webp",
               kicker: t("landing.skills.w.meta"), title: t("sim.skill.writing"), description: t("landing.skills.w.body"),
-              action: <Link className="btn btn-sm xcard-btn" to={user ? "/app/writing" : "/register"}>{t("landing.skills.w.cta")}<ArrowRight className="flip" /></Link> },
-            { id: "reading", tone: "peach", numeral: fmt.num(3), art: <SceneReading />, icon: <BookOpen />,
+              action: <Link className="btn btn-primary btn-sm" to={user ? "/app/writing" : "/register"}>{t("landing.skills.w.cta")}<ArrowRight className="flip" /></Link> },
+            { id: "reading", numeral: fmt.num(3), image: "/skills/reading.webp",
               kicker: t("landing.skills.r.meta"), title: t("sim.skill.reading"), description: t("landing.skills.r.body"),
-              action: <Link className="btn btn-sm xcard-btn" to={user ? "/exam/academic-reading-1?mode=practice" : "/register"}>{t("landing.skills.r.cta")}<ArrowRight className="flip" /></Link> },
-            { id: "listening", tone: "violet", numeral: fmt.num(4), art: <SceneListening />, icon: <Headphones />,
+              action: <Link className="btn btn-primary btn-sm" to={user ? "/exam/academic-reading-1?mode=practice" : "/register"}>{t("landing.skills.r.cta")}<ArrowRight className="flip" /></Link> },
+            { id: "listening", numeral: fmt.num(4), image: "/skills/listening.webp",
               kicker: t("landing.skills.l.meta"), title: t("sim.skill.listening"), description: t("landing.skills.l.body"),
-              action: <Link className="btn btn-sm xcard-btn" to={user ? "/exam/academic-listening-1?mode=practice" : "/register"}>{t("landing.skills.l.cta")}<ArrowRight className="flip" /></Link> },
+              action: <Link className="btn btn-primary btn-sm" to={user ? "/exam/academic-listening-1?mode=practice" : "/register"}>{t("landing.skills.l.cta")}<ArrowRight className="flip" /></Link> },
           ]} />
           <p className="subtle xcards-hint">{t("landing.parts.hint")}</p>
         </section>
@@ -341,14 +297,6 @@ export function Landing() {
 
         <section className="section wrap more-sec" data-station>
           <FeatureTour />
-        </section>
-
-        <section id="beyond" className="section wrap beyond-sec" data-station>
-          <div className="section-intro">
-            <h2 className="section-title">{t("landing.modes.title")}</h2>
-            <p className="muted">{t("landing.modes.sub")}</p>
-          </div>
-          <ModeCompare start={user ? "/app/simulator" : "/register"} />
         </section>
 
         <LandingReviews />

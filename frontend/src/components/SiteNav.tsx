@@ -14,7 +14,7 @@ export function SiteNav() {
   const path = useLocation().pathname;
   const home = path === "/";   // on other pages the section links point back to the homepage
   const btnRef = useRef<HTMLButtonElement>(null);
-  const links: [string, Key][] = [["#parts", "landing.nav.parts"], ["#features", "landing.nav.features"], ["#beyond", "landing.nav.beyond"]];
+  const links: [string, Key][] = [["#parts", "landing.nav.parts"], ["#features", "landing.nav.features"]];
 
   useEffect(() => {
     if (!open) return;
