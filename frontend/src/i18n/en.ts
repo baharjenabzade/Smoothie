@@ -84,6 +84,8 @@ export const en = {
 
   // ---- landing
   "landing.nav.how": "How it works",
+  "landing.nav.home": "Home",
+  "landing.nav.auth": "Log in or sign up",
   "landing.nav.parts": "Skills",
   "how.title": "How Smoothie works",
   "how.sub": "From picking a skill to your feedback and what to practise next, step by step.",
@@ -97,9 +99,7 @@ export const en = {
   "tools.shadow": "Hear a sentence, then say it straight back in the same rhythm.",
   "tools.stories": "Write one memory and use it for several Part 2 cards.",
   "tools.insights": "See which mistakes you make most often.",
-  "landing.nav.level": "Find your English level",
-  "landing.nav.login": "Log in",
-  "landing.nav.start": "Start practising free",
+  "landing.nav.level": "Level test",
   "landing.nav.open": "Open dashboard",
   "landing.nav.menu": "Menu",
   "landing.hero.title": "Prep smoothly. Score higher.",

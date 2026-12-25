@@ -6,7 +6,7 @@ import { useI18n, type Key } from "../lib/i18n";
 import { LangToggle, Logo, ThemeToggle } from "./ui";
 import "../styles/landing.css";
 
-/** The public site's top bar: Skills, How it works, About, language, theme and sign-in. Used on all public pages with a footer. */
+/** The public site's top bar: page links, language, theme, the level test and sign-in. Used on all public pages with a footer. */
 export function SiteNav() {
   const { t } = useI18n();
   const { user } = useAuth();
@@ -25,42 +25,35 @@ export function SiteNav() {
   }, [open]);
 
   return (
-    <header className="site-nav">
+    <header className={`site-nav ${open ? "is-open" : ""}`}>
       <div className="site-nav-inner">
+        <button ref={btnRef} type="button" className="btn btn-quiet btn-icon show-sm" aria-expanded={open}
+          aria-controls="site-links" aria-label={t("landing.nav.menu")} onClick={() => setOpen((o) => !o)}>
+          {open ? <X /> : <Menu />}
+        </button>
         <Logo size={30} />
         <nav className={`site-links ${open ? "is-open" : ""}`} id="site-links" aria-label={t("nav.main")}>
+          <Link to="/" onClick={go} aria-current={home ? "page" : undefined}>{t("landing.nav.home")}</Link>
           <a href={home ? "#parts" : "/#parts"} onClick={() => setOpen(false)}>{t("landing.nav.parts")}</a>
           {pages.map(([to, key]) => (
             <Link key={to} to={to} onClick={go} aria-current={path === to ? "page" : undefined}>{t(key)}</Link>
           ))}
           <div className="site-links-mobile-actions">
-            {user ? (
-              <Link className="btn btn-primary btn-block" to="/app">{t("landing.nav.open")}</Link>
-            ) : (
-              <>
-                <Link className="btn btn-secondary btn-block" to="/level-test">{t("landing.nav.level")}</Link>
-                <Link className="btn btn-secondary btn-block" to="/login">{t("landing.nav.login")}</Link>
-                <Link className="btn btn-primary btn-block" to="/register">{t("landing.nav.start")}</Link>
-              </>
-            )}
+            {!user && <Link className="btn nav-auth" to="/login">{t("landing.nav.auth")}</Link>}
+            <ThemeToggle />
           </div>
         </nav>
         <div className="site-actions">
           <LangToggle compact />
-          <ThemeToggle />
+          <span className="hide-sm"><ThemeToggle /></span>
           {user ? (
-            <Link className="btn btn-primary hide-sm" to="/app">{t("landing.nav.open")}</Link>
+            <Link className="btn btn-primary" to="/app">{t("landing.nav.open")}</Link>
           ) : (
             <>
-              <Link className="btn btn-quiet hide-sm" to="/login">{t("landing.nav.login")}</Link>
-              <Link className="btn btn-secondary hide-sm" to="/level-test">{t("landing.nav.level")}</Link>
-              <Link className="btn btn-primary hide-sm" to="/register">{t("landing.nav.start")}</Link>
+              <Link className="btn btn-primary" to="/level-test">{t("landing.nav.level")}</Link>
+              <Link className="btn nav-auth hide-sm" to="/login">{t("landing.nav.auth")}</Link>
             </>
           )}
-          <button ref={btnRef} type="button" className="btn btn-quiet btn-icon show-sm" aria-expanded={open}
-            aria-controls="site-links" aria-label={t("landing.nav.menu")} onClick={() => setOpen((o) => !o)}>
-            {open ? <X /> : <Menu />}
-          </button>
         </div>
       </div>
     </header>

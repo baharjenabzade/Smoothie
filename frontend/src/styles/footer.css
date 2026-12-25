@@ -1,14 +1,14 @@
 /* Site footer. Layout and motion follow the "Footer" section picked from 21st.dev; colours, type and shapes are ours.
-   It sits on the page's own background in both themes; the colour comes from the star and the logo. */
-.sf { --sf-ink: var(--ink); --sf-box: var(--ink-brand); position: relative; margin-top: -1px; /* no hairline under the wave */ overflow: clip; background: var(--bg); color: var(--sf-ink); }
-[data-theme="dark"] .sf { --sf-box: var(--surface-3); }
+   Dark in both themes: data-theme on the footer itself switches every colour inside it. */
+.sf { --sf-ink: var(--ink); --sf-box: var(--surface-3); position: relative; margin-top: -1px; /* no hairline under the wave */ overflow: clip; background: var(--bg); color: var(--sf-ink); }
+/* pages without the closing section above it: the footer gets the same wave as its top edge */
+main:not(:has(.final)) + .sf { margin-top: calc(-1 * var(--crest)); padding-top: var(--crest); -webkit-mask: var(--wave); mask: var(--wave); }
 .sf a { color: inherit; text-decoration: none; }
 .sf a:hover { text-decoration: underline; }
 .sf :focus-visible { outline: 3px solid var(--sf-ink); outline-offset: 3px; }
 
 .sf-line { max-width: 1456px; margin: 0 auto; padding: 48px 20px 60px; font-family: var(--font-display); font-size: 60px; font-weight: 400; line-height: 1.3; }
-.sf-line strong { font-weight: inherit; color: #f5178a; }
-[data-theme="dark"] .sf-line strong { color: #ff5cae; }
+.sf-line strong { font-weight: inherit; color: #ff5cae; }
 :lang(fa) .sf-line { font-weight: 650; }
 
 .sf-inner { padding: 0 20px 4px; }

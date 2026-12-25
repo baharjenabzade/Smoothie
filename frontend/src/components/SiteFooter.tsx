@@ -24,7 +24,7 @@ export function SiteFooter() {
   const [email, setEmail] = useState("");
   const [bad, setBad] = useState(false);
   return (
-    <footer className="sf" onClick={(e) => { if ((e.target as Element).closest("a:not([target])") && !e.ctrlKey && !e.metaKey && !e.shiftKey) toTop(); }}>
+    <footer className="sf" data-theme="dark" onClick={(e) => { if ((e.target as Element).closest("a:not([target])") && !e.ctrlKey && !e.metaKey && !e.shiftKey) toTop(); }}>
       {/* the word between the stars in the translation is the coloured one */}
       <p className="sf-line">{t("footer.marquee").split("*").map((s, i) => (i === 1 ? <strong key={i}>{s}</strong> : s))}</p>
 

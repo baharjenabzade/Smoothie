@@ -86,6 +86,8 @@ export const fa: Record<keyof typeof en, string> = {
 
   // ---- landing
   "landing.nav.how": "روش کار",
+  "landing.nav.home": "خانه",
+  "landing.nav.auth": "ورود و ثبت‌نام",
   "landing.nav.parts": "مهارت‌ها",
   "how.title": "اسموتی چطور کار می‌کند؟",
   "how.sub": "از انتخاب مهارت تا بازخورد و تمرین بعدی، قدم به قدم.",
@@ -100,8 +102,6 @@ export const fa: Record<keyof typeof en, string> = {
   "tools.stories": "یک خاطره بنویس و برای چند کارت بخش ۲ به کار ببر.",
   "tools.insights": "ببین کدام اشتباه‌ها را بیشتر تکرار می‌کنی.",
   "landing.nav.level": "تعیین سطح",
-  "landing.nav.login": "ورود",
-  "landing.nav.start": "شروع رایگان",
   "landing.nav.open": "رفتن به داشبورد",
   "landing.nav.menu": "منو",
   "landing.hero.title": "انگلیسی رو روون‌تر\nاز همیشه یاد بگیر",

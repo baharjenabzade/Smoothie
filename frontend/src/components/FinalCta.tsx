@@ -71,7 +71,7 @@ export function FinalCta({ title, cta, to }: { title: string; cta: string; to: s
   return (
     <section ref={ref} className={`final ${live ? "is-live" : ""} ${gl ? "has-gl" : ""}`}>
       <AnimatedGradient className="fc-gradient" params={GRADIENT} onReady={setGl} />
-      <svg className="fc-waves" viewBox={`0 270 ${W} 130`} preserveAspectRatio="none" aria-hidden="true" focusable="false">
+      <svg className="fc-waves" data-theme="dark" viewBox={`0 270 ${W} 130`} preserveAspectRatio="none" aria-hidden="true" focusable="false">
         {[{ line: 2, cls: "fc-shore", close: ` L${W} 401 L0 401 Z` }, ...lines.map((_, i) => ({ line: i, cls: `fc-line fc-l${i + 1}`, close: "" }))].map(({ line, cls, close }) => {
           const l = lines[line], rough = l.rough + close, smooth = l.smooth + close;
           return (
@@ -94,7 +94,7 @@ export function FinalCta({ title, cta, to }: { title: string; cta: string; to: s
           ))}
         </h2>
         <Link className="final-btn" to={to}>
-          <span>{cta}</span><Illo name="plane" size={76} />
+          <span>{cta}</span><Illo name="plane" size={62} />
         </Link>
       </div>
     </section>
