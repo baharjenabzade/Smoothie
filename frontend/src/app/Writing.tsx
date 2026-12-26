@@ -48,6 +48,7 @@ function WritingHome() {
   const { t, fmt } = useI18n();
   useDocumentTitle(t("nav.writing"));
   const [task, setTask] = useState<1 | 2>(2);
+  const [mode, setMode] = useState<"practice" | "exam">("practice");
   const prompts = useQuery(() => api.writingPrompts(), []);
   const history = useQuery(() => api.writingAnswers(), []);
   if (prompts.error) return <ErrorState error={prompts.error} onRetry={prompts.reload} />;
@@ -57,37 +58,50 @@ function WritingHome() {
 
   return (
     <>
-      <PageHeader art="notebook" title={t("nav.writing")} sub={t("writing.sub")}
-        actions={<Link to="/app/simulator" className="btn btn-secondary"><TimerIcon aria-hidden="true" />{t("nav.simulator")}</Link>} />
+      <header className="pic-hero whero">
+        <div className="pic-hero-text">
+          <h1>{t("nav.writing")}</h1>
+          <p>{t("writing.sub")}</p>
+          <Link to="/app/simulator" className="btn whero-btn"><TimerIcon aria-hidden="true" />{t("nav.simulator")}</Link>
+        </div>
+        <img src="/skills/clay-writing.webp" width={1368} height={960} alt="" decoding="async" />
+      </header>
 
-      <div className="wmodes">
-        <div className="panel wmode is-practice"><span className="wmode-icon"><PenLine aria-hidden="true" /></span><div><h3>{t("writing.practice")}</h3><p className="muted">{t("writing.practiceSub")}</p></div></div>
-        <div className="panel wmode is-exam"><span className="wmode-icon"><Clock aria-hidden="true" /></span><div><h3>{t("writing.exam")}</h3><p className="muted">{t("writing.examSub")}</p></div></div>
-      </div>
-
-      <div className="seg" role="tablist" aria-label={t("writing.task")}>
-        {([1, 2] as const).map((n) => (
-          <button key={n} type="button" role="tab" aria-selected={task === n} className={task === n ? "is-on" : ""} onClick={() => setTask(n)}>
-            {t("writing.taskN", { n })} · {t(n === 1 ? "writing.task1Kind" : "writing.task2Kind")}
+      {/* chosen once here, so each question below is a single tap */}
+      <div className="wpick" role="group" aria-label={t("writing.mode")}>
+        {(["practice", "exam"] as const).map((m) => (
+          <button key={m} type="button" className={`wpick-card is-${m}`} aria-pressed={mode === m} onClick={() => setMode(m)}>
+            <span className="wmode-icon">{m === "exam" ? <Clock aria-hidden="true" /> : <PenLine aria-hidden="true" />}</span>
+            <span className="wpick-text"><b>{t(`writing.${m}`)}</b><span>{t(`writing.${m}Sub`)}</span></span>
+            <span className="wpick-tick" aria-hidden="true"><Check /></span>
           </button>
         ))}
       </div>
 
+      <div className="row-between">
+        <div className="seg" role="tablist" aria-label={t("writing.task")}>
+          {([1, 2] as const).map((n) => (
+            <button key={n} type="button" role="tab" aria-selected={task === n} className={task === n ? "is-on" : ""} onClick={() => setTask(n)}>
+              {t("writing.taskN", { n })} · {t(n === 1 ? "writing.task1Kind" : "writing.task2Kind")}
+            </button>
+          ))}
+        </div>
+        {items[0] && (
+          <span className="wcard-meta">
+            <span><FileText aria-hidden="true" />{t("writing.minWords", { n: items[0].min_words })}</span>
+            <span><Clock aria-hidden="true" />{t("writing.minutes", { n: items[0].minutes })}</span>
+          </span>
+        )}
+      </div>
+
       <ul className="wlist">
         {items.map((p) => (
-          <li key={p.id} className="panel wcard">
-            <div className="wcard-top">
-              <span className="badge">{p.topic}</span>
-              <span className="wcard-meta">
-                <span><FileText aria-hidden="true" />{t("writing.minWords", { n: p.min_words })}</span>
-                <span><Clock aria-hidden="true" />{t("writing.minutes", { n: p.minutes })}</span>
-              </span>
-            </div>
-            <p className="wcard-prompt" dir="ltr" lang="en">{p.prompt}</p>
-            <div className="row wcard-actions">
-              <Link className="btn btn-primary btn-sm" to={`/app/writing/${p.id}?mode=practice`}><PenLine aria-hidden="true" />{t("writing.practice")}</Link>
-              <Link className="btn btn-secondary btn-sm" to={`/app/writing/${p.id}?mode=exam`}><Clock aria-hidden="true" />{t("writing.exam")}</Link>
-            </div>
+          <li key={p.id}>
+            <Link className="panel wcard" to={`/app/writing/${p.id}?mode=${mode}`}>
+              <span className="wcard-topic" dir="ltr" lang="en">{p.topic}</span>
+              <span className="wcard-prompt" dir="ltr" lang="en">{p.prompt}</span>
+              <span className={`wcard-go is-${mode}`}>{t(`writing.${mode}`)}<ArrowLeft aria-hidden="true" /></span>
+            </Link>
           </li>
         ))}
       </ul>

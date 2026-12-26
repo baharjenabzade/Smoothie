@@ -97,13 +97,6 @@
   to { opacity: 1; background-size: 100% 2px; }
 }
 
-.blend-ribbon { width: 100%; height: 92px; margin-top: var(--s-3); overflow: visible; }
-.blend-ribbon path { mix-blend-mode: multiply; opacity: 0.9; }
-[data-theme="dark"] .blend-ribbon path { mix-blend-mode: screen; }
-
-.blend-counts { list-style: none; display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-5); margin-top: var(--s-2);
-  font-size: var(--fs-xs); color: var(--ink-2); }
-.blend-counts b { font-size: var(--fs-md); color: var(--ink); margin-inline-end: 2px; font-weight: 650; }
 .blend-replay { position: absolute; inset-inline-end: var(--s-4); bottom: var(--s-4); }
 @media (max-width: 520px) { .blend-replay { position: static; margin-top: var(--s-3); } .blend { padding: var(--s-5) var(--s-4); } }
 
@@ -939,6 +932,34 @@ html.intro-on .site-nav .logo, .site-nav .logo.intro-target { visibility: hidden
   background: var(--surface); color: var(--ink-2); cursor: pointer; }
 .deck-pause svg { width: 15px; height: 15px; }
 .deck-stage { display: grid; padding-top: 26px; }
+/* each demo has its own soft colour: its header strip, and the whole sheet while it waits behind */
+#deck-speaking { --tint: #ffdccb; --tint-ink: #7a2f1f; } #deck-writing { --tint: #ddd7ff; --tint-ink: #3d2b96; } #deck-exam { --tint: #ffe6ae; --tint-ink: #6b4300; }
+[data-theme="dark"] #deck-speaking { --tint: #5a3040; --tint-ink: #ffd5c4; } [data-theme="dark"] #deck-writing { --tint: #3c3180; --tint-ink: #ded9ff; } [data-theme="dark"] #deck-exam { --tint: #54431f; --tint-ink: #ffe3a6; }
+.hdeck-card > .blend { --px: var(--s-6); display: flex; flex-direction: column; overflow: hidden; border-radius: 28px 28px 44px 44px; }
+.hdeck-card .blend-label { color: var(--ink-2); font-weight: 600; }
+.hdeck-card .blend-head > :last-child { padding-inline: 10px; border-radius: 999px; background: var(--tint); color: var(--tint-ink); }
+.hdeck-card:not(.pos-0) > .blend { background: var(--tint); border-color: transparent; }
+
+/* speaking: lumps that blend into smooth layers as the answer is fixed; a layer and its underline in the text share a colour */
+.hdeck { --l1: #ffc58f; --l2: #f79482; --l3: #a99ffb; }
+.hdeck .seg-filler { --seg: #f29a4e; } .hdeck .seg-grammar { --seg: #ef6a56; } .hdeck .seg-word { --seg: #7a6ff0; }
+.hdeck .seg-rough { text-decoration-color: var(--seg); }
+.hdeck .seg-in { background-image: linear-gradient(var(--seg), var(--seg)); }
+.pour { position: relative; flex: 1 0 210px; max-height: 270px; margin: auto calc(-1 * var(--px)) calc(-1 * var(--s-5)); overflow: hidden; }
+.pour > svg, .pour > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.pour path { fill: var(--l1); } .pour path:nth-child(2) { fill: var(--l2); } .pour path:nth-child(3) { fill: var(--l3); }
+.pour > ul { position: absolute; inset: 11% 0 0; margin: 0; padding: 0; padding-inline-start: 52px; list-style: none; display: grid; grid-template-rows: repeat(3, 1fr); align-items: center;
+  font-size: var(--fs-sm); font-weight: 600; color: #231f42; }
+.pour b { display: inline-block; min-width: 1.1em; font-family: var(--font-display); font-size: 1.75rem; line-height: 1; vertical-align: -0.1em; }
+.hdeck .blend-replay { position: absolute; inset-inline-end: var(--s-5); bottom: var(--s-4); margin: 0; color: #231f42; }
+.hdeck .blend-replay:hover { background: rgb(255 255 255 / 0.3); color: #231f42; }
+
+/* writing and exam end in the same liquid */
+.hdeck .hw-foot { position: relative; margin: auto calc(-1 * var(--px)) calc(-1 * var(--s-5)); padding: 34px var(--px) 18px; padding-inline-start: 52px; color: #231f42; font-weight: 600; isolation: isolate; }
+.hdeck .hw-foot::before { content: ""; position: absolute; z-index: -1; inset: 0; background: var(--l3);
+  clip-path: polygon(0 22%, 8% 14%, 17% 9%, 27% 9%, 38% 15%, 50% 24%, 61% 30%, 72% 30%, 82% 24%, 91% 16%, 100% 10%, 100% 100%, 0 100%); }
+.hdeck .hx .hw-foot::before { background: #ffd27d; }
+@media (max-width: 520px) { .hdeck-card > .blend { --px: var(--s-4); } .pour > ul, .hdeck .hw-foot { padding-inline-start: var(--s-5); } }
 .hdeck-card { grid-area: 1 / 1; min-width: 0; transition: transform 620ms var(--ease), opacity 420ms var(--ease), filter 420ms var(--ease);
   transform-origin: 50% 0; }
 .hdeck-card > .blend { height: 100%; }
@@ -967,12 +988,11 @@ mark.hw-link { background: linear-gradient(var(--mk-link), var(--mk-link)) no-re
 @keyframes hw-ins { from { opacity: 0; transform: translateY(6px) scale(0.96); } }
 .hw-score { display: grid; grid-template-columns: auto 1fr; gap: var(--s-4); align-items: center; margin-top: var(--s-5);
   padding-top: var(--s-4); border-top: 1px dashed var(--line); }
-.hw-band { display: grid; place-items: center; width: 82px; height: 82px; border-radius: 50%; text-align: center;
-  background: conic-gradient(var(--violet) 0 78%, var(--line) 0); animation: hw-pop 520ms var(--ease) var(--d) both; position: relative; }
-.hw-band::before { content: ""; position: absolute; inset: 6px; border-radius: 50%; background: var(--surface); }
+.hw-band { display: grid; place-content: end center; gap: 5px; width: 78px; height: 92px; padding-bottom: 14px; text-align: center; color: #231f42;
+  clip-path: polygon(0 0, 100% 0, 88% 100%, 12% 100%); background: linear-gradient(var(--surface-3) 22%, var(--l1) 22% 44%, var(--l2) 44% 72%, var(--l3) 72%); animation: hw-pop 520ms var(--ease) var(--d) both; position: relative; }
 .hw-band > * { position: relative; }
-.hw-band span { font-size: 10px; color: var(--ink-3); line-height: 1; margin-top: 14px; }
-.hw-band b { font-size: var(--fs-xl); line-height: 1; margin-bottom: 14px; }
+.hw-band span { order: 1; font-size: 11px; font-weight: 600; line-height: 1; }
+.hw-band b { font-size: 1.75rem; line-height: 1; }
 @keyframes hw-pop { from { opacity: 0; transform: scale(0.8); } }
 .hw-crit { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; font-size: var(--fs-xs); }
 .hw-crit li { display: grid; grid-template-columns: minmax(0, 1.4fr) 1fr auto; align-items: center; gap: var(--s-2); animation: hw-ins 420ms var(--ease) var(--d) both; }
@@ -983,8 +1003,6 @@ mark.hw-link { background: linear-gradient(var(--mk-link), var(--mk-link)) no-re
 :dir(rtl) .hw-crit li > i > i { transform-origin: right; }
 @keyframes hw-bar { from { transform: scaleX(0); } }
 .hw-foot { margin: var(--s-4) 0 0; font-size: var(--fs-xs); }
-.blend.hx, .blend.hw { display: flex; flex-direction: column; }
-.blend.hx .hw-foot, .blend.hw .hw-foot { margin-top: auto; padding-top: var(--s-4); }
 
 /* exam card: a small computer-delivered test screen, always light like the real one */
 .hx-screen { margin-top: var(--s-4); position: relative; overflow: hidden; border: 1px solid #c8c8c8; border-radius: var(--r-sm);

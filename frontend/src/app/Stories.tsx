@@ -3,7 +3,7 @@ import { useEffect, useId, useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { JournalSpreads, type JournalAction, type JournalStory } from "../components/JournalSpreads";
 import { TopicPicker } from "../components/TopicPicker";
-import { ConfirmDialog, ErrorState, Field, Modal, PageHeader, PageSkeleton, useToast } from "../components/ui";
+import { ConfirmDialog, ErrorState, Field, Modal, PageSkeleton, useToast } from "../components/ui";
 import { ListenLibrary } from "./Listen";
 import { api, ApiError } from "../lib/api";
 import { useDocumentTitle, useQuery } from "../lib/hooks";
@@ -87,7 +87,13 @@ export default function Stories() {
   useDocumentTitle(tab === "mine" ? t("stories.tabs.mine") : t("stories.tabs.listen"));
   return (
     <>
-      <PageHeader art="books" title={t("stories.title")} sub={tab === "mine" ? t("stories.sub") : t("listen.sub")} />
+      <header className="pic-hero">
+        <div className="pic-hero-text">
+          <h1>{t("stories.title")}</h1>
+          <p>{tab === "mine" ? t("stories.sub") : t("listen.sub")}</p>
+        </div>
+        <img src="/hero/stories.webp" width={1376} height={810} alt="" decoding="async" />
+      </header>
       <div className="seg" role="tablist" aria-label={t("stories.title")} style={{ marginBottom: 24 }}>
         <button type="button" role="tab" aria-selected={tab === "listen"} onClick={() => setParams({}, { replace: true })}>{t("stories.tabs.listen")}</button>
         <button type="button" role="tab" aria-selected={tab === "mine"} onClick={() => setParams({ tab: "mine" }, { replace: true })}>{t("stories.tabs.mine")}</button>

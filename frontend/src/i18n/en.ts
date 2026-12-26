@@ -417,7 +417,6 @@ export const en = {
   "practice.withStory": "Using your story: {title}",
   "practice.loadingQuestion": "Loading question…",
   "practice.related": "Related questions",
-  "practice.relatedSub": "Same topics, natural next steps.",
 
   // ---- results
   "result.title": "Your feedback",
@@ -554,7 +553,7 @@ export const en = {
 
   // ---- vocabulary
   "vocab.title": "Vocabulary",
-  "vocab.sub": "Words and phrases you've saved, each with a speaking example.",
+  "vocab.sub": "Look up any English word, save the ones you like, and review them with flashcards.",
   "vocab.add": "Add a term",
   "vocab.generate": "Generate for a topic",
   "vocab.search": "Search your vocabulary",
@@ -566,6 +565,7 @@ export const en = {
   "vocab.countGrammar": "{n} grammar fixes",
   "vocab.group.words": "Words & phrases",
   "vocab.group.grammar": "Grammar fixes",
+  "vocab.group.cards": "Flashcards",
   "vocab.empty.title": "Your notebook is empty",
   "vocab.empty.body": "Save word upgrades from your feedback, or generate a list of natural collocations for a topic you find hard.",
   "vocab.empty.filtered": "No terms match these filters.",
@@ -847,7 +847,6 @@ export const en = {
 
   // dictionary
   "dict.title": "Look up a word",
-  "dict.sub": "Meaning, pronunciation, level, synonyms, antonyms and collocations.",
   "dict.placeholder": "Type a word or phrase",
   "dict.search": "Look up",
   "dict.searching": "Looking up…",
@@ -1687,6 +1686,7 @@ export const en = {
   "nav.simulator": "Exam simulator",
   "plans.f.writing": "{n} marked writing tasks a day",
   "writing.sub": "IELTS Academic Writing, marked on the four official criteria.",
+  "writing.mode": "Mode",
   "writing.practice": "Practice mode",
   "writing.practiceSub": "No timer. A live checklist shows what examiners look for while you write.",
   "writing.exam": "Exam mode",
@@ -1852,17 +1852,15 @@ export const en = {
   "nav.practice.short": "Speaking",
   "sim.free": "Start free",
   "sim.freeTag": "Free",
-  "sim.fullOrSkill": "Full test or one skill",
   "sim.soon": "Coming soon",
+  "sim.soonBooks": "Coming soon: books {list}",
+  "sim.comma": ", ",
   "sim.cambridge": "Cambridge IELTS 1–21",
   "sim.cambridgeSub": "Four tests in every book. {n} ready so far; more are added regularly.",
   "sim.unlock": "Unlock with Premium",
   "sim.book": "Cambridge IELTS {n}",
   "sim.test": "Test {n}",
   "sim.locked": "Premium",
-  "sim.progress": "{n} of {total} tests ready",
-  "sim.onTheWay": "On the way",
-  "sim.onTheWaySub": "These books are being added next, four tests each.",
   "sim.all": "All tests",
   "sim.total": "about {h} h {m} min",
   "sim.soonTitle": "This test is on its way",

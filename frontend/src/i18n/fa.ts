@@ -419,7 +419,6 @@ export const fa: Record<keyof typeof en, string> = {
   "practice.withStory": "با استفاده از داستانت: {title}",
   "practice.loadingQuestion": "در حال بارگذاری سؤال…",
   "practice.related": "سؤال‌های مرتبط",
-  "practice.relatedSub": "همان موضوع‌ها، قدم‌های طبیعی بعدی.",
 
   // ---- results
   "result.title": "بازخورد تو",
@@ -556,7 +555,7 @@ export const fa: Record<keyof typeof en, string> = {
 
   // ---- vocabulary
   "vocab.title": "واژگان",
-  "vocab.sub": "واژه‌ها و عبارت‌هایی که ذخیره کرده‌ای، هر کدام با یک مثال گفتاری.",
+  "vocab.sub": "هر واژهٔ انگلیسی را پیدا کن، ذخیره‌اش کن و با فلش‌کارت مرورش کن.",
   "vocab.add": "افزودن عبارت",
   "vocab.generate": "ساخت فهرست برای یک موضوع",
   "vocab.search": "جستجو در واژگانت",
@@ -568,6 +567,7 @@ export const fa: Record<keyof typeof en, string> = {
   "vocab.countGrammar": "{n} اصلاح گرامری",
   "vocab.group.words": "واژه‌ها و عبارت‌ها",
   "vocab.group.grammar": "اصلاح‌های گرامری",
+  "vocab.group.cards": "فلش‌کارت‌ها",
   "vocab.empty.title": "دفترچه‌ات خالی است",
   "vocab.empty.body": "واژه‌های پیشنهادی بازخوردت را ذخیره کن، یا برای موضوعی که برایت سخت است فهرستی از collocationهای طبیعی بساز.",
   "vocab.empty.filtered": "عبارتی با این فیلترها پیدا نشد.",
@@ -849,8 +849,7 @@ export const fa: Record<keyof typeof en, string> = {
 
   // dictionary
   "dict.title": "جستجوی واژه",
-  "dict.sub": "معنی، تلفظ، سطح، مترادف، متضاد و collocationها.",
-  "dict.placeholder": "یک واژه یا عبارت انگلیسی بنویس",
+  "dict.placeholder": "واژهٔ انگلیسی",
   "dict.search": "جستجو",
   "dict.searching": "در حال جستجو…",
   "dict.level": "سطح",
@@ -1689,6 +1688,7 @@ export const fa: Record<keyof typeof en, string> = {
   "nav.simulator": "شبیه‌ساز آزمون",
   "plans.f.writing": "{n} تکلیف رایتینگ تصحیح‌شده در روز",
   "writing.sub": "رایتینگ آکادمیک آیلتس، تصحیح‌شده بر اساس چهار معیار رسمی.",
+  "writing.mode": "حالت",
   "writing.practice": "حالت تمرین",
   "writing.practiceSub": "بدون زمان‌سنج. چک‌لیست زنده نشان می‌دهد ممتحن‌ها هنگام نوشتن دنبال چه هستند.",
   "writing.exam": "حالت آزمون",
@@ -1854,17 +1854,15 @@ export const fa: Record<keyof typeof en, string> = {
   "nav.practice.short": "اسپیکینگ",
   "sim.free": "رایگان شروع کن",
   "sim.freeTag": "رایگان",
-  "sim.fullOrSkill": "آزمون کامل یا یک مهارت",
   "sim.soon": "به‌زودی",
+  "sim.soonBooks": "به‌زودی: کتاب‌های {list}",
+  "sim.comma": "، ",
   "sim.cambridge": "کمبریج آیلتس ۱ تا ۲۱",
   "sim.cambridgeSub": "در هر کتاب چهار آزمون. تا الان {n} آزمون آماده است و بقیه کم‌کم اضافه می‌شوند.",
   "sim.unlock": "باز کردن با اشتراک ویژه",
   "sim.book": "کمبریج آیلتس {n}",
   "sim.test": "آزمون {n}",
   "sim.locked": "ویژه",
-  "sim.progress": "{n} از {total} آزمون آماده",
-  "sim.onTheWay": "در راه",
-  "sim.onTheWaySub": "این کتاب‌ها به‌زودی اضافه می‌شوند، هر کدام با چهار آزمون.",
   "sim.all": "همه آزمون‌ها",
   "sim.total": "حدود {h} ساعت و {m} دقیقه",
   "sim.soonTitle": "این آزمون به‌زودی اضافه می‌شود",

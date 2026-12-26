@@ -134,8 +134,8 @@ export default function Library() {
 
   return (
     <>
-      <header className="lib-hero">
-        <div className="lib-hero-text">
+      <header className="pic-hero scene-hero">
+        <div className="pic-hero-text">
           <h1>{t("library.title")}</h1>
           <p>{t("library.sub")}</p>
           {tab === "topics" && (
@@ -145,7 +145,7 @@ export default function Library() {
             </div>
           )}
         </div>
-        <div className="lib-hero-art"><Illo name="globe" size={216} /></div>
+        <img src="/hero/topics.webp" width={1720} height={995} alt="" decoding="async" />
       </header>
 
       <div className="row-between lib-bar">

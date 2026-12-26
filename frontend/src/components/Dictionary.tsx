@@ -252,7 +252,7 @@ export function DictionarySearch({ initial, autoFocus, compact }: { initial?: st
           <ul className="dict-suggest" id={listId} role="listbox" aria-label={t("dict.suggestions")}>
             {sugg.map((s, i) => (
               <li key={s.word} id={`${listId}-${i}`} role="option" aria-selected={i === active} className={i === active ? "is-active" : ""}
-                onMouseDown={(e) => { e.preventDefault(); run(s.word, s); }} onMouseEnter={() => setActive(i)} style={{ ["--i" as string]: i }}>
+                onMouseDown={(e) => { e.preventDefault(); run(s.word, s); }} onMouseMove={() => setActive(i)} style={{ ["--i" as string]: i }}>
                 <b className="en">{s.word}</b>
                 {s.level && <span className="level-tag" data-level={s.level} title={s.level_estimated ? t("dict.levelEstimate") : undefined}><b>{s.level}</b></span>}
                 {s.source === "saved" && <span className="chip">{t("dict.inYourWords")}</span>}

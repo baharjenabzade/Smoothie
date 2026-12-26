@@ -275,8 +275,8 @@ export default function Clubs() {
   if (!tabs.includes(tab)) return <PageSkeleton />;
   return (
     <>
-      <header className="club-hero">
-        <div className="club-hero-text">
+      <header className="pic-hero">
+        <div className="pic-hero-text">
           <h1>{t("clubs.title")}</h1>
           <p>{t("clubs.sub")}</p>
         </div>

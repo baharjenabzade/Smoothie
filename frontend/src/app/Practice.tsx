@@ -8,7 +8,7 @@ import { MemorableSample } from "../components/MemorableSample";
 import type { PauseStats } from "../lib/recorder";
 import { VoiceRecorder } from "../components/VoiceRecorder";
 import { speak, stopSpeaking, ttsSupported } from "../lib/speech";
-import { ConfirmDialog, ErrorState, PageHeader, PartTag, Skeleton } from "../components/ui";
+import { ConfirmDialog, ErrorState, PartTag, Skeleton } from "../components/ui";
 import { api } from "../lib/api";
 import { useDebounced, useDocumentTitle, useQuery } from "../lib/hooks";
 import { useI18n, type Key } from "../lib/i18n";
@@ -82,6 +82,7 @@ export default function Practice() {
   const answerRef = useRef<HTMLDivElement>(null);
   const [confirmClear, setConfirmClear] = useState(false);
   const [search, setSearch] = useState("");
+  const [side, setSide] = useState<"related" | "all">("related");
   const dSearch = useDebounced(search, 250);
   const resultRef = useRef<HTMLDivElement>(null);
   const textRef = useRef<HTMLTextAreaElement>(null);
@@ -241,36 +242,42 @@ export default function Practice() {
   }
 
   const words = wordCount(text);
+  const related = question?.related ?? [];
+  const showRelated = side === "related" && related.length > 0;
   const groupName = group ? groups.data?.find((g) => g.id === group)?.name : null;
 
   return (
     <>
-      <PageHeader art="bubble" title={t("practice.title")} sub={t("practice.sub")} />
-
-      {/* filters */}
-      <div className="prac-controls" role="group" aria-label={t("practice.filters")}>
-        <div className="seg" role="group" aria-label={t("part.all")}>
-          {([1, 2, 3] as Part[]).map((p) => (
-            <button key={p} type="button" aria-pressed={part === p} onClick={() => { setSessionId(null); changeFilter({ part: String(p) }); }}>
-              {t("part.label", { n: p })}
-            </button>
-          ))}
+      <header className="pic-hero prac-hero">
+        <div className="pic-hero-text">
+          <h1>{t("practice.title")}</h1>
+          <p>{t("practice.sub")}</p>
+          <div className="prac-controls" role="group" aria-label={t("practice.filters")}>
+            <div className="seg" role="group" aria-label={t("part.all")}>
+              {([1, 2, 3] as Part[]).map((p) => (
+                <button key={p} type="button" aria-pressed={part === p} onClick={() => { setSessionId(null); changeFilter({ part: String(p) }); }}>
+                  {t("part.label", { n: p })}
+                </button>
+              ))}
+            </div>
+            <select className="select" value={topic} aria-label={t("practice.topic")} onChange={(e) => changeFilter({ topic: e.target.value, group: null })}>
+              <option value="">{t("practice.topic.all")}</option>
+              {topics.data?.map((c) => (
+                <optgroup key={c.key} label={lang === "fa" ? c.name_fa : c.name_en}>
+                  {c.topics.map((tp) => <option key={tp.slug} value={tp.slug}>{topicName(tp)}</option>)}
+                </optgroup>
+              ))}
+            </select>
+            {groups.data && groups.data.length > 0 && (
+              <select className="select" value={group ?? ""} aria-label={t("practice.group")} onChange={(e) => changeFilter({ group: e.target.value, topic: null })}>
+                <option value="">{t("practice.group.none")}</option>
+                {groups.data.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
+              </select>
+            )}
+          </div>
         </div>
-        <select className="select" value={topic} aria-label={t("practice.topic")} onChange={(e) => changeFilter({ topic: e.target.value, group: null })}>
-          <option value="">{t("practice.topic.all")}</option>
-          {topics.data?.map((c) => (
-            <optgroup key={c.key} label={lang === "fa" ? c.name_fa : c.name_en}>
-              {c.topics.map((tp) => <option key={tp.slug} value={tp.slug}>{topicName(tp)}</option>)}
-            </optgroup>
-          ))}
-        </select>
-        {groups.data && groups.data.length > 0 && (
-          <select className="select" value={group ?? ""} aria-label={t("practice.group")} onChange={(e) => changeFilter({ group: e.target.value, topic: null })}>
-            <option value="">{t("practice.group.none")}</option>
-            {groups.data.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
-          </select>
-        )}
-      </div>
+        <img src="/skills/clay-listening.webp" width={1368} height={960} alt="" decoding="async" />
+      </header>
 
       {groupName && (
         <p className="context-note">{t("practice.inGroup", { name: groupName })}
@@ -290,7 +297,7 @@ export default function Practice() {
               <Skeleton h={14} w={120} /><div style={{ height: 14 }} /><Skeleton h={28} w="85%" /><div style={{ height: 8 }} /><Skeleton h={28} w="60%" />
             </div>
           ) : (
-            <article className="qcard lookup-scope" aria-labelledby="qtext">
+            <article className="qcard lookup-scope" data-part={question.part} aria-labelledby="qtext">
               <div className="qcard-meta">
                 <PartTag part={question.part} />
                 {question.topics.map((tp) => <span key={tp.id} className="chip">{topicName(tp)}</span>)}
@@ -320,7 +327,7 @@ export default function Practice() {
                 )}
                 <button type="button" className="btn btn-secondary btn-sm" onClick={loadRandom} disabled={busy}><SkipForward className="flip" />{t("practice.next")}</button>
               </div>
-              <p className="subtle" style={{ marginTop: 12, fontSize: 12 }}>{t("practice.lookupTip")}</p>
+              <p className="subtle qcard-tip">{t("practice.lookupTip")}</p>
             </article>
           )}
 
@@ -398,43 +405,46 @@ export default function Practice() {
           </div>
         </div>
 
-        <aside className="stack" style={{ gap: 24 }}>
-          {question && question.related.length > 0 && (
-            <section className="browse">
-              <h2 className="h-sec" style={{ margin: 0, fontSize: "var(--fs-lg)" }}>{t("practice.related")}</h2>
-              <p className="subtle">{t("practice.relatedSub")}</p>
-              <div className="browse-list">
-                {question.related.map((r) => (
-                  <button key={r.id} type="button" className="browse-item" onClick={() => setParam({ q: String(r.id), part: String(r.part) })}>
-                    <PartTag part={r.part} /><span className="en">{r.text}</span>
-                  </button>
-                ))}
-              </div>
-            </section>
+        <aside className="browse prac-side">
+          {related.length > 0 && (
+            <div className="seg" role="group" aria-label={t("practice.browse")}>
+              <button type="button" aria-pressed={showRelated} onClick={() => setSide("related")}>{t("practice.related")}</button>
+              <button type="button" aria-pressed={!showRelated} onClick={() => setSide("all")}>{t("practice.browse")}</button>
+            </div>
           )}
-          <section className="browse">
-            <h2 className="h-sec" style={{ margin: 0, fontSize: "var(--fs-lg)" }}>{t("practice.browse")}</h2>
-            <input type="search" className="input" value={search} onChange={(e) => setSearch(e.target.value)}
-              placeholder={t("practice.searchPlaceholder")} aria-label={t("practice.search")} />
-            <span className="subtle" aria-live="polite">{browse.data ? t("practice.browse.count", { n: browse.data.total }) : t("state.loading")}</span>
-            {browse.error ? <ErrorState error={browse.error} onRetry={browse.reload} /> : browse.data && browse.data.items.length === 0 ? (
-              <p className="subtle">{t("practice.browse.empty")}</p>
-            ) : (
-              <div className="browse-list">
-                {shown.map((b) => (
-                  <button key={b.id} type="button" className="browse-item" aria-current={question?.id === b.id}
-                    onClick={() => setParam({ q: String(b.id) })}>
-                    <span className="en">{b.text}</span>
-                  </button>
-                ))}
-                {browse.data && shown.length < browse.data.total && (
-                  <button type="button" className="btn btn-secondary btn-sm" disabled={moreBusy} onClick={showMore}>
-                    {t("practice.browse.more", { n: browse.data.total - shown.length })}
-                  </button>
-                )}
-              </div>
-            )}
-          </section>
+          {showRelated ? (
+            <div className="browse-list">
+              {related.map((r) => (
+                <button key={r.id} type="button" className="browse-item" onClick={() => setParam({ q: String(r.id), part: String(r.part) })}>
+                  {r.part !== question?.part && <PartTag part={r.part} />}<span className="en">{r.text}</span>
+                </button>
+              ))}
+            </div>
+          ) : (
+            <>
+              {related.length === 0 && <h2 className="h-sec">{t("practice.browse")}</h2>}
+              <input type="search" className="input" value={search} onChange={(e) => setSearch(e.target.value)}
+                placeholder={t("practice.searchPlaceholder")} aria-label={t("practice.search")} />
+              <span className="subtle" aria-live="polite">{browse.data ? t("practice.browse.count", { n: browse.data.total }) : t("state.loading")}</span>
+              {browse.error ? <ErrorState error={browse.error} onRetry={browse.reload} /> : browse.data && browse.data.items.length === 0 ? (
+                <p className="subtle">{t("practice.browse.empty")}</p>
+              ) : (
+                <div className="browse-list">
+                  {shown.map((b) => (
+                    <button key={b.id} type="button" className="browse-item" aria-current={question?.id === b.id}
+                      onClick={() => setParam({ q: String(b.id) })}>
+                      <span className="en">{b.text}</span>
+                    </button>
+                  ))}
+                  {browse.data && shown.length < browse.data.total && (
+                    <button type="button" className="btn btn-secondary btn-sm" disabled={moreBusy} onClick={showMore}>
+                      {t("practice.browse.more", { n: browse.data.total - shown.length })}
+                    </button>
+                  )}
+                </div>
+              )}
+            </>
+          )}
         </aside>
       </div>
 

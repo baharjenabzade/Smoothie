@@ -4,7 +4,7 @@ import { DictionarySearch } from "../components/Dictionary";
 import { FlashcardsPanel } from "../components/Flashcards";
 import { LevelMeter } from "../components/LevelMeter";
 import { Illo } from "../components/Illustrations";
-import { ConfirmDialog, EmptyState, ErrorState, Field, Modal, PageHeader, Skeleton, useToast } from "../components/ui";
+import { ConfirmDialog, EmptyState, ErrorState, Field, Modal, Skeleton, useToast } from "../components/ui";
 import { api, ApiError } from "../lib/api";
 import { useDebounced, useDocumentTitle } from "../lib/hooks";
 import { useI18n, type Key } from "../lib/i18n";
@@ -143,7 +143,8 @@ export default function Vocabulary() {
   const [source, setSource] = useState("");
   const [level, setLevel] = useState("");
   // saved grammar corrections live in their own tab, so they don't get mixed in with words and phrases
-  const [group, setGroup] = useState<"words" | "grammar">("words");
+  const [view, setView] = useState<"words" | "grammar" | "cards">(() => (window.location.hash === "#flashcards" ? "cards" : "words"));
+  const group = view === "grammar" ? "grammar" : "words";
   const [deckKey, setDeckKey] = useState(0);
   const levelsTried = useRef(false);
   const dq = useDebounced(q, 150);
@@ -158,6 +159,7 @@ export default function Vocabulary() {
 
   const filtered = !!(dq || topic || type || source || level);
   const grammar = group === "grammar";
+  const bare = !loading && error === null && !items.length && !filtered;   // an empty notebook has nothing to filter
 
   async function load(offset: number, signal?: AbortSignal) {
     setLoading(true); setError(null);
@@ -206,27 +208,31 @@ export default function Vocabulary() {
 
   return (
     <>
-      <PageHeader art="cards" title={t("vocab.title")} sub={t("vocab.sub")} actions={
-        <>
-          <button type="button" className="btn btn-primary" onClick={() => setModal("gen")}><Sparkles />{t("vocab.generate")}</button>
-          <button type="button" className="btn btn-secondary" onClick={() => setModal("add")}><Plus />{t("vocab.add")}</button>
-        </>
-      } />
-
-      <section className="dict-panel" aria-labelledby="dict-h">
-        <h2 id="dict-h">{t("dict.title")}</h2>
-        <p className="muted">{t("dict.sub")}</p>
+      <header className="vocab-hero">
+        <div className="vocab-hero-text">
+          <h1>{t("vocab.title")}</h1>
+          <p>{t("vocab.sub")}</p>
+        </div>
+        <img src="/hero/vocab.webp" width={1376} height={810} alt="" decoding="async" />
         <DictionarySearch />
-      </section>
+      </header>
 
-      <FlashcardsPanel refreshKey={deckKey + tick} onMastery={applyMastery} />
-
-      <h2 className="h-sec">{t("vocab.title")}</h2>
-      <div className="seg" role="tablist" aria-label={t("vocab.title")} style={{ marginBottom: 16 }}>
-        <button type="button" role="tab" aria-selected={!grammar} onClick={() => setGroup("words")}>{t("vocab.group.words")}</button>
-        <button type="button" role="tab" aria-selected={grammar} onClick={() => setGroup("grammar")}>{t("vocab.group.grammar")}</button>
+      <div className="row-between vocab-bar">
+        <div className="seg" role="tablist" aria-label={t("vocab.title")}>
+          {(["words", "grammar", "cards"] as const).map((x) => (
+            <button key={x} type="button" role="tab" aria-selected={view === x} onClick={() => setView(x)}>{t(`vocab.group.${x}`)}</button>
+          ))}
+        </div>
+        {view === "words" && (
+          <div className="row">
+            <button type="button" className="btn btn-secondary" onClick={() => setModal("add")}><Plus />{t("vocab.add")}</button>
+            <button type="button" className="btn btn-primary" onClick={() => setModal("gen")}><Sparkles />{t("vocab.generate")}</button>
+          </div>
+        )}
       </div>
-      <div className="vocab-tools">
+
+      {view === "cards" ? <FlashcardsPanel refreshKey={deckKey + tick} onMastery={applyMastery} /> : <>
+      {!bare && <div className="vocab-tools">
         <input type="search" className="input search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("vocab.search")} aria-label={t("vocab.search")} />
         <select className="select" value={topic} onChange={(e) => setTopic(e.target.value)} aria-label={t("vocab.filter.topic")}>
           <option value="">{t("vocab.filter.topic")}: {t("vocab.filter.all")}</option>
@@ -250,7 +256,7 @@ export default function Vocabulary() {
             {CEFR_LEVELS.map((x) => <option key={x} value={x}>{x} · {t(`cefr.${x}` as Key)}</option>)}
           </select>
         )}
-      </div>
+      </div>}
 
       {error !== null ? <ErrorState error={error} onRetry={() => setTick((x) => x + 1)} /> : loading && !items.length ? (
         <div className="stack"><Skeleton h={72} r={14} /><Skeleton h={72} r={14} /><Skeleton h={72} r={14} /></div>
@@ -302,6 +308,7 @@ export default function Vocabulary() {
           )}
         </>
       )}
+      </>}
 
       <Modal open={modal === "add"} onClose={() => setModal(null)}>
         {modal === "add" && <AddForm onCancel={() => setModal(null)} onSaved={(v) => { setItems((xs) => [v, ...xs]); setTotal((n) => n + 1); setDeckKey((k) => k + 1); setModal(null); toast(t("vocab.form.added")); }} />}
