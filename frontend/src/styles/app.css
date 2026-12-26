@@ -1004,6 +1004,17 @@ mark.cefr-C { font-weight: 600; }
 .plan-list li { display: flex; gap: var(--s-2); align-items: flex-start; }
 .plan-list svg { width: 18px; height: 18px; color: var(--success); flex: none; margin-top: 3px; }
 .save { color: var(--success); font-weight: 600; }
+.periods { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-2); margin: 0; padding: 0; border: 0; min-width: 0; }
+.period { display: flex; align-items: center; gap: var(--s-3); min-height: 60px; padding: var(--s-2) var(--s-4); border: 1px solid var(--line-strong); border-radius: var(--r-sm); cursor: pointer; }
+.period:hover { border-color: var(--violet); }
+.period:has(:checked) { border-color: var(--violet); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--violet); }
+.period:has(:focus-visible) { outline: 2px solid var(--violet); outline-offset: 2px; }
+.period input { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--action-bg); }
+.period-name { flex: 1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--s-2); }
+.period-price { display: grid; justify-items: end; text-align: end; font-variant-numeric: tabular-nums; }
+.period .save, .period-price span { font-size: var(--fs-sm); }
+.period b, .period .save, .period-price span { white-space: nowrap; }
+.period-price span { color: var(--ink-2); }
 .usage { display: grid; gap: var(--s-3); padding-top: var(--s-4); border-top: 1px solid var(--line); }
 .usage h3 { font-family: var(--font-ui); font-size: var(--fs-sm); font-weight: 620; }
 .usage-row { display: grid; grid-template-columns: 1fr auto; gap: 4px var(--s-3); font-size: var(--fs-sm); }

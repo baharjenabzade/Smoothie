@@ -90,6 +90,12 @@ def load() -> None:
             title = f"Cambridge IELTS {book} · Test {n}"
             PAPERS.append({"id": pid, "series": "cambridge", "book": book, "number": n, "title": title,
                            "free": pid == free, "sections": _load_cambridge(book, n, pid, title)})
+    if not any(p["free"] and p["sections"] for p in PAPERS[1:]):  # the chosen free test isn't uploaded: the first one that is
+        for p in PAPERS[1:]:
+            p["free"] = False
+        first = next((p for p in PAPERS[1:] if p["sections"]), None)
+        if first:
+            first["free"] = True
     BY_ID.clear()
     BY_ID.update({p["id"]: p for p in PAPERS})
     PAPER_OF_SLUG.clear()

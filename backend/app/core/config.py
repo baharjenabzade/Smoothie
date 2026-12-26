@@ -62,7 +62,11 @@ class Settings(BaseSettings):
 
     # Plans. Prices are in Toman (IRT) for the Iranian gateway.
     price_currency: str = "IRT"
+    # Price of a whole package. Longer ones should cost less per month.
     price_monthly: float = 99000
+    price_3_months: float = 270000
+    price_6_months: float = 490000
+    price_9_months: float = 650000
     price_yearly: float = 790000
     payments_provider: str = "none"  # none | zarinpal  (stripe later)
     # Zarinpal: merchant id from your Zarinpal panel. Sandbox takes no real money; set false when you go live.

@@ -321,10 +321,9 @@ export interface ContentDetail extends ContentSummary {
 export type QuotaKind = "text_evaluation" | "voice_evaluation" | "story_adapt" | "sample_answer" | "vocab_generate" | "dictionary_ai" | "writing_evaluation";
 export interface Billing {
   plan: "free" | "premium"; premium_until: string | null; limits: Record<QuotaKind, number>;
-  usage: Record<QuotaKind, number>; prices: { currency: string; monthly: number; yearly: number }; payments_connected: boolean; mock_tests_per_week?: number | null; open_beta?: boolean;
+  usage: Record<QuotaKind, number>; prices: { currency: string; periods: { months: number; price: number }[] }; payments_connected: boolean; mock_tests_per_week?: number | null; open_beta?: boolean;
 }
-export interface PublicPlans { currency: string; monthly: number; yearly: number; free_limits: Record<QuotaKind, number>; payments_connected: boolean }
-export interface Checkout { interval: string; currency: string; price: number; discount_percent: number; total: number; payments_connected: boolean; provider?: string | null; status: string }
+export interface Checkout { months: number; currency: string; price: number; discount_percent: number; total: number; payments_connected: boolean; provider?: string | null; status: string }
 
 export interface Mission { key: string; period: "daily" | "weekly" | "once"; points: number; target: number; progress: number; claimed: boolean; ends_at: string | null }
 export interface MissionsOverview {

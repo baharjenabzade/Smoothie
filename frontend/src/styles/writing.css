@@ -81,7 +81,7 @@
 .wresult-prompt { padding: var(--s-4); margin-bottom: var(--s-4); }
 .wresult-prompt summary { cursor: pointer; font-weight: 600; }
 .wresult-prompt[open] summary { margin-bottom: var(--s-3); }
-.wfb { display: grid; gap: var(--s-4); }
+.wfb { display: grid; gap: var(--s-4); container-type: inline-size; }
 .wfb > .panel { padding: var(--s-5); }
 .wfb h3 { margin: 0 0 var(--s-3); font-size: var(--fs-lg); }
 .wfb-summary > p { margin: 0 0 var(--s-4); line-height: 1.6; }

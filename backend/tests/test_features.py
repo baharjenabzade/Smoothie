@@ -126,9 +126,9 @@ def test_points_buy_ai_credits_used_past_the_free_limit(authed):
 def test_public_plans_and_checkout(client):
     assert client.get("/api/plans").json()["free_limits"]["text_evaluation"] > 0
     register(client)
-    r = client.post("/api/billing/checkout", json={"interval": "yearly"})
+    r = client.post("/api/billing/checkout", json={"months": 12})
     assert r.json()["status"] == "payments_not_connected" and r.json()["total"] == get_settings().price_yearly
-    assert client.post("/api/billing/checkout", json={"interval": "monthly", "code": "NOPE"}).status_code == 400
+    assert client.post("/api/billing/checkout", json={"months": 1, "code": "NOPE"}).status_code == 400
 
 
 # ---- missions, points, referrals, rewards -----------------------------------------------------
@@ -172,7 +172,7 @@ def test_referral_flow_and_redeem(client):
     db.commit()
     red = client.post("/api/rewards/redeem", json={"percent": 10}).json()
     assert red["balance"] == 50 and red["code"].startswith("SMOOTH-")
-    co = client.post("/api/billing/checkout", json={"interval": "monthly", "code": red["code"]}).json()
+    co = client.post("/api/billing/checkout", json={"months": 1, "code": red["code"]}).json()
     assert co["discount_percent"] == 10 and co["total"] == round(get_settings().price_monthly * 0.9, 2)
 
 

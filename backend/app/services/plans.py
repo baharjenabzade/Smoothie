@@ -75,6 +75,14 @@ def record_usage(db: Session, user: User, kind: str) -> None:
     db.add(UsageEvent(user_id=user.id, kind=kind))
 
 
+def periods() -> list[dict]:
+    """The Premium packages: how many months, and the price of the whole package."""
+    s = get_settings()
+    return [{"months": 1, "price": s.price_monthly}, {"months": 3, "price": s.price_3_months},
+            {"months": 6, "price": s.price_6_months}, {"months": 9, "price": s.price_9_months},
+            {"months": 12, "price": s.price_yearly}]
+
+
 def plan_summary(db: Session, user: User) -> dict:
     s = get_settings()
     premium = is_premium(user)
@@ -85,7 +93,7 @@ def plan_summary(db: Session, user: User) -> dict:
         "mock_tests_per_week": s.free_mock_tests_per_week,
         "usage": {k: usage_today(db, user, k) for k in QUOTA_KINDS},
         "ai_credits": user.ai_credits,
-        "prices": {"currency": s.price_currency, "monthly": s.price_monthly, "yearly": s.price_yearly},
+        "prices": {"currency": s.price_currency, "periods": periods()},
         "open_beta": s.open_beta,
         "payments_connected": s.payments_provider != "none" and bool(s.zarinpal_merchant_id),
     }

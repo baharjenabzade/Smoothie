@@ -257,7 +257,7 @@ class Payment(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
     provider: Mapped[str] = mapped_column(String(20))                 # zarinpal (stripe later)
-    interval: Mapped[str] = mapped_column(String(10))                 # monthly | yearly
+    interval: Mapped[str] = mapped_column(String(10))                 # months bought: 1 | 3 | 6 | 9 | 12 (older rows: monthly | yearly)
     amount: Mapped[int] = mapped_column(Integer)                      # what is charged, in the currency below
     currency: Mapped[str] = mapped_column(String(8))                  # IRT (Toman)
     discount_code_id: Mapped[int | None] = mapped_column(ForeignKey("discount_codes.id", ondelete="SET NULL"), nullable=True)

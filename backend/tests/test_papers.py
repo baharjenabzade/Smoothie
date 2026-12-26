@@ -81,3 +81,9 @@ def test_book_key_notation_accepts_short_forms():
     assert grade(t, {"1": "triangular", "2": "Monday", "3": "January", "4": "percent"})[0] == 0
     t["parts"][0]["groups"][0]["answers"]["1"] = ["half way"]
     assert grade(t, {"1": "halfway"})[0] == grade(t, {"1": "half-way"})[0] == 1
+
+
+def test_first_uploaded_test_is_free_when_the_chosen_one_is_missing(licensed):
+    (licensed / "1-1.json").unlink()
+    papers.load()
+    assert [p["id"] for p in papers.PAPERS if p["free"]] == ["smoothie-1", "cambridge-2-1"]

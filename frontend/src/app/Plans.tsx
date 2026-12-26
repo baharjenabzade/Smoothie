@@ -17,7 +17,7 @@ export default function Plans() {
   const { t, fmt, lang, errorText } = useI18n();
   useDocumentTitle(t("plans.title"));
   const b = useQuery(() => api.billing(), []);
-  const [interval, setInterval] = useState<"monthly" | "yearly">("yearly");
+  const [months, setMonths] = useState(12);
   const [code, setCode] = useState("");
   const [codeErr, setCodeErr] = useState<string | null>(null);
   const [quote, setQuote] = useState<Checkout | null>(null);
@@ -33,16 +33,17 @@ export default function Plans() {
   if (b.error) return <ErrorState error={b.error} onRetry={b.reload} />;
   const d = b.data!;
   const premium = d.plan === "premium";
-  const save = Math.round((1 - d.prices.yearly / (d.prices.monthly * 12)) * 100);
+  const periods = d.prices.periods;
+  const canBuy = !d.open_beta && (!premium || !!d.premium_until);  // time-limited Premium can be extended
   const limits = d.limits;
 
   async function pay() {
     setBusy(true); setCodeErr(null); setErr(null);
     try {
-      const q = quote ?? await api.checkout(interval, code.trim() || undefined);
+      const q = quote ?? await api.checkout(months, code.trim() || undefined);
       setQuote(q);
-      if (!q.payments_connected) return;
-      const { redirect_url } = await api.pay(interval, code.trim() || undefined);
+      if (!q.payments_connected) { setBusy(false); return; }
+      const { redirect_url } = await api.pay(months, code.trim() || undefined);
       window.location.assign(redirect_url);  // to the gateway's own page; it sends the learner back to the callback
       return;
     } catch (x) {
@@ -55,7 +56,7 @@ export default function Plans() {
   async function price(e?: FormEvent) {
     e?.preventDefault();
     setBusy(true); setCodeErr(null); setErr(null);
-    try { setQuote(await api.checkout(interval, code.trim() || undefined)); }
+    try { setQuote(await api.checkout(months, code.trim() || undefined)); }
     catch (x) {
       if (x instanceof ApiError && x.code === "invalid_code") setCodeErr(t("error.invalid_code"));
       else setErr(x);
@@ -108,25 +109,33 @@ export default function Plans() {
             <h2 id="prem-h"><Sparkles aria-hidden="true" />{t("plan.premium")}</h2>
             {premium && <span className="plan-badge">{t("plans.current")}</span>}
           </div>
-          <div className="seg" role="group" aria-label={t("plan.premium")}>
-            <button type="button" aria-pressed={interval === "monthly"} onClick={() => { setInterval("monthly"); setQuote(null); }}>{t("plans.monthly")}</button>
-            <button type="button" aria-pressed={interval === "yearly"} onClick={() => { setInterval("yearly"); setQuote(null); }}>
-              {t("plans.yearly")}{save > 0 && <span className="save"> · {t("plans.yearlySave", { n: save })}</span>}
-            </button>
-          </div>
-          <p className="plan-price">
-            <b>{money(interval === "monthly" ? d.prices.monthly : d.prices.yearly, d.prices.currency, locale)}</b>
-            <span>{interval === "monthly" ? t("plans.perMonth") : t("plans.perYear")}</span>
-          </p>
+          <fieldset className="periods">
+            <legend className="sr-only">{t("plans.length")}</legend>
+            {periods.map((p) => {
+              const save = Math.round((1 - p.price / (periods[0].price * p.months)) * 100);
+              return (
+                <label key={p.months} className="period">
+                  <input type="radio" name="months" checked={months === p.months} onChange={() => { setMonths(p.months); setQuote(null); }} />
+                  <span className="period-name">
+                    <b>{p.months === 1 ? t("plans.oneMonth") : t("plans.months", { n: p.months })}</b>
+                    {save > 0 && <span className="save">{t("plans.save", { n: save })}</span>}
+                  </span>
+                  <span className="period-price">
+                    <b>{money(p.price, d.prices.currency, locale)}</b>
+                    {p.months > 1 && <span>{fmt.num(Math.round(p.price / p.months / 100) * 100)} {t("plans.perMonth")}</span>}
+                  </span>
+                </label>
+              );
+            })}
+          </fieldset>
           <ul className="plan-list">
             <li><Check aria-hidden="true" />{t("plans.f.unlimited")}</li>
             <li><Check aria-hidden="true" />{t("plans.f.unlimitedAI")}</li>
             <li><Check aria-hidden="true" />{t("plans.f.unlimitedMock")}</li>
           </ul>
 
-          {premium ? (
-            <p className="alert alert-success">{d.premium_until ? t("plans.activeUntil", { date: fmt.dateLong(d.premium_until) }) : t("plans.active")}</p>
-          ) : (
+          {premium && <p className="alert alert-success">{d.premium_until ? t("plans.activeUntil", { date: fmt.dateLong(d.premium_until) }) : t("plans.active")}{canBuy && <> · {t("plans.extend")}</>}</p>}
+          {canBuy && (
             <form className="checkout" onSubmit={price} noValidate>
               <label className="label" htmlFor="code">{t("plans.code")}</label>
               <div className="row" style={{ flexWrap: "nowrap" }}>

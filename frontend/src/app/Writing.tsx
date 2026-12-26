@@ -164,6 +164,7 @@ function Writer({ id }: { id: string }) {
 
   return (
     <div className={`writer ${exam ? "is-exam" : ""}`}>
+      <h1 className="sr-only">{t("writing.taskN", { n: p.task })}</h1>
       <div className="writer-bar">
         <Link to="/app/writing" className="btn btn-quiet btn-sm"><ArrowLeft className="flip" aria-hidden="true" />{t("nav.writing")}</Link>
         <span className="badge">{t(exam ? "writing.exam" : "writing.practice")}</span>

@@ -136,7 +136,7 @@ frontend/src/
 - **Dictionary** (Vocabulary page, or double-click any word in Practice/feedback/reader): meanings, IPA, synonyms, antonyms and recorded pronunciation from the Free Dictionary API, falling back to Datamuse when that service is unreachable (it sits behind a Cloudflare challenge on some networks). CEFR level, word type and collocations are Gemini estimates. Results are cached in `dictionary_entries`.
 - **Examiner voice + spoken answers**: "Play question" uses the browser's speech synthesis. Recorded answers are converted to 16 kHz WAV in the browser, sent to Gemini, scored on all four criteria (pronunciation included) and *not stored*; only the transcript and feedback are saved.
 - **Listen & read** (Stories page): 15 original graded pieces (A1–C2) across stories, audiobooks, podcasts and readers, narrated with the device voice, plus 3 attributed external links (BBC Learning English, VOA). Edit `backend/app/seed/library.py` and re-run the seed to add more.
-- **Plans**: Free (daily AI quotas, set in `.env`: `FREE_*_PER_DAY`) and Premium. Prices are placeholders: set `PRICE_MONTHLY`, `PRICE_YEARLY`, `PRICE_CURRENCY`. No payment provider is connected (`PAYMENTS_PROVIDER=none`); grant Premium manually:
+- **Plans**: Free (daily AI quotas, set in `.env`: `FREE_*_PER_DAY`) and Premium. Prices are placeholders: set `PRICE_MONTHLY`, `PRICE_3_MONTHS`, `PRICE_6_MONTHS`, `PRICE_9_MONTHS`, `PRICE_YEARLY` (each is the price of the whole package), `PRICE_CURRENCY`. No payment provider is connected (`PAYMENTS_PROVIDER=none`); grant Premium manually:
 
   ```powershell
   cd backend; .\.venv\Scripts\python -m app.admin grant-premium learner@example.com 30

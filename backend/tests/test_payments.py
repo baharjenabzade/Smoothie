@@ -31,8 +31,8 @@ def gw():
     app.dependency_overrides.pop(get_gateway, None)
 
 
-def _start(client, interval="monthly", code=None):
-    r = client.post("/api/billing/pay", json={"interval": interval, "code": code})
+def _start(client, months=1, code=None):
+    r = client.post("/api/billing/pay", json={"months": months, "code": code})
     assert r.status_code == 200, r.text
     return r.json()["redirect_url"].rsplit("/", 1)[-1]
 
@@ -79,18 +79,49 @@ def test_discount_code_lowers_amount_and_is_used_up(client, gw):
     db.add(PointsEvent(user_id=u.id, kind="mission", ref="test", points=1000))
     db.commit()
     code = client.post("/api/rewards/redeem", json={"percent": 20}).json()["code"]
-    a = _start(client, "yearly", code)
+    a = _start(client, 12, code)
     assert gw.requests[0]["amount"] == 632000  # 790,000 - 20%
     client.get(f"/api/billing/zarinpal/callback?Authority={a}&Status=OK", follow_redirects=False)
-    r = client.post("/api/billing/pay", json={"interval": "yearly", "code": code})
+    r = client.post("/api/billing/pay", json={"months": 12, "code": code})
     assert r.status_code == 400 and r.json()["detail"]["code"] == "invalid_code"
 
 
 def test_pay_without_gateway_or_when_gateway_is_down(client, gw):
     register(client)
     gw.down = True
-    r = client.post("/api/billing/pay", json={"interval": "monthly"})
+    r = client.post("/api/billing/pay", json={"months": 1})
     assert r.status_code == 502 and r.json()["detail"]["code"] == "gateway_unavailable"
     app.dependency_overrides[get_gateway] = lambda: None
-    r = client.post("/api/billing/pay", json={"interval": "monthly"})
+    r = client.post("/api/billing/pay", json={"months": 1})
     assert r.status_code == 503 and r.json()["detail"]["code"] == "payments_not_connected"
+
+
+def test_longer_packages_cost_less_per_month_and_give_their_months(client, gw):
+    from datetime import datetime, timezone
+    register(client)
+    ps = client.get("/api/billing").json()["prices"]["periods"]
+    assert [p["months"] for p in ps] == [1, 3, 6, 9, 12]
+    per_month = [p["price"] / p["months"] for p in ps]
+    assert per_month == sorted(per_month, reverse=True) and len(set(per_month)) == 5
+    total = 0
+    for p, days in zip(ps, (30, 91, 182, 274, 365)):
+        a = _start(client, p["months"])
+        assert gw.requests[-1]["amount"] == p["price"]
+        client.get(f"/api/billing/zarinpal/callback?Authority={a}&Status=OK", follow_redirects=False)
+        total += days  # each one is added after the time still left
+        until = datetime.fromisoformat(client.get("/api/billing").json()["premium_until"])
+        until = until if until.tzinfo else until.replace(tzinfo=timezone.utc)
+        assert (until - datetime.now(timezone.utc)).days in (total - 1, total)
+    assert client.post("/api/billing/pay", json={"months": 2}).status_code == 422
+
+
+def test_payment_started_before_the_packages_still_counts(client, gw):
+    from app.db import get_db
+    from app.models import Payment
+    register(client)
+    a = _start(client)
+    db = next(app.dependency_overrides[get_db]())
+    db.query(Payment).update({"interval": "yearly"})
+    db.commit()
+    client.get(f"/api/billing/zarinpal/callback?Authority={a}&Status=OK", follow_redirects=False)
+    assert client.get("/api/billing/payments").json()[0]["months"] == 12

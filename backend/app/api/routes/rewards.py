@@ -14,7 +14,7 @@ from app.db import get_db
 from app.models import DiscountCode, Payment, User
 from app.services import missions as ms
 from app.services.payments import PaymentError, get_gateway
-from app.services.plans import ensure_referral_code, is_premium, limits, plan_summary
+from app.services.plans import ensure_referral_code, is_premium, limits, periods, plan_summary
 from app.services.notifications import notify
 
 router = APIRouter(tags=["rewards"])
@@ -24,7 +24,7 @@ router = APIRouter(tags=["rewards"])
 def public_plans():
     """Public: prices and the free-plan limits, for the pricing section."""
     s = get_settings()
-    return {"currency": s.price_currency, "monthly": s.price_monthly, "yearly": s.price_yearly,
+    return {"currency": s.price_currency, "periods": periods(),
             "free_limits": limits(), "payments_connected": get_gateway() is not None}
 
 
@@ -34,14 +34,13 @@ def billing(user: User = Depends(get_current_user), db: Session = Depends(get_db
 
 
 class CheckoutIn(BaseModel):
-    interval: Literal["monthly", "yearly"]
+    months: Literal[1, 3, 6, 9, 12]
     code: str | None = Field(default=None, max_length=24)
 
 
-def _quote(db: Session, user: User, interval: str, code: str | None) -> tuple[float, int, float, DiscountCode | None]:
+def _quote(db: Session, user: User, months: int, code: str | None) -> tuple[float, int, float, DiscountCode | None]:
     """(price, discount percent, total, the discount code) for one Premium purchase."""
-    s = get_settings()
-    price = s.price_monthly if interval == "monthly" else s.price_yearly
+    price = next(p["price"] for p in periods() if p["months"] == months)
     c = None
     if code:
         c = db.scalar(select(DiscountCode).where(DiscountCode.code == code.strip().upper()))
@@ -57,9 +56,9 @@ def _quote(db: Session, user: User, interval: str, code: str | None) -> tuple[fl
 def checkout(data: CheckoutIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     """Prices the purchase (with an optional points discount code), before paying."""
     s = get_settings()
-    price, percent, total, _ = _quote(db, user, data.interval, data.code)
+    price, percent, total, _ = _quote(db, user, data.months, data.code)
     connected = get_gateway() is not None
-    return {"interval": data.interval, "currency": s.price_currency, "price": price, "discount_percent": percent,
+    return {"months": data.months, "currency": s.price_currency, "price": price, "discount_percent": percent,
             "total": total, "payments_connected": connected, "provider": s.payments_provider if connected else None,
             "status": "ready" if connected else "payments_not_connected"}
 
@@ -72,29 +71,34 @@ async def pay(data: CheckoutIn, request: Request, user: User = Depends(get_curre
         raise HTTPException(503, detail={"code": "payments_not_connected", "message": "Payments aren't set up yet.",
                                          "retryable": False})
     s = get_settings()
-    _, _, total, code = _quote(db, user, data.interval, data.code)
+    _, _, total, code = _quote(db, user, data.months, data.code)
     amount = int(round(total))
     base = (s.public_base_url or str(request.base_url)).rstrip("/")
     db.commit()  # don't hold the connection while the gateway answers
     try:
         authority, url = await gateway.request(
             amount=amount, currency=s.price_currency, callback_url=f"{base}/api/billing/{gateway.name}/callback",
-            description=f"Smoothie Premium ({data.interval})", email=user.email)
+            description=f"Smoothie Premium ({data.months} month{'s' if data.months > 1 else ''})", email=user.email)
     except PaymentError as e:
         raise HTTPException(502, detail={"code": e.code, "message": e.message})
-    db.add(Payment(user_id=user.id, provider=gateway.name, interval=data.interval, amount=amount,
+    db.add(Payment(user_id=user.id, provider=gateway.name, interval=str(data.months), amount=amount,
                    currency=s.price_currency, discount_code_id=code.id if code else None, authority=authority))
     db.commit()
     return {"redirect_url": url}
 
 
-def grant_premium(user: User, interval: str) -> None:
-    """Adds a month or a year of Premium, on top of any Premium time still left."""
+def _months(p: Payment) -> int:
+    """Payments from before the 1-12 month packages say "monthly" or "yearly"."""
+    return {"monthly": 1, "yearly": 12}.get(p.interval) or int(p.interval)
+
+
+def grant_premium(user: User, months: int) -> None:
+    """Adds the months of Premium that were bought, on top of any Premium time still left."""
     now = datetime.now(timezone.utc)
     until = user.premium_until.replace(tzinfo=timezone.utc) if user.premium_until and user.premium_until.tzinfo is None else user.premium_until
     start = until if is_premium(user) and until and until > now else now
     user.plan = "premium"
-    user.premium_until = start + timedelta(days=365 if interval == "yearly" else 30)
+    user.premium_until = start + timedelta(days=round(months * 365 / 12))  # 30, 91, 182, 274, 365
 
 
 @router.get("/billing/zarinpal/callback", include_in_schema=False)
@@ -125,8 +129,8 @@ async def zarinpal_callback(Authority: str = Query("", max_length=64), Status: s
         return RedirectResponse("/app/plans?payment=failed", status_code=303)
     p.status, p.ref_id, p.card_pan, p.paid_at = "paid", v.ref_id, v.card_pan, datetime.now(timezone.utc)
     user = db.get(User, p.user_id)
-    grant_premium(user, p.interval)
-    notify(db, user.id, "premium", data={"interval": p.interval,
+    grant_premium(user, _months(p))
+    notify(db, user.id, "premium", data={"months": _months(p),
                                          "until": user.premium_until.isoformat() if user.premium_until else None},
            link="/app/plans")
     if p.discount_code_id:
@@ -142,7 +146,7 @@ def my_payments(user: User = Depends(get_current_user), db: Session = Depends(ge
     """The learner's own successful payments, newest first (receipt details for support)."""
     rows = db.scalars(select(Payment).where(Payment.user_id == user.id, Payment.status == "paid")
                       .order_by(Payment.paid_at.desc()).limit(50))
-    return [{"id": p.id, "interval": p.interval, "amount": p.amount, "currency": p.currency, "ref_id": p.ref_id,
+    return [{"id": p.id, "months": _months(p), "amount": p.amount, "currency": p.currency, "ref_id": p.ref_id,
              "paid_at": p.paid_at} for p in rows]
 
 
