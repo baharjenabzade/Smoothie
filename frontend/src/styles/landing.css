@@ -1079,7 +1079,7 @@ mark.hw-link { background: linear-gradient(var(--mk-link), var(--mk-link)) no-re
 [data-theme="dark"] .how-band-peach { --band: #3a1f52; }
 .how-band-lilac { --band: var(--accent-soft); }
 .how-band-violet { --band: #ddd6ff; }
-[data-theme="dark"] .how-band-violet { --band: var(--accent-soft); }
+[data-theme="dark"] .how-band-violet { --band: #5a2352; }
 .how-band:last-child { padding-bottom: var(--crest); }   /* the closing section overlaps this much */
 .how-band::before { content: ""; position: absolute; inset-inline: 0; bottom: calc(100% - 1px); height: clamp(28px, 4.5vw, 60px); background: var(--band); pointer-events: none;
   -webkit-mask: var(--wave) 0 0 / 100% 100% no-repeat; mask: var(--wave) 0 0 / 100% 100% no-repeat;
