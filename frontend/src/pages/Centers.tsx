@@ -5,6 +5,7 @@ import { SiteNav } from "../components/SiteNav";
 import { CENTERS_CHECKED, CITIES, type City } from "../lib/centers";
 import { useDocumentTitle } from "../lib/hooks";
 import { useI18n } from "../lib/i18n";
+import { usePrefs } from "../lib/prefs";
 import "../styles/centers.css";
 
 const KEYS = Object.keys(CITIES) as City[];
@@ -12,6 +13,7 @@ const KEYS = Object.keys(CITIES) as City[];
 /** A clay map of Iran: a tap on a city's pin shows the IELTS centres there. */
 export default function Centers() {
   const { t, lang } = useI18n();
+  const { theme } = usePrefs();
   const [city, setCity] = useState<City>("tehran");
   const L = lang === "fa" ? "fa" : "en";
   const digits = (s: string) => (L === "fa" ? s.replace(/\d/g, (d) => "۰۱۲۳۴۵۶۷۸۹"[Number(d)]) : s);
@@ -23,15 +25,14 @@ export default function Centers() {
     <div className="landing">
       <a className="skip-link" href="#main">{t("nav.skip")}</a>
       <SiteNav />
-      {/* the picture has its own sand colour, so this section stays light in both themes */}
-      <main id="main" className="ctr" data-theme="light">
+      <main id="main" className="ctr">
         <div className="ctr-grid">
           <header className="ctr-head">
             <h1>{t("centers.title")}</h1>
             <p>{t("centers.sub")}</p>
           </header>
           <div className="ctr-map" dir="ltr">
-            <img src="/centers-map.webp?v=2" alt={t("centers.mapAlt")} width={2304} height={1728} fetchPriority="high" />
+            <img src={theme === "dark" ? "/centers-map-night.webp?v=3" : "/centers-map.webp?v=3"} alt={t("centers.mapAlt")} width={2304} height={1728} fetchPriority="high" />
             {KEYS.map((k) => (
               <button key={k} type="button" className={CITIES[k].left ? "ctr-pin left" : "ctr-pin"} lang={L} aria-pressed={k === city} aria-controls="ctr-info"
                 style={{ left: `${CITIES[k].x}%`, top: `${CITIES[k].y}%` }} onClick={() => setCity(k)}>

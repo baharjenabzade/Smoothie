@@ -801,7 +801,7 @@ mark.cefr-C { font-weight: 600; }
 .dict-tags { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }
 .level-tag { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 10px 0 4px; border-radius: var(--r-xs);
   font-size: var(--fs-xs); font-weight: 560; background: var(--accent-soft); color: var(--ink); }
-.level-tag b { display: inline-grid; place-items: center; min-width: 30px; height: 22px; border-radius: 4px; background: var(--violet); color: #fff; font-size: 0.75rem; }
+.level-tag b { display: inline-grid; place-items: center; min-width: 30px; height: 22px; border-radius: 4px; background: color-mix(in srgb, var(--violet) 70%, var(--violet-deep)); color: #fff; font-size: 0.75rem; }
 .level-tag[data-level^="A"] b { background: var(--peach); color: var(--ink-brand); }
 .level-tag[data-level^="C"] b { background: var(--violet-deep); }
 .dict-meanings { display: grid; gap: var(--s-5); }
@@ -862,7 +862,7 @@ mark.cefr-C { font-weight: 600; }
 .level-chip { min-width: 40px; height: 34px; border-radius: var(--r-xs); border: 1px solid var(--line-strong); background: var(--surface);
   font-weight: 650; font-size: var(--fs-xs); color: var(--ink-2); cursor: pointer; }
 .level-chip:hover { border-color: var(--ink-3); color: var(--ink); }
-.level-chip[aria-pressed="true"] { background: var(--violet); border-color: var(--violet); color: #fff; }
+.level-chip[aria-pressed="true"] { background: color-mix(in srgb, var(--violet) 70%, var(--violet-deep)); border-color: color-mix(in srgb, var(--violet) 70%, var(--violet-deep)); color: #fff; }
 .level-chip[data-level^="A"][aria-pressed="true"] { background: var(--peach); border-color: var(--peach); color: var(--ink-brand); }
 .level-chip[data-level^="C"][aria-pressed="true"] { background: var(--violet-deep); border-color: var(--violet-deep); }
 /* library card: two faces, one card. --o is 0 at rest and 1 open; every moving part is derived from it so the
