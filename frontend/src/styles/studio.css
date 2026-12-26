@@ -1,5 +1,5 @@
 /* Content studio: tab bar, overview, statistics */
-.sd-nav { --cell: 66px; position: relative; display: grid; grid-template-columns: repeat(9, minmax(var(--cell), 1fr)); margin-bottom: var(--s-6); padding: 6px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface-2); overflow-x: auto; scrollbar-width: none; }
+.sd-nav { --cell: 66px; position: relative; display: grid; grid-template-columns: repeat(10, minmax(var(--cell), 1fr)); margin-bottom: var(--s-6); padding: 6px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface-2); overflow-x: auto; scrollbar-width: none; }
 .sd-nav::-webkit-scrollbar { display: none; }
 .sd-nav a { position: relative; display: grid; justify-items: center; align-content: center; gap: 4px; min-height: 62px; padding: 6px 0; border-radius: var(--r-sm); color: var(--ink-2); font-size: 12px; font-weight: 560; text-align: center; text-decoration: none; transition: color var(--dur) var(--ease); }
 .sd-nav a:hover, .sd-nav a[aria-current] { color: var(--ink); }
@@ -7,7 +7,7 @@
 .sd-nav-icon { position: relative; display: grid; }
 .sd-nav-icon svg { width: 21px; height: 21px; stroke-width: 1.8; transition: transform var(--dur) var(--ease), color var(--dur) var(--ease); }
 .sd-nav a[aria-current] svg { color: var(--violet); }
-.sd-pill { position: absolute; inset-block: 6px; inset-inline-start: 6px; width: max(var(--cell), calc((100% - 12px) / 9)); border-radius: var(--r-sm); background: var(--surface); box-shadow: var(--shadow-1); transform: translateX(calc(var(--at) * 100%)); }
+.sd-pill { position: absolute; inset-block: 6px; inset-inline-start: 6px; width: max(var(--cell), calc((100% - 12px) / 10)); border-radius: var(--r-sm); background: var(--surface); box-shadow: var(--shadow-1); transform: translateX(calc(var(--at) * 100%)); }
 :dir(rtl) > .sd-pill { transform: translateX(calc(var(--at) * -100%)); }
 .sd-badge { position: absolute; inset-inline-start: 13px; top: -7px; min-width: 18px; padding: 0 5px; border-radius: 9px; background: var(--coral); color: var(--ink-brand); font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; }
 

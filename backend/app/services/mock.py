@@ -1,132 +1,132 @@
-"""Mock speaking tests: picking the questions, the weekly free allowance and turning the AI grade into a report."""
-import random
-from datetime import datetime, timedelta, timezone
+"""Speaking mock tests with a teacher.
 
-from fastapi import HTTPException
-from sqlalchemy import func, select
+The teacher opens times. A learner picks one, which holds it, and the booking is final once it is paid: online through
+the gateway, or marked as paid by the teacher. The teacher then adds the meeting link, and after the test the evaluation
+file. A paid test that loses its time (the teacher cancels, or the time went to someone else while the learner was still
+paying) stays as a credit: a paid "mock" payment with no time attached, used by the next booking.
+"""
+import io
+import re
+import zipfile
+from datetime import datetime, timedelta, timezone
+from xml.etree import ElementTree
+
+from sqlalchemy import and_, or_, select, update
 from sqlalchemy.orm import Session
 
-from app.ai.schemas import MockTestOutput
-from app.core.config import get_settings
-from app.models import MockTest, Question, User
-from app.services.bands import clean_criterion, floor_half
-from app.services.evaluation import real_corrections, speaking_upgrades
-from app.services.metrics import speaking_metrics
-from app.services.plans import is_premium
+from app.models import MockSlot, MockTest, Payment, User
+from app.services.notifications import notify
 
-PART1_COUNT, PART3_COUNT = 4, 3
-# longest answer the test records for each part, in seconds (the browser stops the recording there)
-MAX_SECONDS = {1: 45, 2: 120, 3: 75}
-CRITERIA = ("fluency_coherence", "lexical_resource", "grammar", "pronunciation")
+PAY_HOLD = timedelta(minutes=30)     # time to finish paying at the gateway
+MANUAL_HOLD = timedelta(hours=24)    # no gateway: time for the teacher to confirm the payment
+PDF = "application/pdf"
+DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+MAX_FILE_BYTES = 5 * 1024 * 1024     # files live in the database, so they survive a redeploy; keep them small
+STUDENT_PAGE, TEACHER_PAGE = "/app/mock", "/app/studio?tab=bookings"
 
 
-def _q(q: Question) -> dict:
-    return {"question_id": q.id, "part": q.part, "text": q.text, "cue_points": q.cue_points or []}
+def now() -> datetime:
+    return datetime.now(timezone.utc)
 
 
-def pick_questions(db: Session) -> list[dict]:
-    """Part 1: four questions on one everyday topic. Part 2: one cue card. Part 3: three questions that
-    discuss the cue card's topic when the bank has them, otherwise any Part 3 questions."""
-    active = Question.is_active.is_(True)
-    p1 = list(db.scalars(select(Question).where(active, Question.part == 1)))
-    p2 = list(db.scalars(select(Question).where(active, Question.part == 2)))
-    p3 = list(db.scalars(select(Question).where(active, Question.part == 3)))
-    if len(p1) < PART1_COUNT or not p2 or len(p3) < PART3_COUNT:
-        raise HTTPException(409, detail={"code": "not_enough_questions",
-                                         "message": "There aren't enough questions yet for a full mock test."})
-    by_topic: dict[int, list[Question]] = {}
-    for q in p1:
-        for t in q.topics:
-            by_topic.setdefault(t.id, []).append(q)
-    groups = [g for g in by_topic.values() if len(g) >= PART1_COUNT]
-    part1 = random.sample(random.choice(groups), PART1_COUNT) if groups else random.sample(p1, PART1_COUNT)
-
-    cue = random.choice(p2)
-    cue_topics = {t.id for t in cue.topics}
-    linked = [q for q in p3 if cue_topics & {t.id for t in q.topics}]
-    pool = linked if len(linked) >= PART3_COUNT else p3
-    part3 = random.sample(pool, PART3_COUNT)
-    return [_q(q) for q in (*part1, cue, *part3)]
-
-
-def allowance(db: Session, user: User) -> dict:
-    """Free plan: a set number of completed tests in any rolling 7 days. Premium: unlimited."""
-    if is_premium(user):
-        return {"premium": True, "limit": None, "remaining": None, "next_at": None}
-    limit = get_settings().free_mock_tests_per_week
-    since = datetime.now(timezone.utc) - timedelta(days=7)
-    done = list(db.scalars(select(MockTest.finished_at).where(
-        MockTest.user_id == user.id, MockTest.status == "done", MockTest.finished_at >= since)
-        .order_by(MockTest.finished_at)))
-    remaining = max(0, limit - len(done))
-    next_at = None
-    if remaining == 0 and done:
-        first = done[0] if done[0].tzinfo else done[0].replace(tzinfo=timezone.utc)
-        next_at = first + timedelta(days=7)
-    return {"premium": False, "limit": limit, "remaining": remaining, "next_at": next_at}
-
-
-def check_allowance(db: Session, user: User) -> None:
-    a = allowance(db, user)
-    if not a["premium"] and a["remaining"] == 0:
-        raise HTTPException(402, detail={
-            "code": "quota_reached", "message": "You've used this week's free mock test.",
-            "kind": "mock_test", "limit": a["limit"], "next_at": a["next_at"].isoformat() if a["next_at"] else None,
-            "retryable": False})
-
-
-def build_report(test: MockTest, out: MockTestOutput, clip_stats: list[dict], feedback_language: str) -> None:
-    bands: dict[str, float] = {}
-    for key in CRITERIA:
-        b = clean_criterion(getattr(out, key).band)
-        if b is None:
-            from app.ai.provider import AIError
-            raise AIError("ai_malformed", "The AI returned an invalid band score. Try again.")
-        bands[key] = b
-    overall = floor_half(sum(bands.values()) / len(CRITERIA))
-
-    transcripts = list(out.transcripts[:len(test.questions)])
-    transcripts += [""] * (len(test.questions) - len(transcripts))
-    per_answer = []
-    for q, text, st in zip(test.questions, transcripts, clip_stats):
-        per_answer.append(speaking_metrics(text, st.get("duration_seconds"), st.get("pauses"), st.get("long_pauses")) or {})
-    total_secs = sum(m.get("duration_seconds", 0) for m in per_answer)
-    total_words = sum(m.get("words", 0) for m in per_answer)
-    total = {"words": total_words, "fillers": sum(m.get("fillers", 0) for m in per_answer),
-             "duration_seconds": round(total_secs, 1),
-             "pauses": sum(m.get("pauses", 0) for m in per_answer),
-             "long_pauses": sum(m.get("long_pauses", 0) for m in per_answer)}
-    if total_secs >= 10:
-        total["wpm"] = round(total_words / (total_secs / 60))
-
-    comments = {c.part: c.comment for c in out.part_comments if c.part in (1, 2, 3)}
-    test.overall_band = overall
-    test.bands = bands
-    test.metrics = {"answers": per_answer, "total": total}
-    test.feedback = {
-        "is_relevant": out.is_relevant,
-        "feedback_language": feedback_language,
-        "criteria": {k: {"band": bands[k], "comment": getattr(out, k).comment} for k in CRITERIA},
-        "part_comments": {str(p): comments.get(p, "") for p in (1, 2, 3)},
-        "part_bands": None,
-        "examiner_summary": out.examiner_summary,
-        "strengths": out.strengths[:4],
-        "priorities": out.priorities[:4],
-        "corrections": real_corrections(out.corrections, 8),
-        "vocabulary_upgrades": speaking_upgrades(out.vocabulary_upgrades),
-        "pronunciation_issues": [p.model_dump() for p in out.pronunciation_issues[:6]],
-        "transcripts": transcripts,
-        "limitations": out.limitations,
-    }
-    test.status = "done"
-    test.finished_at = datetime.now(timezone.utc)
+def utc(d: datetime | None) -> datetime | None:
+    return d.replace(tzinfo=timezone.utc) if d and d.tzinfo is None else d  # SQLite hands back naive datetimes
 
 
 def summary(t: MockTest) -> dict:
+    """An AI report from before tests moved to a teacher."""
     return {"id": t.id, "status": t.status, "overall_band": t.overall_band, "bands": t.bands,
             "created_at": t.created_at, "finished_at": t.finished_at}
 
 
-def count_in_progress(db: Session, user: User) -> int:
-    return db.scalar(select(func.count()).select_from(MockTest).where(
-        MockTest.user_id == user.id, MockTest.status == "in_progress")) or 0
+def slot_out(s: MockSlot) -> dict:
+    return {"id": s.id, "starts_at": utc(s.starts_at), "minutes": s.minutes, "status": s.status,
+            "held_until": utc(s.held_until), "link": s.link, "bands": s.bands, "file_name": s.file_name, "evaluated_at": utc(s.evaluated_at)}
+
+
+def free_now():
+    """A time nobody holds. A hold that ran out counts as free."""
+    return and_(MockSlot.starts_at > now(), or_(MockSlot.status == "open",
+                                                and_(MockSlot.status == "held", MockSlot.held_until < now())))
+
+
+def hold(db: Session, user: User, slot_id: int, length: timedelta) -> bool:
+    """One UPDATE, so two learners can never both get the same time."""
+    return bool(db.execute(update(MockSlot).where(MockSlot.id == slot_id, free_now())
+                           .values(status="held", user_id=user.id, held_until=now() + length)
+                           .execution_options(synchronize_session=False)).rowcount)
+
+
+def _credits(user_id: int):
+    return select(Payment.id).where(Payment.user_id == user_id, Payment.interval == "mock", Payment.status == "paid",
+                                    Payment.slot_id.is_(None))
+
+
+def credits(db: Session, user_id: int) -> int:
+    return len(db.scalars(_credits(user_id)).all())
+
+
+def use_credit(db: Session, slot: MockSlot) -> bool:
+    pid = db.scalar(_credits(slot.user_id).limit(1))
+    return bool(pid and db.execute(update(Payment).where(Payment.id == pid, Payment.slot_id.is_(None))
+                                   .values(slot_id=slot.id)).rowcount)
+
+
+def tell_student(db: Session, slot: MockSlot, event: str) -> None:
+    notify(db, slot.user_id, "mock_booking", data={"event": event, "starts_at": utc(slot.starts_at).isoformat()}, link=STUDENT_PAGE)
+
+
+def tell_teacher(db: Session, slot: MockSlot, event: str) -> None:
+    ids = [slot.teacher_id] if slot.teacher_id else list(db.scalars(select(User.id).where(User.is_admin.is_(True))))
+    name = db.get(User, slot.user_id).name
+    for uid in ids:
+        notify(db, uid, "mock_booking", actor_id=slot.user_id, link=TEACHER_PAGE,
+               data={"event": event, "name": name, "starts_at": utc(slot.starts_at).isoformat()})
+
+
+def confirm(db: Session, slot: MockSlot) -> None:
+    """Paid: the time is the learner's."""
+    slot.status, slot.held_until = "booked", None
+    tell_student(db, slot, "confirmed")
+    tell_teacher(db, slot, "booked")
+
+
+def settle(db: Session, p: Payment) -> None:
+    """A payment for a time went through. If the time is no longer this learner's, the payment stays as a credit."""
+    got = p.slot_id and db.execute(update(MockSlot).where(MockSlot.id == p.slot_id, or_(
+        and_(MockSlot.status == "held", MockSlot.user_id == p.user_id), free_now()))
+        .values(status="booked", user_id=p.user_id, held_until=None).execution_options(synchronize_session=False)).rowcount
+    if got:
+        slot = db.get(MockSlot, p.slot_id)
+        db.refresh(slot)
+        confirm(db, slot)
+    else:
+        p.slot_id = None
+        notify(db, p.user_id, "mock_booking", data={"event": "credit"}, link=STUDENT_PAGE)
+
+
+# ---- the evaluation file
+def file_type(data: bytes) -> str | None:
+    """By content, not by name: a PDF or a Word (.docx) file."""
+    if data.startswith(b"%PDF-"):
+        return PDF
+    try:
+        with zipfile.ZipFile(io.BytesIO(data)) as z:
+            return DOCX if "word/document.xml" in z.namelist() else None
+    except zipfile.BadZipFile:
+        return None
+
+
+def docx_text(data: bytes) -> str:
+    w = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+    with zipfile.ZipFile(io.BytesIO(data)) as z:
+        if z.getinfo("word/document.xml").file_size > 20 * 1024 * 1024:
+            return ""
+        root = ElementTree.fromstring(z.read("word/document.xml"))
+    return "\n".join(filter(None, ("".join(t.text or "" for t in p.iter(w + "t")).strip() for p in root.iter(w + "p"))))
+
+
+def without_name(text: str, name: str) -> str:
+    for word in sorted({n for n in name.split() if len(n) > 1}, key=len, reverse=True):
+        text = re.sub(rf"\b{re.escape(word)}\b", "the student", text, flags=re.IGNORECASE)
+    return re.sub(r"\bthe student(\s+the student)+\b", "the student", text)

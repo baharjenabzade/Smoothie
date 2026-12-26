@@ -9,6 +9,7 @@ from sqlalchemy import (
     Float,
     ForeignKey,
     Integer,
+    LargeBinary,
     String,
     Table,
     Text,
@@ -250,17 +251,19 @@ class Review(Base):
 
 
 class Payment(Base):
-    """One Premium purchase attempt through a payment gateway. Only marked paid after the gateway's server-side
+    """One purchase attempt (Premium, or a mock test with a teacher) through a payment gateway. Only marked paid after the gateway's server-side
     verification succeeds for the exact amount; the browser's return to the site proves nothing on its own."""
     __tablename__ = "payments"
 
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
-    provider: Mapped[str] = mapped_column(String(20))                 # zarinpal (stripe later)
-    interval: Mapped[str] = mapped_column(String(10))                 # months bought: 1 | 3 | 6 | 9 | 12 (older rows: monthly | yearly)
+    provider: Mapped[str] = mapped_column(String(20))                 # zarinpal (stripe later) | manual (paid to the teacher directly)
+    interval: Mapped[str] = mapped_column(String(10))                 # months bought: 1 | 3 | 6 | 9 | 12 (older rows: monthly | yearly), or mock
     amount: Mapped[int] = mapped_column(Integer)                      # what is charged, in the currency below
     currency: Mapped[str] = mapped_column(String(8))                  # IRT (Toman)
     discount_code_id: Mapped[int | None] = mapped_column(ForeignKey("discount_codes.id", ondelete="SET NULL"), nullable=True)
+    # the mock test time it pays for; paid without one = a mock test the learner can still book
+    slot_id: Mapped[int | None] = mapped_column(ForeignKey("mock_slots.id", ondelete="SET NULL"), index=True, nullable=True)
     authority: Mapped[str] = mapped_column(String(64), unique=True, index=True)  # the gateway's id for this payment
     status: Mapped[str] = mapped_column(String(12), default="pending")  # pending | paid | failed | cancelled
     ref_id: Mapped[str] = mapped_column(String(64), default="", server_default="")  # bank reference after success
@@ -269,9 +272,30 @@ class Payment(Base):
     paid_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
+class MockSlot(Base):
+    """A time a teacher opened for a live speaking mock test, and its booking. See app/services/mock.py."""
+    __tablename__ = "mock_slots"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    teacher_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=True)  # the learner
+    starts_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    minutes: Mapped[int] = mapped_column(Integer)
+    status: Mapped[str] = mapped_column(String(10), default="open")  # open | held (waiting for payment) | booked | done
+    held_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    link: Mapped[str] = mapped_column(String(500), default="", server_default="")
+    # the teacher's evaluation
+    bands: Mapped[dict | None] = mapped_column(JSON, nullable=True)  # overall and the four criteria
+    file_name: Mapped[str] = mapped_column(String(160), default="", server_default="")
+    file_mime: Mapped[str] = mapped_column(String(100), default="", server_default="")
+    file_data: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True, deferred=True)
+    evaluated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    doc_id: Mapped[int | None] = mapped_column(ForeignKey("knowledge_docs.id", ondelete="SET NULL"), nullable=True)  # notes for the AI
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
 class MockTest(Base):
-    """A full speaking test in one sitting: Part 1 (4 questions), Part 2 (cue card), Part 3 (3 questions).
-    Every answer is recorded and the whole test is graded at once, like a real examiner. Audio is never stored."""
+    """A report of an AI-marked mock test, from before mock tests moved to a teacher (MockSlot). Read only."""
     __tablename__ = "mock_tests"
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -569,7 +593,7 @@ class KnowledgeDoc(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     title: Mapped[str] = mapped_column(String(200))
-    kind: Mapped[str] = mapped_column(String(30), default="notes")  # sample_answer | band_notes | vocabulary | tips | notes
+    kind: Mapped[str] = mapped_column(String(30), default="notes")  # sample_answer | band_notes | vocabulary | tips | notes | teacher_evaluation
     source: Mapped[str] = mapped_column(String(120), default="")
     part: Mapped[int | None] = mapped_column(Integer, nullable=True)  # optional Part 1/2/3 focus
     text: Mapped[str] = mapped_column(Text)

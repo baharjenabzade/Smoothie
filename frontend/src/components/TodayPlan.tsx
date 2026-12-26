@@ -1,4 +1,4 @@
-import { ArrowRight, AudioLines, Check, ClipboardCheck, Layers, MessagesSquare, PenLine } from "lucide-react";
+import { ArrowRight, AudioLines, Check, Layers, MessagesSquare, PenLine } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useI18n, type Key } from "../lib/i18n";
 import type { TodayItem, TodayPlan as Plan } from "../lib/types";
@@ -8,11 +8,10 @@ import type { TodayItem, TodayPlan as Plan } from "../lib/types";
  * Steps tick off as they are done anywhere in the app. Kept quiet: a list, not a game.
  */
 
-const ICONS = { mock: ClipboardCheck, practice: MessagesSquare, drill: PenLine, vocab: Layers, shadow: AudioLines };
+const ICONS = { practice: MessagesSquare, drill: PenLine, vocab: Layers, shadow: AudioLines };
 
 function link(i: TodayItem): string {
   switch (i.kind) {
-    case "mock": return "/app/mock";
     case "practice": return `/app/practice?part=${i.part ?? 1}`;
     case "drill": return `/app/drill${i.category ? `?category=${i.category}` : ""}`;
     case "vocab": return "/app/vocabulary#flashcards";

@@ -1,4 +1,4 @@
-import { Bell, CalendarClock, Copy, Gift, Megaphone, MessageCircle, MessageSquareText, Sparkles, UserCheck, UserPlus, UsersRound } from "lucide-react";
+import { Bell, CalendarCheck2, CalendarClock, Copy, Gift, Megaphone, MessageCircle, MessageSquareText, Sparkles, UserCheck, UserPlus, UsersRound } from "lucide-react";
 import { useEffect, useRef, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { reviewTitle } from "../components/ExamReview";
@@ -11,7 +11,7 @@ import type { AppNotification, NotificationKind } from "../lib/types";
 
 const ICONS: Record<NotificationKind, typeof Bell> = {
   partner_request: UserPlus, partner_accepted: UserCheck, room_invite: UsersRound, room_message: MessageCircle, club_reply: MessageCircle,
-  discount: Gift, premium: Sparkles, referral_joined: UserPlus, news: Megaphone, teacher_note: MessageSquareText, exam_reminder: CalendarClock,
+  discount: Gift, premium: Sparkles, referral_joined: UserPlus, news: Megaphone, teacher_note: MessageSquareText, exam_reminder: CalendarClock, mock_booking: CalendarCheck2,
 };
 
 function Item({ n }: { n: AppNotification }) {
@@ -35,6 +35,9 @@ function Item({ n }: { n: AppNotification }) {
     case "room_message": title = t("notif.roomMessage", { name: s("name"), title: s("title") }); break;
     case "premium": title = t("notif.premium", { date: d.until ? fmt.dateShort(s("until")) : "—" }); break;
     case "teacher_note": title = t(`notif.teacher.${s("work") || "general"}` as Key, { name: s("name") }); break;
+    case "mock_booking":
+      title = t(`notif.mock.${s("event")}` as Key, { name: s("name"), time: d.starts_at ? fmt.dateTime(s("starts_at")) : "" });
+      break;
     case "referral_joined": title = t("notif.referral", { name: s("name") }); break;
     case "exam_reminder":
       title = t("notif.exam", { date: fmt.dateShort(s("exam_date")) });

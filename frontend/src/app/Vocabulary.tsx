@@ -206,7 +206,7 @@ export default function Vocabulary() {
 
   return (
     <>
-      <PageHeader art="blocks" title={t("vocab.title")} sub={t("vocab.sub")} actions={
+      <PageHeader art="cards" title={t("vocab.title")} sub={t("vocab.sub")} actions={
         <>
           <button type="button" className="btn btn-primary" onClick={() => setModal("gen")}><Sparkles />{t("vocab.generate")}</button>
           <button type="button" className="btn btn-secondary" onClick={() => setModal("add")}><Plus />{t("vocab.add")}</button>

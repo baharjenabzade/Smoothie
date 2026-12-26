@@ -88,7 +88,6 @@ export default function Plans() {
             {(Object.keys(QUOTA_LABEL) as QuotaKind[]).map((k) => (
               <li key={k}><Check aria-hidden="true" />{t(QUOTA_LABEL[k], { n: limits[k] })}</li>
             ))}
-            {d.mock_tests_per_week != null && <li><Check aria-hidden="true" />{t("plans.f.mock", { n: d.mock_tests_per_week })}</li>}
           </ul>
           {!premium && (
             <div className="usage">
@@ -131,7 +130,6 @@ export default function Plans() {
           <ul className="plan-list">
             <li><Check aria-hidden="true" />{t("plans.f.unlimited")}</li>
             <li><Check aria-hidden="true" />{t("plans.f.unlimitedAI")}</li>
-            <li><Check aria-hidden="true" />{t("plans.f.unlimitedMock")}</li>
           </ul>
 
           {premium && <p className="alert alert-success">{d.premium_until ? t("plans.activeUntil", { date: fmt.dateLong(d.premium_until) }) : t("plans.active")}{canBuy && <> · {t("plans.extend")}</>}</p>}

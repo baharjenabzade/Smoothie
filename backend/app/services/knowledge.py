@@ -98,7 +98,8 @@ def _ensure(db: Session) -> None:
             return
         entries, df = [], Counter()
         rows = db.execute(select(KnowledgeChunk, KnowledgeDoc).join(KnowledgeDoc)
-                          .where(KnowledgeDoc.is_active.is_(True))).all()
+                          .where(KnowledgeDoc.is_active.is_(True))
+                          .order_by(KnowledgeDoc.id.desc(), KnowledgeChunk.position)).all()  # equal scores: newest first
         for ch, doc in rows:
             # the title is weighted in, so a document titled "Hometown" ranks for hometown questions
             toks = tokens(f"{doc.title} {doc.title} {ch.text}")
@@ -110,12 +111,13 @@ def _ensure(db: Session) -> None:
 
 
 WRITING_KINDS = {"writing_task1", "writing_task2"}
+TEACHER_KIND = "teacher_evaluation"  # notes from live mock tests: only for marking Speaking
 
 
 def search(db: Session, query: str, k: int = 3, part: int | None = None, min_score: float = 1.0,
            k1: float = 1.4, b: float = 0.75, kinds: set[str] | None = None) -> list[dict]:
-    """BM25 over the reference library. `kinds` limits it to those kinds; without it, Writing material is left out
-    (it would only be noise for Speaking)."""
+    """BM25 over the reference library. `kinds` limits it to those kinds; without it, Writing material and
+    the teacher's marking notes are left out (they would only be noise)."""
     _ensure(db)
     q = set(tokens(query))
     if not q:
@@ -125,7 +127,7 @@ def search(db: Session, query: str, k: int = 3, part: int | None = None, min_sco
         n = len(entries)
         scored = []
         for e in entries:
-            if (e.kind not in kinds) if kinds else (e.kind in WRITING_KINDS):
+            if (e.kind not in kinds) if kinds else (e.kind in WRITING_KINDS or e.kind == TEACHER_KIND):
                 continue
             if part and e.part and e.part != part:
                 continue  # a document tagged for another speaking part is noise here (e.g. Part 2 stories for Part 1)

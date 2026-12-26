@@ -273,7 +273,7 @@ def test_speaking_vocab_priority():
     from app.ai import prompts
     from app.ai.schemas import VocabularyUpgrade
     from app.services.evaluation import speaking_upgrades
-    for system in (prompts.EVALUATION_SYSTEM, prompts.VOICE_EVALUATION_SYSTEM, prompts.MOCK_SYSTEM):
+    for system in (prompts.EVALUATION_SYSTEM, prompts.VOICE_EVALUATION_SYSTEM):
         assert "topic-specific vocabulary and natural collocations, 2) phrasal verbs" in system
         assert "Idioms are not necessary" in system
     up = lambda t: VocabularyUpgrade(original="o", original_level="B1", upgrade=t, level="B2", type=t, meaning="m", example="e")
@@ -290,9 +290,9 @@ def test_copied_sentences_are_not_corrections():
     assert [c["corrected"] for c in real_corrections(cs, 10)] == ["I went there yesterday"]
     gi = [GrammarIssueOut(category="verb_tense", original="It is nice", correction="it is nice.", explanation="")]
     assert real_issues(gi) == []
-    for system in (prompts.EVALUATION_SYSTEM, prompts.VOICE_EVALUATION_SYSTEM, prompts.MOCK_SYSTEM, prompts.WRITING_SYSTEM):
+    for system in (prompts.EVALUATION_SYSTEM, prompts.VOICE_EVALUATION_SYSTEM, prompts.WRITING_SYSTEM):
         assert 'Never list a sentence that is already correct' in system
-    for system in (prompts.EVALUATION_SYSTEM, prompts.VOICE_EVALUATION_SYSTEM, prompts.MOCK_SYSTEM):
+    for system in (prompts.EVALUATION_SYSTEM, prompts.VOICE_EVALUATION_SYSTEM):
         assert "a little stricter than the real test" in system and "give the lower one" in system
     # Writing was tested against examiner-marked scripts and already marks about 1.4 bands low: no extra strictness
     assert "stricter than the real test" not in prompts.WRITING_SYSTEM and "best fit" in prompts.WRITING_SYSTEM
@@ -307,7 +307,6 @@ def test_lexical_resource_capped_by_cefr_profile():
     assert lexical_cap(LexicalProfile(level="C1", next_level="C2", summary="", words=w("C1", "C1", "C2", "C1"))) == 8.0
     assert lexical_cap(LexicalProfile(level="B1", next_level="B2", summary="", words=w("B1"))) == 6.0
     assert "Two or\n  three C1 words among otherwise B1-B2 vocabulary is Band 7 at most" in prompts.EVALUATION_SYSTEM
-    assert "Band 7 at most" in prompts.MOCK_SYSTEM
 
 
 def test_ai_suggestions_are_pitched_at_the_learners_level(authed, provider, monkeypatch):

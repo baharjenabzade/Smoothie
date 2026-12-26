@@ -8,7 +8,7 @@ const TOOLS: [id: string, name: Key, art: ClayName, to: string][] = [
   ["mock", "nav.mock", "clock", "/app/mock"],
   ["writing", "nav.writing", "notebook", "/app/writing"],
   ["simulator", "nav.simulator", "computer", "/app/simulator"],
-  ["vocabulary", "nav.vocabulary", "blocks", "/app/vocabulary"],
+  ["vocabulary", "nav.vocabulary", "cards", "/app/vocabulary"],
   ["shadow", "shadow.title", "headphones", "/app/shadow"],
   ["stories", "nav.stories", "books", "/app/stories"],
   ["insights", "nav.insights", "bulb", "/app/insights"],

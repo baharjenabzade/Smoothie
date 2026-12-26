@@ -145,6 +145,7 @@ def save_answer(db: Session, *, user: User, question: Question, session: Practic
     voice_out = isinstance(out, VoiceEvaluationOutput)
     if retry_of is not None:
         feedback["compare"] = compare_answers(retry_of, out.transcript if voice_out else text, bands)
+    references = [r for r in references or [] if r.get("kind") != "teacher_evaluation"]  # other learners' tests stay private
     if references:  # transparency: which library documents informed this feedback
         feedback["references"] = [{"title": r["title"], "source": r.get("source", "")} for r in references]
     voice = isinstance(out, VoiceEvaluationOutput)
@@ -185,3 +186,9 @@ def find_references(db: Session, question: Question) -> list[dict]:
     from app.services import knowledge
     query = " ".join([question.text, *question.cue_points, *(t.name_en for t in question.topics)])
     return knowledge.search(db, query, k=3, part=question.part)
+
+
+def teacher_examples(db: Session, question: Question) -> list[dict]:
+    """How the teacher marked live mock tests: the notes closest to this question, or simply the newest ones."""
+    from app.services import knowledge
+    return knowledge.search(db, question.text, k=2, min_score=0.0, kinds={knowledge.TEACHER_KIND})

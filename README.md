@@ -16,7 +16,7 @@ Live beta: https://baharjbz-smoothie.hf.space
 
 | Area | What the learner gets |
 |---|---|
-| Speaking | Parts 1–3 typed or recorded, a band per criterion, corrected sentences, a model answer, mock tests, shadowing and a fix-it drill built from their own mistakes |
+| Speaking | Parts 1–3 typed or recorded, a band per criterion, corrected sentences, a model answer, live mock tests booked with the teacher (paid, with a downloadable evaluation), shadowing and a fix-it drill built from their own mistakes |
 | Writing | Task 1 (charts drawn like the printed paper) and Task 2 in practice or timed mode; a band per criterion, notes on every paragraph, corrections and a band 8 model answer to highlight |
 | Exam simulator | Cambridge IELTS 1–21 (four tests per book, used under licence) plus an original Smoothie test. Take the full test (Listening → Reading → Writing) or one skill in practice mode (no timer, check each part) or exam mode (timed, audio once). One test is free; the rest need Premium |
 | Dashboard | Overall band and one band per skill (Speaking, Writing, Reading, Listening) with trends, plus recent work across all skills |
@@ -44,6 +44,7 @@ python -m venv .venv
 Copy-Item .env.example .env   # then edit .env: set JWT_SECRET and GEMINI_API_KEY
 .\.venv\Scripts\alembic upgrade head
 .\.venv\Scripts\python -m app.seed.seed
+.\.venv\Scripts\python -m app.seed.demo   # optional: demo learners for trying every page (--remove deletes them)
 ```
 
 Frontend:

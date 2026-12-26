@@ -188,7 +188,7 @@ export interface RecentWork {
   kind: SkillName; id: number; title: string; band: number | null; created_at: string;
   part?: Part; count?: number; task?: number; mode?: string; score?: number; total?: number; slug?: string;
 }
-export interface TodayItem { kind: "mock" | "practice" | "drill" | "vocab" | "shadow"; minutes: number; done: boolean; part?: Part; category?: string; answer_id?: number }
+export interface TodayItem { kind: "practice" | "drill" | "vocab" | "shadow"; minutes: number; done: boolean; part?: Part; category?: string; answer_id?: number }
 export interface TodayPlan { days_left: number | null; phase: "exam_day" | "final" | "build" | "steady"; items: TodayItem[]; minutes: number; done: number }
 
 export interface GrammarPattern {
@@ -321,7 +321,7 @@ export interface ContentDetail extends ContentSummary {
 export type QuotaKind = "text_evaluation" | "voice_evaluation" | "story_adapt" | "sample_answer" | "vocab_generate" | "dictionary_ai" | "writing_evaluation";
 export interface Billing {
   plan: "free" | "premium"; premium_until: string | null; limits: Record<QuotaKind, number>;
-  usage: Record<QuotaKind, number>; prices: { currency: string; periods: { months: number; price: number }[] }; payments_connected: boolean; mock_tests_per_week?: number | null; open_beta?: boolean;
+  usage: Record<QuotaKind, number>; prices: { currency: string; periods: { months: number; price: number }[] }; payments_connected: boolean; open_beta?: boolean;
 }
 export interface Checkout { months: number; currency: string; price: number; discount_percent: number; total: number; payments_connected: boolean; provider?: string | null; status: string }
 
@@ -406,10 +406,19 @@ export interface MockDetail extends MockSummary {
   questions: MockQuestion[];
   feedback: MockFeedback | null;
   metrics: { answers: SpeakingMetrics[]; total: SpeakingMetrics } | null;
-  max_seconds: Record<"1" | "2" | "3", number>;
   model: string;
 }
-export interface MockAllowance { premium: boolean; limit: number | null; remaining: number | null; next_at: string | null }
+/** A time for a live mock test with the teacher. */
+export interface MockSlot {
+  id: number; starts_at: string; minutes: number; status: "open" | "held" | "booked" | "done"; held_until: string | null;
+  bands: Record<"overall" | "fluency_coherence" | "lexical_resource" | "grammar" | "pronunciation", number> | null;
+  link: string; file_name: string; evaluated_at: string | null;
+}
+export interface StudioMockSlot extends MockSlot { student: { id: number; name: string; email: string } | null; learned: boolean }
+export interface MockBookings {
+  price: number; currency: string; minutes: number; payments_connected: boolean; credits: number;
+  open: Pick<MockSlot, "id" | "starts_at" | "minutes">[]; mine: MockSlot[];
+}
 
 export interface DrillItem { id: number; category: string; original: string; correction: string; explanation: string; source?: "speaking" | "writing" }
 
@@ -434,7 +443,7 @@ export interface MemorableResult {
 
 export type NotificationKind =
   | "partner_request" | "partner_accepted" | "room_invite" | "room_message" | "club_reply"
-  | "discount" | "premium" | "referral_joined" | "news" | "teacher_note" | "exam_reminder";
+  | "discount" | "premium" | "referral_joined" | "news" | "teacher_note" | "exam_reminder" | "mock_booking";
 
 export interface AppNotification {
   id: number;

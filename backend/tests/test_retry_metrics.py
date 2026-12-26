@@ -87,7 +87,7 @@ def test_today_plan_fills_in(authed):
     from datetime import datetime, timezone
     authed.patch("/api/account", json={"exam_date": datetime.now(timezone.utc).date().isoformat()})  # the plan counts days in UTC
     plan = authed.get("/api/dashboard").json()["today"]
-    assert plan["phase"] == "exam_day" and plan["items"][0]["kind"] == "mock"
+    assert plan["phase"] == "exam_day"
 
 
 def test_feedback_becomes_flashcards_once(authed):

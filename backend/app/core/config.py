@@ -68,6 +68,9 @@ class Settings(BaseSettings):
     price_6_months: float = 490000
     price_9_months: float = 650000
     price_yearly: float = 790000
+    # Speaking mock test with a teacher: price of one test, and how long it lasts
+    mock_test_price: float = 500000
+    mock_test_minutes: int = 30
     payments_provider: str = "none"  # none | zarinpal  (stripe later)
     # Zarinpal: merchant id from your Zarinpal panel. Sandbox takes no real money; set false when you go live.
     zarinpal_merchant_id: str = ""
@@ -88,13 +91,11 @@ class Settings(BaseSettings):
     free_vocab_generations_per_day: int = 2
     free_dictionary_ai_per_day: int = 10
     free_writing_evaluations_per_day: int = 2  # one full writing test (Task 1 + Task 2)
-    free_mock_tests_per_week: int = 1
 
     # Uploaded voice notes (club sessions)
     upload_dir: Path = BACKEND_DIR / "uploads"
     max_voice_note_bytes: int = 3 * 1024 * 1024
     max_voice_answer_bytes: int = 12 * 1024 * 1024
-    max_mock_test_bytes: int = 15 * 1024 * 1024  # all answers of one test together (12 kHz WAV)
 
     @field_validator("database_url")
     @classmethod

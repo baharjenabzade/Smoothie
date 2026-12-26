@@ -5,7 +5,7 @@ import {
 import type { ReactNode } from "react";
 
 /** The clay study objects in public/objects, cut out of the user's own artwork. */
-export type ClayName = "analysis" | "backpack" | "blocks" | "books" | "bored" | "bubble" | "bulb" | "cap" | "clock" | "clubs" | "computer" | "globe" | "growth" | "headphones" | "lens" | "mug" | "notebook" | "panel" | "pencils" | "plane" | "rewind" | "rocket" | "scroll" | "target";
+export type ClayName = "analysis" | "backpack" | "blocks" | "books" | "bored" | "bubble" | "bulb" | "cap" | "cards" | "clock" | "clubs" | "computer" | "globe" | "growth" | "headphones" | "lens" | "mug" | "notebook" | "panel" | "pencils" | "plane" | "rewind" | "rocket" | "scroll" | "target";
 
 /** Decorative: the words beside it always say the same thing. */
 export function Illo({ name, size = 160 }: { name: ClayName; size?: number }) {
@@ -35,17 +35,23 @@ const PHOTO_COVERS = new Set([
   "tech-and-society", "persian-speakers",
 ]);
 
+/** A club without its own picture gets its topic's (every topic group has one); general clubs get the group of friends. */
+export const clubPhoto = (focus: string) => `/story-art/${focus === "general" ? "people" : focus}.webp?v=2`;
+
 /** A unique, repeatable composition for any seed (a story slug, a club, a topic): sun + blended S-waves. */
-export function Cover({ seed, height = 96, className = "", children, story }: {
+export function Cover({ seed, height = 96, className = "", children, story, photo }: {
   seed: string; height?: number; className?: string; children?: ReactNode;
   /** library items: pass the title to get a hand-drawn scene that matches the story (falls back to waves) */
   story?: string;
+  /** picture to use when this item has none of its own */
+  photo?: string;
 }) {
-  if (story !== undefined && PHOTO_COVERS.has(seed)) {
+  const src = story !== undefined && PHOTO_COVERS.has(seed) ? `/covers/${seed}.webp?v=2` : photo;
+  if (src) {
     return (
       <div className={`cover is-photo ${className}`} style={{ height }}>
-        <img className="cover-fill" src={`/covers/${seed}.webp?v=2`} alt="" loading="lazy" decoding="async" />
-        <img src={`/covers/${seed}.webp?v=2`} alt="" loading="lazy" decoding="async" />
+        <img className="cover-fill" src={src} alt="" loading="lazy" decoding="async" />
+        <img src={src} alt="" loading="lazy" decoding="async" />
         {children && <div className="cover-overlay">{children}</div>}
       </div>
     );

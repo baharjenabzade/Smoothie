@@ -1,4 +1,4 @@
-import { ArrowRight, BookA, ChartColumn, Check, FileText, LayoutDashboard, Library, Megaphone, MessagesSquare, Plus, Star, TriangleAlert, Users, type LucideIcon } from "lucide-react";
+import { ArrowRight, BookA, CalendarCheck2, ChartColumn, Check, FileText, LayoutDashboard, Library, Megaphone, MessagesSquare, Plus, Star, TriangleAlert, Users, type LucideIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { StudioIcon } from "../components/StudioIcons";
@@ -10,9 +10,9 @@ import type { SiteStats, StudioMember } from "../lib/types";
 
 /* The Studio's frame and first page: the tab bar, what is waiting for the teacher, visitors, and the content shelves. */
 
-export type Tab = "overview" | "members" | "reviews" | "stats" | "news" | "questions" | "words" | "content" | "docs";
+export type Tab = "overview" | "bookings" | "members" | "reviews" | "stats" | "news" | "questions" | "words" | "content" | "docs";
 const ICONS: Record<Tab, LucideIcon> = {
-  overview: LayoutDashboard, members: Users, reviews: Star, stats: ChartColumn, news: Megaphone,
+  overview: LayoutDashboard, bookings: CalendarCheck2, members: Users, reviews: Star, stats: ChartColumn, news: Megaphone,
   questions: MessagesSquare, words: BookA, content: Library, docs: FileText,
 };
 export const TABS = Object.keys(ICONS) as Tab[];

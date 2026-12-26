@@ -13,7 +13,7 @@ from app.ai.provider import AIError, get_provider
 from app.ai.schemas import (
     KeyPhrase, MemorableSampleOutput, BandCheckOutput, CriterionHow, ModelAnswerOutput,
     CriterionFeedback, Correction, DictionaryEnrichment, EvaluationOutput, GeneratedVocabItem, GrammarIssueOut, TermLevel, TermLevelsOutput,
-    MockTestOutput, PartComment, PronunciationIssue, StoryAdaptationOutput, VocabularyGenerationOutput, VocabularyUpgrade, VoiceEvaluationOutput,
+    EvaluationNotes, PronunciationIssue, StoryAdaptationOutput, VocabularyGenerationOutput, VocabularyUpgrade, VoiceEvaluationOutput,
     ParagraphNote, WritingEvaluationOutput, CoachOutput, CoachFocus, CoachDay, StoryPolishOutput, StoryLanguage, StorySuggestion, LexicalProfile, WordLevel, WordFamilyMember,
 )
 from app.services.dictionary import get_fetcher
@@ -40,16 +40,8 @@ class FakeProvider:
                            "model": model})
         if self.fail:
             raise self.fail
-        if schema is MockTestOutput:
-            n = len(audio_parts or [])
-            return MockTestOutput(
-                is_relevant=True, transcripts=["Um I live in Shiraz, you know, near the old bazaar"] * n,
-                fluency_coherence=CriterionFeedback(band=6.5, comment="f"), lexical_resource=CriterionFeedback(band=6.0, comment="l"),
-                grammar=CriterionFeedback(band=6.0, comment="g"), pronunciation=CriterionFeedback(band=7.0, comment="p"),
-                part_comments=[PartComment(part=1, comment="p1"), PartComment(part=2, comment="p2"), PartComment(part=3, comment="p3")],
-                examiner_summary="Summary.", strengths=["s"], priorities=["p"],
-                corrections=[Correction(original="I go", corrected="I went", explanation="tense", natural_alternative="")],
-                vocabulary_upgrades=[], pronunciation_issues=[], limitations="")
+        if schema is EvaluationNotes:
+            return EvaluationNotes(notes="Test Learner got 6 for grammar.\n\nLearner said 'I go there yesterday'.")
         if schema is WritingEvaluationOutput:
             return WritingEvaluationOutput(
                 is_relevant=True, task_response=CriterionFeedback(band=6.5, comment="tr"),

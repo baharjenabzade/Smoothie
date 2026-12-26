@@ -1,7 +1,7 @@
 import type {
   Reactions,
   MemorableLevel, StoryPolishResult, MemorableResult, AppNotification,
-  DrillItem,  MockAllowance, MockDetail, MockSummary,
+  DrillItem, MockBookings, MockSlot, MockDetail, MockSummary, StudioMockSlot,
   CefrLevel, CuratedWord, Deck, Suggestion, Highlight, HighlightedAnswer, PublicReview, ReviewsOut, ImportResult, RagHit, StudioContent, StudioDoc, StudioOverview, StudioQuestion,
   AdaptResult, AnswerOut, Billing, Checkout, Club, ClubDetail, ClubPost, Cluster, ContentDetail, ContentSummary, Dashboard,
   DictResult, GenerateResult, CoachState, Group, Insights, MissionsOverview, PartnersOut, PublicUser, QuestionDetail,
@@ -192,11 +192,27 @@ export const api = {
   simCheck: (slug: string, answers: Record<string, string>) => post<{ items: SimMark[] }>(`/simulator/tests/${slug}/check`, { answers, mode: "practice" }),
   simSubmit: (slug: string, answers: Record<string, string>, mode: "practice" | "exam") =>
     post<SimResult>(`/simulator/tests/${slug}/submit`, { answers, mode }),
-  mockTests: () => get<{ items: MockSummary[]; allowance: MockAllowance }>("/mock-tests"),
-  startMock: () => post<MockDetail>("/mock-tests"),
+  mockTests: () => get<MockSummary[]>("/mock-tests"),
   mockTest: (id: number) => get<MockDetail>(`/mock-tests/${id}`),
-  submitMock: (id: number, f: FormData) => form<MockDetail>(`/mock-tests/${id}/submit`, f),
   deleteMock: (id: number) => del(`/mock-tests/${id}`),
+  mockSlots: () => get<MockBookings>("/mock-slots"),
+  bookMockSlot: (id: number) => post<MockSlot>(`/mock-slots/${id}/book`),
+  releaseMockSlot: (id: number) => del(`/mock-slots/${id}/book`),
+  payMockSlot: (id: number) => post<{ redirect_url: string }>(`/mock-slots/${id}/pay`),
+  mockEvaluationUrl: (id: number) => `/api/mock-slots/${id}/evaluation`,
+  studioMockSlots: () => get<StudioMockSlot[]>("/studio/mock-slots"),
+  openMockSlot: (starts_at: string) => post<StudioMockSlot>("/studio/mock-slots", { starts_at }),
+  cancelMockSlot: (id: number) => del(`/studio/mock-slots/${id}`),
+  markMockPaid: (id: number, user_id: number) => post<StudioMockSlot>(`/studio/mock-slots/${id}/paid`, { user_id }),
+  linkMockSlot: (id: number, link: string) => put<StudioMockSlot>(`/studio/mock-slots/${id}/link`, { link }),
+  evaluateMock: (id: number, bands: Record<string, number>, file: File | null) => {
+    const f = new FormData();
+    for (const [k, v] of Object.entries(bands)) f.append(k, String(v));
+    if (file) f.append("file", file);
+    return form<StudioMockSlot>(`/studio/mock-slots/${id}/evaluation`, f);
+  },
+  draftMockNotes: (id: number) => post<{ text: string }>(`/studio/mock-slots/${id}/notes`),
+  saveMockNotes: (id: number, text: string) => put<StudioMockSlot>(`/studio/mock-slots/${id}/notes`, { text }),
   lookup: (word: string, ai = true) => get<DictResult>(`/dictionary/${encodeURIComponent(word)}`, ai ? undefined : { ai: "false" }),
   enrichWord: (word: string) => post<Pick<DictResult, "word" | "enrichment" | "enrichment_status">>(`/dictionary/${encodeURIComponent(word)}/enrich`, {}),
   suggest: (q: string, s?: AbortSignal, remote = true) => get<{ q: string; items: Suggestion[] }>("/dictionary/suggest", remote ? { q } : { q, remote: "false" }, s),

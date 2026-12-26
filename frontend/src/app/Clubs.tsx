@@ -2,7 +2,7 @@ import { ArrowUpRight, Ban, Check, MessagesSquare, Plus, ShieldCheck, Users, X }
 import { useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { NewSessionForm, PersonCard } from "../components/Community";
-import { Cover, Illo } from "../components/Illustrations";
+import { clubPhoto, Cover, Illo } from "../components/Illustrations";
 import { ConfirmDialog, EmptyState, ErrorState, Field, Modal, PageHeader, PageSkeleton, Skeleton, useToast } from "../components/ui";
 import { api } from "../lib/api";
 import { useAuth } from "../lib/auth";
@@ -84,7 +84,7 @@ function ClubsTab() {
         {clubs.data.map((c) => (
           <article key={c.id} className="club">
             <div className="club-media">
-              <Cover seed={c.slug} story={c.name} height={176} className="club-cover" />
+              <Cover seed={c.slug} story={c.name} photo={clubPhoto(c.focus)} height={176} className="club-cover" />
               {c.is_official && <span className="club-badge"><ShieldCheck aria-hidden="true" />{t("clubs.official")}</span>}
               <span className="club-notch" aria-hidden="true" />
               <Link className="club-go" to={`/app/clubs/${c.id}`} aria-label={`${t("clubs.open")}: ${c.name}`}><ArrowUpRight aria-hidden="true" /></Link>

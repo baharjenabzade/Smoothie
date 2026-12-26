@@ -2,7 +2,7 @@ import { ArrowLeft, Lock, MessageCircle, Plus, ShieldCheck, ThumbsDown, ThumbsUp
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { Avatar, NewSessionForm, ReportButton } from "../components/Community";
-import { Cover } from "../components/Illustrations";
+import { clubPhoto, Cover } from "../components/Illustrations";
 import { ConfirmDialog, ErrorState, Modal, PageSkeleton, PartTag, useAct, useToast } from "../components/ui";
 import { api } from "../lib/api";
 import { useDocumentTitle, useQuery } from "../lib/hooks";
@@ -60,7 +60,7 @@ export default function ClubDetail() {
     <>
       <Link to="/app/clubs" className="btn btn-quiet btn-sm" style={{ marginBottom: 16, marginInlineStart: -12 }}><ArrowLeft className="flip" />{t("clubs.title")}</Link>
       <header className="club-hero">
-        <Cover seed={c.slug} story={c.name} height={280} className="club-hero-art" />
+        <Cover seed={c.slug} story={c.name} photo={clubPhoto(c.focus)} height={280} className="club-hero-art" />
         <div className="club-hero-plate">
           <div className="club-hero-text">
             <h1>{c.name}</h1>

@@ -10,6 +10,7 @@ import { useDebounced, useDocumentTitle, useQuery, type QueryState } from "../li
 import { useI18n, type Key } from "../lib/i18n";
 import type { CuratedWord, ImportResult, PublicReview, SiteStats, StudioContent, StudioDoc, StudioMember, StudioQuestion } from "../lib/types";
 import { BarList, OverviewTab, StudioNav, TABS, Visitors, type Tab } from "./StudioHome";
+import { BookingsTab, needsTeacher } from "./StudioBookings";
 import "../styles/studio.css";
 
 const lines = (s: string) => s.split("\n").map((x) => x.trim()).filter(Boolean);
@@ -436,7 +437,7 @@ function DocForm({ initial, onSaved, onCancel }: { initial?: StudioDoc; onSaved:
       {err !== null && <div className="alert alert-error">{errorText(err)}</div>}
       <Field label={t("studio.d.title")}>{({ id }) => <input id={id} className="input" value={f.title} onChange={set("title")} required dir="auto" />}</Field>
       <div className="grid-2" style={{ gridTemplateColumns: "1fr 1fr 1fr" }}>
-        <Field label={t("studio.d.kind")}>{({ id }) => <select id={id} className="select" value={f.kind} onChange={set("kind")}>{["sample_answer", "band_notes", "vocabulary", "tips", "notes", "writing_task1", "writing_task2"].map((k) => <option key={k} value={k}>{t(`studio.d.kind.${k}` as Key)}</option>)}</select>}</Field>
+        <Field label={t("studio.d.kind")}>{({ id }) => <select id={id} className="select" value={f.kind} onChange={set("kind")}>{["sample_answer", "band_notes", "vocabulary", "tips", "notes", "writing_task1", "writing_task2", "teacher_evaluation"].map((k) => <option key={k} value={k}>{t(`studio.d.kind.${k}` as Key)}</option>)}</select>}</Field>
         <Field label={t("studio.d.part")}>{({ id }) => <select id={id} className="select" value={f.part} onChange={set("part")}><option value="">{t("studio.d.anyPart")}</option>{[1, 2, 3].map((p) => <option key={p} value={p}>{t("part.label", { n: p })}</option>)}</select>}</Field>
         <Field label={t("studio.source")}>{({ id }) => <input id={id} className="input" value={f.source} onChange={set("source")} placeholder={t("studio.sourcePlaceholder")} />}</Field>
       </div>
@@ -685,17 +686,18 @@ export default function Studio() {
   const [add, setAdd] = useState<Tab | null>(null);  // "Add" on the overview opens that tab with its form
   const members = useQuery(() => (user?.is_admin ? api.studioMembers("") : Promise.resolve([])), [tab === "overview"]);
   const stats = useQuery(() => (user?.is_admin ? api.siteStats() : Promise.reject(new Error())), []);
+  const slots = useQuery(() => (user?.is_admin ? api.studioMockSlots() : Promise.resolve([])), [tab === "bookings"]);
   useDocumentTitle(t("studio.title"));
   if (!user?.is_admin) return <Navigate to="/app" replace />;
   return (
     <>
       <PageHeader title={t("studio.title")} sub={t("studio.sub")} />
-      <StudioNav tab={tab} onGo={() => setAdd(null)} badges={{ members: members.data?.filter((m) => m.waiting).length, stats: stats.data?.errors.length }} />
+      <StudioNav tab={tab} onGo={() => setAdd(null)} badges={{ bookings: slots.data?.filter(needsTeacher).length, members: members.data?.filter((m) => m.waiting).length, stats: stats.data?.errors.length }} />
       <div className="sd-panel" key={tab + (params.get("source") ?? "")}>
         {tab === "overview" ? <OverviewTab members={members} stats={stats} onAdd={(k) => { setAdd(k); setParams({ tab: k }); }} />
           : tab === "questions" ? <QuestionsTab add={add === tab} from={params.get("source") ?? ""} /> : tab === "words" ? <WordsTab add={add === tab} />
           : tab === "content" ? <ContentTab add={add === tab} /> : tab === "docs" ? <DocsTab add={add === tab} /> : tab === "reviews" ? <ReviewsTab />
-          : tab === "members" ? <MembersTab /> : tab === "stats" ? <StatsTab q={stats} /> : <NewsTab />}
+          : tab === "bookings" ? <BookingsTab q={slots} /> : tab === "members" ? <MembersTab /> : tab === "stats" ? <StatsTab q={stats} /> : <NewsTab />}
       </div>
     </>
   );

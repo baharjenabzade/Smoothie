@@ -397,7 +397,7 @@ def import_content(data: ImportIn, _: User = A, db: Session = Depends(get_db)):
 
 class DocIn(BaseModel):
     title: str = Field(min_length=2, max_length=200)
-    kind: Literal["sample_answer", "band_notes", "vocabulary", "tips", "notes", "writing_task1", "writing_task2"] = "notes"
+    kind: Literal["sample_answer", "band_notes", "vocabulary", "tips", "notes", "writing_task1", "writing_task2", "teacher_evaluation"] = "notes"
     source: str = Field(default="", max_length=120)
     part: int | None = Field(default=None, ge=1, le=3)
     text: str = Field(min_length=20, max_length=500_000)
@@ -463,7 +463,8 @@ def delete_doc(did: int, _: User = A, db: Session = Depends(get_db)):
 @router.get("/docs-search")
 def search_docs(q: str = Query(min_length=2, max_length=300), part: int | None = None, _: User = A, db: Session = Depends(get_db)):
     """Preview what the AI would receive for a question."""
-    return knowledge.search(db, q, k=5, part=part, min_score=0.5)
+    return (knowledge.search(db, q, k=5, part=part, min_score=0.5)
+            + knowledge.search(db, q, k=2, min_score=0.5, kinds={knowledge.TEACHER_KIND}))
 
 
 # ---------------------------------------------------------------- news (notifications to everyone)

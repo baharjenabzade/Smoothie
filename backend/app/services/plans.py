@@ -90,7 +90,6 @@ def plan_summary(db: Session, user: User) -> dict:
         "plan": "premium" if premium else "free",
         "premium_until": user.premium_until if premium else None,
         "limits": limits(),  # of the free plan, also for Premium: the plans page compares the two
-        "mock_tests_per_week": s.free_mock_tests_per_week,
         "usage": {k: usage_today(db, user, k) for k in QUOTA_KINDS},
         "ai_credits": user.ai_credits,
         "prices": {"currency": s.price_currency, "periods": periods()},

@@ -5,7 +5,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
@@ -13,6 +13,7 @@ from app.core.deps import get_current_user
 from app.db import get_db
 from app.models import DiscountCode, Payment, User
 from app.services import missions as ms
+from app.services import mock
 from app.services.payments import PaymentError, get_gateway
 from app.services.plans import ensure_referral_code, is_premium, limits, periods, plan_summary
 from app.services.notifications import notify
@@ -66,25 +67,31 @@ def checkout(data: CheckoutIn, user: User = Depends(get_current_user), db: Sessi
 @router.post("/billing/pay")
 async def pay(data: CheckoutIn, request: Request, user: User = Depends(get_current_user), db: Session = Depends(get_db),
               gateway=Depends(get_gateway)):
-    """Starts a payment: registers it with the gateway and returns the gateway page to send the learner to."""
+    _, _, total, code = _quote(db, user, data.months, data.code)
+    return {"redirect_url": await start_payment(
+        db, user, gateway, request, amount=int(round(total)), interval=str(data.months), discount_code_id=code.id if code else None,
+        description=f"Smoothie Premium ({data.months} month{'s' if data.months > 1 else ''})")}
+
+
+async def start_payment(db: Session, user: User, gateway, request: Request, *, amount: int, interval: str, description: str,
+                        discount_code_id: int | None = None, slot_id: int | None = None) -> str:
+    """Registers a payment with the gateway and returns the gateway page to send the learner to."""
     if gateway is None:
         raise HTTPException(503, detail={"code": "payments_not_connected", "message": "Payments aren't set up yet.",
                                          "retryable": False})
     s = get_settings()
-    _, _, total, code = _quote(db, user, data.months, data.code)
-    amount = int(round(total))
     base = (s.public_base_url or str(request.base_url)).rstrip("/")
     db.commit()  # don't hold the connection while the gateway answers
     try:
         authority, url = await gateway.request(
             amount=amount, currency=s.price_currency, callback_url=f"{base}/api/billing/{gateway.name}/callback",
-            description=f"Smoothie Premium ({data.months} month{'s' if data.months > 1 else ''})", email=user.email)
+            description=description, email=user.email)
     except PaymentError as e:
         raise HTTPException(502, detail={"code": e.code, "message": e.message})
-    db.add(Payment(user_id=user.id, provider=gateway.name, interval=str(data.months), amount=amount,
-                   currency=s.price_currency, discount_code_id=code.id if code else None, authority=authority))
+    db.add(Payment(user_id=user.id, provider=gateway.name, interval=interval, amount=amount,
+                   currency=s.price_currency, discount_code_id=discount_code_id, slot_id=slot_id, authority=authority))
     db.commit()
-    return {"redirect_url": url}
+    return url
 
 
 def _months(p: Payment) -> int:
@@ -108,26 +115,32 @@ async def zarinpal_callback(Authority: str = Query("", max_length=64), Status: s
     p = db.scalar(select(Payment).where(Payment.authority == Authority, Payment.provider == "zarinpal")) if Authority else None
     if p is None or gateway is None:
         return RedirectResponse("/app/plans?payment=failed", status_code=303)
+    page = "/app/mock" if p.interval == "mock" else "/app/plans"
     if p.status == "paid":
-        return RedirectResponse("/app/plans?payment=success", status_code=303)
+        return RedirectResponse(f"{page}?payment=success", status_code=303)
     if Status != "OK":
         p.status = "cancelled"
         db.commit()
-        return RedirectResponse("/app/plans?payment=cancelled", status_code=303)
+        return RedirectResponse(f"{page}?payment=cancelled", status_code=303)
     amount, currency, payment_id = p.amount, p.currency, p.id
     db.commit()
     try:
         v = await gateway.verify(authority=Authority, amount=amount, currency=currency)
     except PaymentError:
-        return RedirectResponse("/app/plans?payment=pending", status_code=303)  # stays pending; the next return retries
-    p = db.get(Payment, payment_id)
-    if p.status == "paid":  # a parallel callback got there first
-        return RedirectResponse("/app/plans?payment=success", status_code=303)
-    if not v.ok:
-        p.status = "failed"
+        return RedirectResponse(f"{page}?payment=pending", status_code=303)  # stays pending; the next return retries
+    # one UPDATE, so of two parallel callbacks only one hands over what was bought
+    won = db.execute(update(Payment).where(Payment.id == payment_id, Payment.status != "paid").values(
+        **({"status": "paid", "ref_id": v.ref_id, "card_pan": v.card_pan, "paid_at": datetime.now(timezone.utc)} if v.ok
+           else {"status": "failed"}))).rowcount
+    if not (won and v.ok):
         db.commit()
-        return RedirectResponse("/app/plans?payment=failed", status_code=303)
-    p.status, p.ref_id, p.card_pan, p.paid_at = "paid", v.ref_id, v.card_pan, datetime.now(timezone.utc)
+        return RedirectResponse(f"{page}?payment={'failed' if won else 'success'}", status_code=303)
+    p = db.get(Payment, payment_id)
+    db.refresh(p)
+    if p.interval == "mock":
+        mock.settle(db, p)
+        db.commit()
+        return RedirectResponse(f"{page}?payment=success", status_code=303)
     user = db.get(User, p.user_id)
     grant_premium(user, _months(p))
     notify(db, user.id, "premium", data={"months": _months(p),
@@ -143,8 +156,8 @@ async def zarinpal_callback(Authority: str = Query("", max_length=64), Status: s
 
 @router.get("/billing/payments")
 def my_payments(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    """The learner's own successful payments, newest first (receipt details for support)."""
-    rows = db.scalars(select(Payment).where(Payment.user_id == user.id, Payment.status == "paid")
+    """The learner's own Premium payments, newest first (receipt details for support)."""
+    rows = db.scalars(select(Payment).where(Payment.user_id == user.id, Payment.status == "paid", Payment.interval != "mock")
                       .order_by(Payment.paid_at.desc()).limit(50))
     return [{"id": p.id, "months": _months(p), "amount": p.amount, "currency": p.currency, "ref_id": p.ref_id,
              "paid_at": p.paid_at} for p in rows]

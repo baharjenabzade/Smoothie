@@ -5,7 +5,7 @@ from datetime import date, datetime, timedelta, timezone
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, contains_eager, lazyload
 
-from app.models import (Answer, GrammarIssue, MockTest, PracticeSession, SimAttempt, Story, UsageEvent, User, VocabularyItem,
+from app.models import (Answer, GrammarIssue, PracticeSession, SimAttempt, Story, UsageEvent, User, VocabularyItem,
                         WritingAnswer)
 from app.services.bands import floor_half, mean_or_none, round_half
 
@@ -248,25 +248,13 @@ def dashboard(db: Session, user: User) -> dict:
 
 def today_plan(db: Session, user: User, answers: list[Answer], patterns: list[dict], vocab_count: int) -> dict:
     """About 15 minutes of work for today, shaped by the exam date: one question in the weakest part, one drill on the
-    most frequent mistake, a few flashcards, and mock tests more often as the exam gets close. Each step knows
+    most frequent mistake and a few flashcards. Each step knows
     whether it was already done today, so the card fills in as the learner works."""
-    from app.services.mock import allowance
-
     now = datetime.now(timezone.utc)
     today = now.date()
     start = datetime.combine(today, datetime.min.time(), tzinfo=timezone.utc)
     days_left = (user.exam_date - today).days if user.exam_date else None
     items: list[dict] = []
-
-    mocks = list(db.scalars(select(MockTest.finished_at).where(
-        MockTest.user_id == user.id, MockTest.status == "done").order_by(MockTest.finished_at.desc()).limit(1)))
-    last_mock = mocks[0].replace(tzinfo=timezone.utc) if mocks and mocks[0].tzinfo is None else (mocks[0] if mocks else None)
-    mock_today = bool(last_mock and last_mock >= start)
-    gap = (now - last_mock).days if last_mock else None
-    close = days_left is not None and 0 <= days_left <= 14
-    want_mock = (close and (gap is None or gap >= 3)) or (len(answers) >= 5 and (gap is None or gap >= 7))
-    if mock_today or (want_mock and (allowance(db, user)["remaining"] != 0)):
-        items.append({"kind": "mock", "minutes": 14, "done": mock_today})
 
     parts: dict[int, list[float]] = defaultdict(list)
     for a in answers[-30:]:
@@ -295,7 +283,7 @@ def today_plan(db: Session, user: User, answers: list[Answer], patterns: list[di
             VocabularyItem.user_id == user.id, VocabularyItem.last_reviewed >= start)) or 0) > 0
         items.append({"kind": "vocab", "minutes": 3, "done": reviewed})
 
-    phase = ("exam_day" if days_left == 0 else "final" if close else "build" if days_left is not None and days_left <= 60
+    phase = ("exam_day" if days_left == 0 else "final" if days_left is not None and 0 <= days_left <= 14 else "build" if days_left is not None and days_left <= 60
              else "steady")
     return {"days_left": days_left, "phase": phase, "items": items,
             "minutes": sum(i["minutes"] for i in items), "done": sum(1 for i in items if i["done"])}
