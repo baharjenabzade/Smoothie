@@ -76,22 +76,22 @@ export function Landing() {
             <p className="muted">{t("landing.parts.sub")}</p>
           </div>
           <ExpandingCards label={t("landing.parts.title")} items={[
-            { id: "speaking", image: "/skills/clay-speaking.webp?v=2",
+            { id: "speaking", image: "/skills/clay-speaking.webp?v=3",
               kicker: t("landing.skills.s.meta"), title: t("sim.skill.speaking"), description: t("landing.skills.s.body"),
               action: <Link className="btn btn-primary" to={user ? "/app/practice" : "/register"}>{t("landing.skills.s.cta")}<ArrowRight className="flip" /></Link> },
-            { id: "writing", image: "/skills/clay-writing.webp?v=2",
+            { id: "writing", image: "/skills/clay-writing.webp?v=3",
               kicker: t("landing.skills.w.meta"), title: t("sim.skill.writing"), description: t("landing.skills.w.body"),
               action: <Link className="btn btn-primary" to={user ? "/app/writing" : "/register"}>{t("landing.skills.w.cta")}<ArrowRight className="flip" /></Link> },
-            { id: "reading", image: "/skills/clay-reading.webp?v=2",
+            { id: "reading", image: "/skills/clay-reading.webp?v=3",
               kicker: t("landing.skills.r.meta"), title: t("sim.skill.reading"), description: t("landing.skills.r.body"),
               action: <Link className="btn btn-primary" to={user ? "/exam/academic-reading-1?mode=practice" : "/register"}>{t("landing.skills.r.cta")}<ArrowRight className="flip" /></Link> },
-            { id: "listening", image: "/skills/clay-listening.webp?v=2",
+            { id: "listening", image: "/skills/clay-listening.webp?v=3",
               kicker: t("landing.skills.l.meta"), title: t("sim.skill.listening"), description: t("landing.skills.l.body"),
               action: <Link className="btn btn-primary" to={user ? "/exam/academic-listening-1?mode=practice" : "/register"}>{t("landing.skills.l.cta")}<ArrowRight className="flip" /></Link> },
           ]} />
         </section>
 
-        <Band tone="lilac"><ToolCards /></Band>
+        <Band tone="violet"><ToolCards /></Band>
 
         <Band tone="plain">
           <LandingReviews />

@@ -529,8 +529,8 @@
 }
 /* card colours match the flat edge of each picture, so picture and card read as one; text stays dark in both themes */
 /* --tone: a deeper shade of the same colour, for the plus and the button */
-.xcard-speaking { --card: #e4d0b2; --tone: #cfae7a; } .xcard-writing { --card: #bbaec7; --tone: #a28fbd; }
-.xcard-reading { --card: #d4a9ac; --tone: #c5898e; } .xcard-listening { --card: #edb999; --tone: #e0986d; }
+.xcard-speaking { --card: #ffd07a; --tone: #f2b23f; } .xcard-writing { --card: #b9adff; --tone: #9c8df8; }
+.xcard-reading { --card: #ffa6b5; --tone: #f58298; } .xcard-listening { --card: #ffb184; --tone: #f98f55; }
 .xcard {
   position: relative; min-width: 0; min-height: 0; overflow: hidden; border-radius: var(--r-lg);
   background: var(--card); color: var(--ink-brand);
@@ -788,9 +788,16 @@ html.intro-on .site-nav .logo, .site-nav .logo.intro-target { visibility: hidden
   /* the top edge is a wave: that strip is cut away, so whatever section comes before shows through */
   --wave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 100' preserveAspectRatio='none'%3E%3Cpath d='M0 62C190 4 390 -6 610 44S1010 108 1200 40V100H0Z'/%3E%3C/svg%3E") 0 0 / 100% var(--crest) no-repeat, linear-gradient(#000 0 0) 0 calc(var(--crest) - 1px) / 100% 100% no-repeat; }
 .fc-waves { position: absolute; inset: auto 0 -1px; width: 100%; height: var(--shore); z-index: -1; pointer-events: none; }
-.fc-shore { fill: var(--bg); }
+:root { --foot: #ffd2bb; --foot-box: #fff6f0; --foot-line: rgb(35 31 66 / .2); --foot-pink: #d3127c; }
+[data-theme="dark"] { --foot: var(--bg); --foot-box: var(--surface-3); --foot-line: var(--line-strong); --foot-pink: #ff5cae; }
+.fc-shore { fill: var(--foot); }
 .fc-line { fill: none; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; opacity: 0.55; }
 .fc-l1 { stroke: var(--coral); } .fc-l2 { stroke: var(--peach); opacity: 0.45; } .fc-l3 { stroke: var(--violet); opacity: 0.6; }
+/* light mode: bright fruit swirl, ink text, and the three lines poured thick like smoothie layers */
+[data-theme="light"] .final { background: #ffb08c; }
+[data-theme="light"] .final h2 { color: var(--ink-brand); }
+[data-theme="light"] .fc-line { stroke-width: calc(var(--shore) * .17); opacity: 1; }
+[data-theme="light"] .fc-l1 { stroke: #8f84ff; } [data-theme="light"] .fc-l2 { stroke: #ff7468; } [data-theme="light"] .fc-l3 { stroke: #ffa37b; }
 .final-inner { position: relative; padding-top: calc(var(--crest) + clamp(48px, 6vw, 84px)); padding-bottom: calc(var(--shore) + var(--s-6)); }
 .final h2 > span { display: inline; }
 .fc-word { display: inline-block; }
@@ -803,6 +810,9 @@ html.intro-on .site-nav .logo, .site-nav .logo.intro-target { visibility: hidden
 :dir(rtl).final-btn { --fly: -1; }
 .final-btn .illo { width: 62px; height: 62px; margin-block: -22px -10px; margin-inline-end: -20px; scale: var(--fly) 1; filter: drop-shadow(0 6px 5px rgb(90 30 20 / .35)); }
 .final-btn:hover { background: #ffb594; }
+[data-theme="light"] .final-btn { background: var(--violet-deep); color: #fff; box-shadow: 0 14px 26px -12px rgb(75 54 176 / .6); }
+[data-theme="light"] .final-btn:hover { background: #3d2b96; }
+[data-theme="light"] .final-btn:focus-visible { outline-color: var(--ink-brand); }
 .final-btn:active { scale: .98; }
 .final-btn:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
 @media (max-width: 520px) { .final-btn { padding-inline-start: 22px; } .final-btn .illo { margin-inline-end: -12px; } }
@@ -1067,6 +1077,8 @@ mark.hw-link { background: linear-gradient(var(--mk-link), var(--mk-link)) no-re
 .how-band-peach { --band: var(--peach-soft); }
 [data-theme="dark"] .how-band-peach { --band: var(--coral-soft); }
 .how-band-lilac { --band: var(--accent-soft); }
+.how-band-violet { --band: #ddd6ff; }
+[data-theme="dark"] .how-band-violet { --band: var(--accent-soft); }
 .how-band:last-child { padding-bottom: var(--crest); }   /* the closing section overlaps this much */
 .how-band::before { content: ""; position: absolute; inset-inline: 0; bottom: calc(100% - 1px); height: clamp(28px, 4.5vw, 60px); background: var(--band); pointer-events: none;
   -webkit-mask: var(--wave) 0 0 / 100% 100% no-repeat; mask: var(--wave) 0 0 / 100% 100% no-repeat;
@@ -1078,11 +1090,11 @@ mark.hw-link { background: linear-gradient(var(--mk-link), var(--mk-link)) no-re
 /* tool cards: a clay object that stands out of the top edge, the tool's name and one line */
 .tools { list-style: none; margin: var(--s-16) 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 52px var(--s-5); }
 .tool { height: 100%; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 0 var(--s-4) var(--s-5); border-radius: 20px; text-align: center; color: var(--ink-brand);
-  text-decoration: none; background: #e4d0b2; box-shadow: 0 16px 28px -20px rgb(35 31 66 / .5); transition: transform 260ms var(--ease), box-shadow 260ms var(--ease); }
+  text-decoration: none; background: #ffd07a; box-shadow: 0 16px 28px -20px rgb(35 31 66 / .5); transition: transform 260ms var(--ease), box-shadow 260ms var(--ease); }
 /* the four clay colours of the skill cards on the homepage, the same in both themes */
-.tools li:nth-child(2) .tool, .tools li:nth-child(8) .tool { background: #d4a9ac; }
-.tools li:nth-child(3) .tool, .tools li:nth-child(5) .tool { background: #bbaec7; }
-.tools li:nth-child(4) .tool, .tools li:nth-child(6) .tool { background: #edb999; }
+.tools li:nth-child(2) .tool, .tools li:nth-child(8) .tool { background: #ffa6b5; }
+.tools li:nth-child(3) .tool, .tools li:nth-child(5) .tool { background: #b9adff; }
+.tools li:nth-child(4) .tool, .tools li:nth-child(6) .tool { background: #ffb184; }
 .tool .illo { width: 104px; height: 104px; margin-top: -34px; transition: transform 320ms cubic-bezier(.34, 1.5, .64, 1); }
 .tool h3 { color: inherit; font-size: var(--fs-lg); }
 .tool p { color: #332e55; font-size: var(--fs-sm); line-height: 1.6; text-wrap: balance; }

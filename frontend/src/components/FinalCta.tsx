@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { usePrefersReducedMotion } from "../lib/hooks";
+import { usePrefs } from "../lib/prefs";
 import { Illo } from "./Illustrations";
 import { AnimatedGradient, type GradientParams } from "./AnimatedGradient";
 
@@ -20,6 +21,9 @@ const GRADIENT: GradientParams = {
   colors: ["#231f42", "#4b36b0", "#f26d5b"], rotation: -30, proportion: 22, scale: 0.35, speed: 10,
   distortion: 20, swirl: 50, swirlIterations: 8, softness: 100, offset: 200, shape: "checks", shapeSize: 30,
 };
+
+// light mode: the same swirl as a fruit smoothie, all bright enough for ink text
+const GRADIENT_LIGHT: GradientParams = { ...GRADIENT, colors: ["#ffb08c", "#ff8577", "#b3a8ff"], proportion: 40 };
 
 function rand(seed: number) { const x = Math.sin(seed * 12.9898) * 43758.5453; return x - Math.floor(x); }
 
@@ -49,6 +53,7 @@ export function FinalCta({ title, cta, to }: { title: string; cta: string; to: s
   const [live, setLive] = useState(false);
   const [gl, setGl] = useState(false);
   const reduced = usePrefersReducedMotion();
+  const { theme } = usePrefs();
   const lines = useMemo(() => [0, 1, 2].map((l) => ({ rough: build("rough", l), smooth: build("smooth", l), sway: build("sway", l) })), []);
   const words = title.split(" ");
 
@@ -70,8 +75,8 @@ export function FinalCta({ title, cta, to }: { title: string; cta: string; to: s
 
   return (
     <section ref={ref} className={`final ${live ? "is-live" : ""} ${gl ? "has-gl" : ""}`}>
-      <AnimatedGradient className="fc-gradient" params={GRADIENT} onReady={setGl} />
-      <svg className="fc-waves" data-theme="dark" viewBox={`0 270 ${W} 130`} preserveAspectRatio="none" aria-hidden="true" focusable="false">
+      <AnimatedGradient className="fc-gradient" params={theme === "dark" ? GRADIENT : GRADIENT_LIGHT} onReady={setGl} />
+      <svg className="fc-waves" viewBox={`0 270 ${W} 130`} preserveAspectRatio="none" aria-hidden="true" focusable="false">
         {[{ line: 2, cls: "fc-shore", close: ` L${W} 401 L0 401 Z` }, ...lines.map((_, i) => ({ line: i, cls: `fc-line fc-l${i + 1}`, close: "" }))].map(({ line, cls, close }) => {
           const l = lines[line], rough = l.rough + close, smooth = l.smooth + close;
           return (

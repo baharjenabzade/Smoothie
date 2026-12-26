@@ -1,6 +1,6 @@
 /* Site footer. Layout and motion follow the "Footer" section picked from 21st.dev; colours, type and shapes are ours.
-   Dark in both themes: data-theme on the footer itself switches every colour inside it. */
-.sf { --sf-ink: var(--ink); --sf-box: var(--surface-3); position: relative; margin-top: -1px; /* no hairline under the wave */ overflow: clip; background: var(--bg); color: var(--sf-ink); }
+   Peach smoothie in light mode, night violet in dark: --foot, shared with the wave above it. */
+.sf { --sf-ink: var(--ink); --sf-box: var(--foot-box); position: relative; margin-top: -1px; /* no hairline under the wave */ overflow: clip; background: var(--foot); color: var(--sf-ink); }
 /* pages without the closing section above it: the footer gets the same wave as its top edge */
 main:not(:has(.final)) + .sf { margin-top: calc(-1 * var(--crest)); padding-top: var(--crest); -webkit-mask: var(--wave); mask: var(--wave); }
 .sf a { color: inherit; text-decoration: none; }
@@ -8,7 +8,7 @@ main:not(:has(.final)) + .sf { margin-top: calc(-1 * var(--crest)); padding-top:
 .sf :focus-visible { outline: 3px solid var(--sf-ink); outline-offset: 3px; }
 
 .sf-line { max-width: 1456px; margin: 0 auto; padding: 48px 20px 60px; font-family: var(--font-display); font-size: 60px; font-weight: 400; line-height: 1.3; }
-.sf-line strong { font-weight: inherit; color: #ff5cae; }
+.sf-line strong { font-weight: inherit; color: var(--foot-pink); }
 :lang(fa) .sf-line { font-weight: 650; }
 
 .sf-inner { padding: 0 20px 4px; }
@@ -18,23 +18,23 @@ main:not(:has(.final)) + .sf { margin-top: calc(-1 * var(--crest)); padding-top:
 .sf-join-title { font-size: 18px; font-weight: 600; line-height: 27px; margin: 0 0 12px; }
 .sf-join-text { font-size: 14px; line-height: 1.6; margin: 0 0 28px; }
 .sf-join form { position: relative; }
-.sf-join input { width: 100%; height: 56px; padding: 16px; padding-right: 130px; border: 0; border-radius: 12px; background: var(--sf-box); color: #fff; font: inherit; font-size: 16px; }
-.sf-join input::placeholder { color: #b9b4d6; opacity: 1; }
+.sf-join input { width: 100%; height: 56px; padding: 16px; padding-right: 130px; border: 0; border-radius: 12px; background: var(--sf-box); color: var(--sf-ink); font: inherit; font-size: 16px; }
+.sf-join input::placeholder { color: var(--ink-2); opacity: 1; }
 .sf-join button[type="submit"], .sf .sf-go { border: 1px solid var(--peach); background: var(--peach); color: var(--ink-brand); border-radius: 12px; font: inherit; font-size: 13px; font-weight: 600;
   line-height: 24px; padding: 8px 16px; cursor: pointer; transition: color .3s, background .3s, border-color .3s; }
 .sf-join button[type="submit"] { position: absolute; right: 7px; top: 7px; }  /* the field is always left-to-right */
-.sf-join button[type="submit"]:hover { background: transparent; border-color: #fff; color: #fff; }
+.sf-join button[type="submit"]:hover { background: transparent; border-color: var(--sf-ink); color: var(--sf-ink); }
 .sf .sf-go { display: inline-block; font-size: 15px; }
 .sf-err { margin: 8px 0 0; font-size: 14px; font-weight: 600; color: var(--danger); }
 .sf-prefs { display: flex; align-items: center; gap: 8px; margin-top: 16px; margin-inline-start: -10px; }
 .sf-prefs .btn { color: var(--sf-ink); }
-.sf-prefs .btn:hover { background: var(--surface-2); }
+.sf-prefs .btn:hover { background: var(--foot-box); }
 .sf-cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; width: calc(100% - 440px); }
 .sf-cols h2 { color: inherit; font-family: var(--font-ui); font-size: 14px; font-weight: 700; line-height: 21px; letter-spacing: 1.8px; text-transform: uppercase; margin: 0 0 20px; }
 :lang(fa) .sf-cols h2 { letter-spacing: 0; font-size: 15px; }
 .sf-cols ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 20px; }
 .sf-cols li { font-size: 14px; line-height: 21px; }
-.sf-bottom { display: flex; justify-content: space-between; gap: 16px; max-width: 1416px; margin: 24px auto 0; padding: 32px 0; border-top: 1px solid var(--line-strong); font-size: 14px; line-height: 1.6; }
+.sf-bottom { display: flex; justify-content: space-between; gap: 16px; max-width: 1416px; margin: 24px auto 0; padding: 32px 0; border-top: 1px solid var(--foot-line); font-size: 14px; line-height: 1.6; }
 .sf-bottom p { margin: 0; max-width: 90ch; }
 .sf-bottom span { white-space: nowrap; }
 
