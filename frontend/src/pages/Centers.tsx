@@ -31,9 +31,9 @@ export default function Centers() {
             <p>{t("centers.sub")}</p>
           </header>
           <div className="ctr-map" dir="ltr">
-            <img src="/centers-map.webp" alt={t("centers.mapAlt")} width={2304} height={1728} fetchPriority="high" />
+            <img src="/centers-map.webp?v=2" alt={t("centers.mapAlt")} width={2304} height={1728} fetchPriority="high" />
             {KEYS.map((k) => (
-              <button key={k} type="button" className="ctr-pin" lang={L} aria-pressed={k === city} aria-controls="ctr-info"
+              <button key={k} type="button" className={CITIES[k].left ? "ctr-pin left" : "ctr-pin"} lang={L} aria-pressed={k === city} aria-controls="ctr-info"
                 style={{ left: `${CITIES[k].x}%`, top: `${CITIES[k].y}%` }} onClick={() => setCity(k)}>
                 <span>{CITIES[k].name[L]}</span>
               </button>

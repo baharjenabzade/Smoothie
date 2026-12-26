@@ -15,6 +15,7 @@
 .ctr-pin::after { content: ""; position: absolute; z-index: -1; left: 50%; bottom: 0; width: max(18px, 3.4cqw); aspect-ratio: 2; translate: -50% 35%; border: 2px solid #fff; border-radius: 50%; opacity: 0; }
 .ctr-pin[aria-pressed="true"]::after { opacity: 1; animation: ctr-ring 1.8s var(--ease) infinite; }
 .ctr-pin span { position: absolute; left: calc(50% + max(10px, 2.7cqw)); top: 28%; padding: 3px 10px; border-radius: 99px; background: #fff; color: var(--ink); font-size: clamp(.75rem, 1.9cqw, .9375rem); font-weight: 600; line-height: 1.5; white-space: nowrap; box-shadow: 0 3px 8px rgb(35 31 66 / .28); transition: background-color var(--dur) var(--ease), color var(--dur) var(--ease); }
+.ctr-pin.left span { left: auto; right: calc(50% + max(10px, 2.7cqw)); }
 .ctr-pin:hover span { background: var(--peach-soft); }
 .ctr-pin[aria-pressed="true"] span { background: var(--ink-brand); color: #fff; }
 .ctr-pin:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }

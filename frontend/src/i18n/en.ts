@@ -90,7 +90,7 @@ export const en = {
   "centers.nav": "IELTS centres",
   "centers.title": "IELTS centres in Iran",
   "centers.sub": "Tap a city on the map to see its centres, with their address, phone number and website.",
-  "centers.mapAlt": "Clay map of Iran with pins on Tehran, Isfahan, Mashhad and Shiraz",
+  "centers.mapAlt": "Clay map of Iran with pins on Tehran, Zanjan, Isfahan, Mashhad and Shiraz",
   "centers.stopTitle": "IELTS isn't being held in Iran at the moment.",
   "centers.stopText": "IELTS Tehran says testing in the country has stopped, and is registering candidates for Yerevan and Istanbul. Call the centre before you pay or plan anything.",
   "centers.in": "Centres in {city}",
