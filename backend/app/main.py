@@ -146,7 +146,7 @@ class HashedAssets(StaticFiles):
 
 
 # the frontend's pages (frontend/src/App.tsx); keep in step when adding a top-level page
-SPA_ROUTES = re.compile(r"(|login|register|forgot-password|reset-password|privacy|about|how-it-works|level-test|app(/.*)?|exam/[^/]+)")
+SPA_ROUTES = re.compile(r"(|login|register|forgot-password|reset-password|privacy|about|how-it-works|ielts-centers|level-test|app(/.*)?|exam/[^/]+)")
 
 if DIST.exists():
     app.mount("/assets", HashedAssets(directory=DIST / "assets"), name="assets")

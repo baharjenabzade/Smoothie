@@ -4,7 +4,7 @@ from app.main import DIST, SPA_ROUTES
 
 
 def test_spa_routes_match_the_app_pages():
-    for p in ["", "about", "how-it-works", "level-test", "privacy", "login", "app", "app/simulator/cambridge-16-4", "exam/cambridge-1-1-reading"]:
+    for p in ["", "about", "how-it-works", "ielts-centers", "level-test", "privacy", "login", "app", "app/simulator/cambridge-16-4", "exam/cambridge-1-1-reading"]:
         assert SPA_ROUTES.fullmatch(p), p
     for p in ["nope", "about/x", "exam", "exam/a/b", "wp-admin"]:
         assert not SPA_ROUTES.fullmatch(p), p

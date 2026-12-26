@@ -11,7 +11,7 @@ import { LangToggle, Logo, ThemeToggle } from "./ui";
 const GROUPS: { title: Key; links: [Key, string][] }[] = [
   { title: "footer.practise", links: [["nav.practice", "/app/practice"], ["nav.mock", "/app/mock"], ["nav.writing", "/app/writing"], ["nav.simulator", "/app/simulator"]] },
   { title: "footer.learn", links: [["nav.vocabulary", "/app/vocabulary"], ["nav.library", "/app/library"], ["nav.stories", "/app/stories"], ["nav.clubs", "/app/clubs"], ["nav.missions", "/app/missions"]] },
-  { title: "footer.smoothie", links: [["landing.nav.how", "/how-it-works"], ["landing.footer.about", "/about"], ["footer.levelTest", "/level-test"], ["nav.plans", "/app/plans"], ["landing.footer.privacy", "/privacy"]] },
+  { title: "footer.smoothie", links: [["landing.nav.how", "/how-it-works"], ["landing.footer.about", "/about"], ["footer.levelTest", "/level-test"], ["centers.nav", "/ielts-centers"], ["nav.plans", "/app/plans"], ["landing.footer.privacy", "/privacy"]] },
 ];
 
 /** The router keeps the scroll position, and from down here the next page would open at its end. */

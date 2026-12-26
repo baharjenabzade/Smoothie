@@ -2,12 +2,13 @@ User-agent: *
 Allow: /$
 Allow: /about
 Allow: /how-it-works
+Allow: /ielts-centers
 Allow: /level-test
 Allow: /privacy
 # the pages are drawn by these scripts and styles: search engines must load them to see any content
 Allow: /assets/
 Allow: /*.png$
-Allow: /*.webp$
+Allow: /*.webp
 Allow: /api/reviews
 Disallow: /
 
