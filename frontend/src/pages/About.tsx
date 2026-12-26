@@ -1,11 +1,13 @@
 import { SiteFooter } from "../components/SiteFooter";
-import { HeartHandshake, MessageSquareQuote, ShieldCheck } from "lucide-react";
 import { Link } from "react-router-dom";
+import { Band } from "../components/Band";
 import { IdCardLanyard } from "../components/IdCardLanyard";
+import { Illo, type ClayName } from "../components/Illustrations";
 import { OnlineClasses } from "../components/OnlineClasses";
 import { SiteNav } from "../components/SiteNav";
 import { useDocumentTitle } from "../lib/hooks";
 import { useI18n } from "../lib/i18n";
+import "../styles/landing.css";
 import "../styles/about.css";
 
 const COPY = {
@@ -52,54 +54,63 @@ const COPY = {
     pillars: ["Speak", "Write", "Grow"] as [string, string, string],
   },
 };
-const ICONS = [MessageSquareQuote, HeartHandshake, ShieldCheck];
+const WHY_ART: ClayName[] = ["pencils", "lens"];
+const BELIEVE_ART: ClayName[] = ["plane", "globe", "panel"];
 
 export default function About() {
   const { lang } = useI18n();
   const c = COPY[lang === "fa" ? "fa" : "en"];
   useDocumentTitle(c.title);
   return (
-    <div className="about">
+    <div className="landing about">
       <SiteNav />
-      <main className="about-main">
+      <main>
         <section className="about-hero">
-          <div className="about-hero-text">
-            <h1>{c.title}</h1>
-            <p className="about-lead">{c.lead}</p>
-            <div className="row" style={{ gap: 10 }}>
-              <Link className="btn btn-primary" to="/app/practice">{c.cta}</Link>
-              <Link className="btn btn-secondary" to="/app/account#review">{c.rate}</Link>
+          <div className="wrap about-hero-in">
+            <div className="about-hero-text">
+              <h1>{c.title}</h1>
+              <p className="about-lead">{c.lead}</p>
+              <div className="row" style={{ gap: 10 }}>
+                <Link className="btn btn-primary" to="/app/practice">{c.cta}</Link>
+                <Link className="btn btn-secondary" to="/app/account#review">{c.rate}</Link>
+              </div>
+            </div>
+            <div className="about-lanyard">
+              <IdCardLanyard name="Bahar" role="IELTS teacher & founder" location="Iran" idNumber="SM-0001" since="11 / 2026"
+                site={{ label: "baharjbz-smoothie.hf.space", href: "/app" }} githubUrl="https://github.com/baharjenabzade"
+                pillars={c.pillars} hint={c.hint} labels={c.labels} />
             </div>
           </div>
-          <div className="about-lanyard">
-            <IdCardLanyard name="Bahar" role="IELTS teacher & founder" location="Iran" idNumber="SM-0001" since="11 / 2026"
-              site={{ label: "baharjbz-smoothie.hf.space", href: "/app" }} githubUrl="https://github.com/baharjenabzade"
-              pillars={c.pillars} hint={c.hint} labels={c.labels} />
+        </section>
+
+        <Band tone="plain">
+          <section className="wrap about-sec">
+            <h2>{c.whyH}</h2>
+            <div className="about-why">
+              {c.why.map((p, i) => <div key={p}><Illo name={WHY_ART[i]} /><p>{p}</p></div>)}
+            </div>
+          </section>
+        </Band>
+
+        <Band tone="violet">
+          <section className="wrap about-sec">
+            <h2>{c.believeH}</h2>
+            <ul className="about-beliefs">
+              {c.believe.map(([h, p], i) => <li key={h}><Illo name={BELIEVE_ART[i]} /><h3>{h}</h3><p>{p}</p></li>)}
+            </ul>
+          </section>
+        </Band>
+
+        <Band tone="plain">
+          <div className="wrap about-sec oc-pair is-even">
+            <section className="about-who">
+              <Illo name="cap" />
+              <h2>{c.whoH}</h2>
+              <p>{c.who}</p>
+            </section>
+            <OnlineClasses open />
           </div>
-        </section>
-
-        <section className="about-sec">
-          <h2>{c.whyH}</h2>
-          {c.why.map((p) => <p key={p} className="about-p">{p}</p>)}
-        </section>
-
-        <section className="about-sec">
-          <h2>{c.believeH}</h2>
-          <ul className="about-beliefs">
-            {c.believe.map(([h, p], i) => {
-              const Icon = ICONS[i];
-              return <li key={h}><span className="about-icon"><Icon aria-hidden="true" /></span><h3>{h}</h3><p>{p}</p></li>;
-            })}
-          </ul>
-        </section>
-
-        <div className="oc-pair is-even">
-        <section className="about-sec about-who">
-          <h2>{c.whoH}</h2>
-          <p className="about-p">{c.who}</p>
-        </section>
-        <OnlineClasses open />
-        </div>
+        </Band>
       </main>
       <SiteFooter />
     </div>
