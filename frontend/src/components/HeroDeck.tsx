@@ -18,6 +18,12 @@ const CARDS: { id: string; key: Key }[] = [
 ];
 const DWELL = 9500;
 
+/** The mascot looks out from behind the card (from the screen's edge on phones). Each language has its own picture, since the card changes sides. */
+export function HeroPeek({ className }: { className: string }) {
+  const { lang } = useI18n();
+  return <img className={`hero-peek ${className}`} src={`/hero/peek-${lang}.webp?v=2`} width={lang === "fa" ? 607 : 491} height={1100} alt="" decoding="async" />;
+}
+
 export function HeroDeck() {
   const { t } = useI18n();
   const reduced = usePrefersReducedMotion();
@@ -39,7 +45,7 @@ export function HeroDeck() {
   }, [active, reduced, paused, hover]);
 
   return (
-    <div className="deck" ref={rootRef} aria-roledescription="carousel" aria-label={t("landing.deck.label")}
+    <div className="hdeck" ref={rootRef} aria-roledescription="carousel" aria-label={t("landing.deck.label")}
       onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}>
       <div className="deck-bar">
         <div className="deck-tabs" role="tablist" aria-label={t("landing.deck.label")}>
@@ -62,7 +68,7 @@ export function HeroDeck() {
         {CARDS.map((c, i) => {
           const pos = (i - active + CARDS.length) % CARDS.length;
           return (
-            <div key={c.id} id={`deck-${c.id}`} role="tabpanel" aria-labelledby={`deck-tab-${c.id}`} className={`deck-card pos-${pos}`}
+            <div key={c.id} id={`deck-${c.id}`} role="tabpanel" aria-labelledby={`deck-tab-${c.id}`} className={`hdeck-card pos-${pos}`}
               aria-hidden={pos !== 0} inert={pos !== 0 ? true : undefined} onClick={pos !== 0 ? () => show(i) : undefined}>
               {c.id === "speaking" ? <HeroBlend key={runs[i]} /> : c.id === "writing" ? <HeroWriting key={runs[i]} /> : <HeroExam key={runs[i]} active={pos === 0} />}
             </div>

@@ -3,7 +3,7 @@ import { useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { NewSessionForm, PersonCard } from "../components/Community";
 import { clubPhoto, Cover, Illo } from "../components/Illustrations";
-import { ConfirmDialog, EmptyState, ErrorState, Field, Modal, PageHeader, PageSkeleton, Skeleton, useToast } from "../components/ui";
+import { ConfirmDialog, EmptyState, ErrorState, Field, Modal, PageSkeleton, Skeleton, useToast } from "../components/ui";
 import { api } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { useDocumentTitle, useQuery } from "../lib/hooks";
@@ -275,7 +275,13 @@ export default function Clubs() {
   if (!tabs.includes(tab)) return <PageSkeleton />;
   return (
     <>
-      <PageHeader art="clubs" title={t("clubs.title")} sub={t("clubs.sub")} />
+      <header className="club-hero">
+        <div className="club-hero-text">
+          <h1>{t("clubs.title")}</h1>
+          <p>{t("clubs.sub")}</p>
+        </div>
+        <img src="/hero/clubs.webp?v=2" width={1152} height={764} alt="" decoding="async" />
+      </header>
       <div className="seg" role="tablist" aria-label={t("clubs.title")} style={{ marginBottom: 24 }}>
         {tabs.map((k) => (
           <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setParams(k === "clubs" ? {} : { tab: k }, { replace: true })}>

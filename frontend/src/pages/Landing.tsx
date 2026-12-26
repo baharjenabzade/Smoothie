@@ -2,7 +2,7 @@ import { ArrowRight } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Band } from "../components/Band";
-import { HeroDeck } from "../components/HeroDeck";
+import { HeroDeck, HeroPeek } from "../components/HeroDeck";
 import { Intro, shouldPlayIntro } from "../components/Intro";
 import { HeroTitle } from "../components/HeroTitle";
 import { Faq } from "../components/Faq";
@@ -45,8 +45,9 @@ export function Landing() {
               <LiquidMetalButton to="/how-it-works" variant="secondary" onClick={() => window.scrollTo(0, 0)}>{t("landing.hero.secondary")}</LiquidMetalButton>
             </div>
             <p className="hero-note">{t("landing.hero.note")}</p>
+            <HeroPeek className="on-phone" />
           </div>
-          <HeroDeck />
+          <div className="hero-side"><HeroDeck /><HeroPeek className="on-desk" /></div>
         </section>
 
         <div className="path-zone">

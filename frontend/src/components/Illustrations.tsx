@@ -9,7 +9,7 @@ export type ClayName = "analysis" | "backpack" | "blocks" | "books" | "bored" | 
 
 /** Decorative: the words beside it always say the same thing. */
 export function Illo({ name, size = 160 }: { name: ClayName; size?: number }) {
-  return <img className="illo" src={`/objects/${name}.webp?v=4`} width={size} height={size} alt="" decoding="async" />;
+  return <img className="illo" src={`/objects/${name}.webp?v=6`} width={size} height={size} alt="" decoding="async" />;
 }
 
 /* ---------------------------------------------------------------- generated cover art */

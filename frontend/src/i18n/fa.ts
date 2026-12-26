@@ -475,6 +475,8 @@ export const fa: Record<keyof typeof en, string> = {
   "library.group.deleteBody": "گروه حذف می‌شود. تاریخچه تمرین‌هایت باقی می‌ماند.",
   "library.group.questions": "{n} سؤال",
   "library.search": "جستجوی موضوع‌ها",
+  "library.noMatch": "موضوعی پیدا نشد",
+  "library.noMatchBody": "یک کلمه کوتاه‌تر را به فارسی یا انگلیسی امتحان کن.",
 
   // ---- stories
   "stories.title": "داستان‌ها",

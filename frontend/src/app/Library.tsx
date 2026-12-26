@@ -1,9 +1,9 @@
-import { ArrowRight, Pencil, Plus, Trash2 } from "lucide-react";
+import { Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { useEffect, useId, useMemo, useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { ClusterBadge, Illo } from "../components/Illustrations";
+import { clubPhoto, Cover, Illo } from "../components/Illustrations";
 import { TopicPicker } from "../components/TopicPicker";
-import { ConfirmDialog, EmptyState, ErrorState, Field, Modal, PageHeader, PageSkeleton, PartTag, useToast } from "../components/ui";
+import { ConfirmDialog, EmptyState, ErrorState, Field, Modal, PageSkeleton, PartTag, useToast } from "../components/ui";
 import { api, ApiError } from "../lib/api";
 import { useDebounced, useDocumentTitle, useQuery } from "../lib/hooks";
 import { useI18n } from "../lib/i18n";
@@ -116,7 +116,9 @@ export default function Library() {
   if ((topics.loading && !topics.data) || (groups.loading && !groups.data)) return <PageSkeleton />;
   if (topics.error) return <ErrorState error={topics.error} onRetry={topics.reload} />;
   const clusters = topics.data!;
+  const open = clusters.find((c) => c.key === params.get("in")) ?? clusters[0];
   const query = q.trim().toLowerCase();
+  const found = (c: Cluster) => c.topics.filter(match);
   const match = (tp: TopicDetail) => !query || tp.name_en.toLowerCase().includes(query) || tp.name_fa.includes(q.trim());
 
   async function confirmDelete() {
@@ -132,50 +134,62 @@ export default function Library() {
 
   return (
     <>
-      <PageHeader art="globe" title={t("library.title")} sub={t("library.sub")}
-        actions={<button type="button" className="btn btn-primary" onClick={() => setEditing("new")}><Plus />{t("library.newGroup")}</button>} />
+      <header className="lib-hero">
+        <div className="lib-hero-text">
+          <h1>{t("library.title")}</h1>
+          <p>{t("library.sub")}</p>
+          {tab === "topics" && (
+            <div className="lib-search">
+              <Search aria-hidden="true" />
+              <input type="search" className="input" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("library.search")} aria-label={t("library.search")} />
+            </div>
+          )}
+        </div>
+        <div className="lib-hero-art"><Illo name="globe" size={216} /></div>
+      </header>
 
-      <div className="row-between" style={{ marginBottom: 24 }}>
+      <div className="row-between lib-bar">
         <div className="seg" role="tablist" aria-label={t("library.title")}>
           <button type="button" role="tab" aria-selected={tab === "topics"} onClick={() => setParams({}, { replace: true })}>{t("library.tabs.topics")}</button>
           <button type="button" role="tab" aria-selected={tab === "groups"} onClick={() => setParams({ tab: "groups" }, { replace: true })}>
-            {t("library.tabs.groups")}{groups.data?.length ? ` (${groups.data.length})` : ""}
+            {t("library.tabs.groups")}{groups.data?.length ? ` (${fmt.num(groups.data.length)})` : ""}
           </button>
         </div>
-        {tab === "topics" && (
-          <input type="search" className="input" style={{ flex: "0 1 280px" }} value={q} onChange={(e) => setQ(e.target.value)}
-            placeholder={t("library.search")} aria-label={t("library.search")} />
-        )}
+        <button type="button" className="btn btn-secondary" onClick={() => setEditing("new")}><Plus />{t("library.newGroup")}</button>
       </div>
 
       {tab === "topics" ? (
-        <div className="clusters" role="tabpanel">
-          {clusters.map((c) => {
-            const list = c.topics.filter(match);
+        <div role="tabpanel">
+          {!clusters.some((c) => found(c).length) && <EmptyState icon={<Search />} title={t("library.noMatch")} body={t("library.noMatchBody")} />}
+          {!query && (
+            <div className="lib-shelf">
+              {clusters.map((c) => (
+                <button key={c.key} type="button" className="lib-card" aria-pressed={c.key === open.key} onClick={() => setParams({ in: c.key }, { replace: true })}>
+                  <Cover seed={`cluster-${c.key}`} photo={c.key === "custom" ? undefined : clubPhoto(c.key)} height={92} />
+                  <b>{lang === "fa" ? c.name_fa : c.name_en}</b>
+                </button>
+              ))}
+            </div>
+          )}
+          {(query ? clusters : [open]).map((c) => {
+            const list = found(c);
             if (!list.length) return null;
             return (
-              <section key={c.key} className="cluster" aria-labelledby={`cl-${c.key}`}>
-                <div className="cluster-head">
-                  <ClusterBadge cluster={c.key} />
-                  <div className="cluster-title">
-                    <h2 id={`cl-${c.key}`}>{lang === "fa" ? c.name_fa : c.name_en}</h2>
-                    {lang === "fa" && <span className="en-name" lang="en" dir="ltr">{c.name_en}</span>}
-                  </div>
-                  <span className="cluster-count">{t("library.topicCount", { n: fmt.num(list.length) })}</span>
+              <section key={c.key} className="lib-open" aria-labelledby={`cl-${c.key}`}>
+                <div className="lib-open-head">
+                  <h2 id={`cl-${c.key}`}>{lang === "fa" ? c.name_fa : c.name_en}</h2>
+                  <span>{t("library.topicCount", { n: fmt.num(list.length) })}</span>
                 </div>
-                <ul className="topic-grid">
+                <ul>
                   {list.map((tp) => (
                     <li key={tp.slug}>
-                      <Link id={`topic-${tp.slug}`} className="topic" to={`/app/practice?topic=${tp.slug}&part=${firstPart(tp.counts)}`}>
-                        <span className="topic-name">
+                      <Link className="lib-topic" to={`/app/practice?topic=${tp.slug}&part=${firstPart(tp.counts)}`}>
+                        <span className="lib-topic-name">
                           <b>{topicName(tp)}</b>
                           {/* in Persian the English topic name too, since the exam asks the question in English */}
                           {lang === "fa" && <span className="en-name" lang="en" dir="ltr">{tp.name_en}</span>}
                         </span>
-                        <span className="topic-foot">
-                          <span>{t("library.qCount", { n: fmt.num(tp.counts.p1 + tp.counts.p2 + tp.counts.p3) })}</span>
-                          <span className="topic-go"><span>{t("library.practise")}</span><ArrowRight className="flip" aria-hidden="true" /></span>
-                        </span>
+                        <span className="lib-topic-n">{t("library.qCount", { n: fmt.num(tp.counts.p1 + tp.counts.p2 + tp.counts.p3) })}</span>
                       </Link>
                     </li>
                   ))}

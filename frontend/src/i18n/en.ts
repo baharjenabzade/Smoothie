@@ -473,6 +473,8 @@ export const en = {
   "library.group.deleteBody": "The group is removed. Your practice history stays.",
   "library.group.questions": "{n} questions",
   "library.search": "Search topics",
+  "library.noMatch": "No topic matches that",
+  "library.noMatchBody": "Try a shorter word, in English or Persian.",
 
   // ---- stories
   "stories.title": "Stories",
