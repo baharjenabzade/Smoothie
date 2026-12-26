@@ -44,9 +44,9 @@ export default function Insights() {
   if (d.answers === 0 && d.patterns.length === 0 && qtypes.length === 0 && !d.writing_criteria) {
     return (
       <>
-        <PageHeader art="lens" title={t("insights.title")} sub={t("insights.sub")} />
+        <PageHeader art="analysis" title={t("insights.title")} sub={t("insights.sub")} />
         {teacher}
-        <EmptyState art={<Illo name="bulb" size={150} />} title={t("insights.empty.title")} body={t("insights.empty.body")}
+        <EmptyState art={<Illo name="growth" size={160} />} title={t("insights.empty.title")} body={t("insights.empty.body")}
           action={<Link className="btn btn-primary" to="/app/practice?part=1">{t("rec.first_answer.cta")}</Link>} />
       </>
     );
@@ -56,7 +56,7 @@ export default function Insights() {
 
   return (
     <>
-      <PageHeader art="lens" title={t("insights.title")} sub={t("insights.sub")} />
+      <PageHeader art="analysis" title={t("insights.title")} sub={t("insights.sub")} />
 
       {teacher}
 

@@ -646,26 +646,18 @@
 @media (max-width: 1000px) { .bento { grid-template-columns: repeat(2, minmax(0, 1fr)); } .bento-eval { grid-row: span 1; } }
 @media (max-width: 640px) { .bento { grid-template-columns: 1fr; } .bento-eval, .bento-groups { grid-column: auto; } }
 
+/* the tool cards' solid colours, the same in both themes, so everything inside a card uses the light theme's tokens */
 .bento-tile {
-  --tone: var(--violet); --tint: 24%; position: relative; z-index: 1; isolation: isolate; overflow: hidden; display: grid; grid-template-rows: 1fr auto; gap: var(--s-4);
-  padding: var(--s-5); border-radius: 20px; background: color-mix(in srgb, var(--tone) var(--tint), var(--surface)); border: 1px solid color-mix(in srgb, var(--tone) 35%, transparent);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.55), 0 18px 40px -30px rgb(35 31 66 / 0.45);
-  transition: border-color 300ms var(--ease), box-shadow 300ms var(--ease);
+  --surface: #ffffff; --surface-2: #f3f0fd; --surface-3: #ebe6fb; --ink: #231f42; --ink-3: #6d6890; --line-strong: #d2cbea; --coral-ink: #b13d2c; --ink-2: #332e55;
+  position: relative; z-index: 1; overflow: hidden; display: grid; grid-template-rows: 1fr auto; gap: var(--s-4);
+  padding: var(--s-5); border-radius: 20px; background: #b9adff; color: var(--ink); box-shadow: 0 18px 30px -22px rgb(35 31 66 / .5);
 }
-.bento-tile::before { content: ""; position: absolute; z-index: -1; width: 70%; aspect-ratio: 1; inset-inline-end: -25%; top: -35%; border-radius: 50%;
-  background: radial-gradient(circle, color-mix(in srgb, var(--tone) 32%, transparent), transparent 65%); filter: blur(10px); transition: transform 600ms var(--ease), opacity 400ms; opacity: 0.8; }
-.bento-tile:hover { border-color: color-mix(in srgb, var(--tone) 45%, var(--line)); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.6), 0 26px 48px -30px color-mix(in srgb, var(--tone) 70%, transparent); }
-.bento-tile:hover::before { transform: scale(1.25) translate(-6%, 6%); opacity: 1; }
-.bento-groups { --tone: var(--coral); --tint: 30%; } .bento-vocab { --tone: var(--peach); --tint: 52%; } .bento-insights { --tone: var(--violet-deep); --tint: 22%; }
-[data-theme="dark"] .bento-tile { --tint: 26%; } [data-theme="dark"] .bento-insights { --tint: 55%; }
-[data-theme="dark"] .bento-vocab { --tone: #f58298; } /* peach over dark violet turns brown */
-[data-theme="dark"] .bento-tile::before { opacity: 0.5; }
+.bento-groups { background: #ffb184; } .bento-vocab { background: #ffa6b5; } .bento-insights { background: #ffd07a; }
 .bento-demo { display: grid; place-items: center; min-height: 0; }
 .bento-copy { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 10px; align-items: center; }
-.bento-copy h3 { font-size: var(--fs-lg); }
+.bento-copy h3 { color: inherit; font-size: var(--fs-lg); }
 .bento-copy p { grid-column: 1 / -1; color: var(--ink-2); font-size: var(--fs-sm); line-height: 1.6; max-width: 52ch; }
-.bento-icon { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: var(--surface); color: var(--tone); }
-[data-theme="dark"] .bento-icon { color: color-mix(in srgb, var(--tone) 60%, white); }
+.bento-icon { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: var(--surface); color: var(--violet-deep); }
 .bento-icon svg { width: 19px; height: 19px; }
 
 .bento-links { position: absolute; inset: 0; z-index: 2; pointer-events: none; overflow: visible; }
@@ -726,7 +718,7 @@
 /* insights: trend draws, pattern badge appears */
 .demo-insight { width: 100%; display: grid; gap: 10px; }
 .di-chart { width: 100%; height: 44px; overflow: visible; }
-.di-chart path { fill: none; stroke: url(#bento-grad); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; stroke-dasharray: 1; stroke-dashoffset: 1; }
+.di-chart path { fill: none; stroke: var(--violet-deep); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; stroke-dasharray: 1; stroke-dashoffset: 1; }
 .bento.is-live .di-chart path { animation: ht-draw 1.4s var(--ease) 400ms forwards; }
 .di-badge { display: grid; gap: 2px; justify-items: start; padding: 8px 12px; border-radius: 12px; background: var(--surface); font-size: var(--fs-xs); color: var(--ink-2);
   opacity: 0; transform: scale(0.96); }

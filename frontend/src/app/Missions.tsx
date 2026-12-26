@@ -1,6 +1,7 @@
 import { CheckCircle2, Copy, Download, Gift, Gamepad2, Sparkles, Ticket } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { Illo } from "../components/Illustrations";
 import { ConfirmDialog, ErrorState, Meter, PageHeader, PageSkeleton, useToast } from "../components/ui";
 import { api } from "../lib/api";
 import { useDocumentTitle, useQuery } from "../lib/hooks";
@@ -51,9 +52,10 @@ export default function Missions() {
 
   return (
     <>
-      <PageHeader art="backpack" title={t("missions.title")} sub={t("missions.sub")} />
+      <PageHeader art="target" title={t("missions.title")} sub={t("missions.sub")} />
       <div className="missions-top">
         <section className="points-card" aria-label={t("missions.balance")}>
+          <Illo name="rocket" size={92} />
           <span>{t("missions.balance")}</span>
           <b className="num">{fmt.num(d.balance)}</b>
           {d.ai_credits > 0 && <span>{t("missions.creditsHave", { n: d.ai_credits })}</span>}

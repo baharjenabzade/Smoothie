@@ -1020,6 +1020,7 @@ mark.cefr-C { font-weight: 600; }
 .points-card { display: grid; align-content: center; gap: var(--s-2); padding: var(--s-6); border-radius: var(--r-lg); background: var(--ink-brand); color: #fff; position: relative; overflow: hidden; }
 [data-theme="dark"] .points-card { background: var(--surface-2); color: var(--ink); }
 .points-card::after { content: ""; position: absolute; inset-inline: 0; bottom: 0; height: 4px; background: var(--blend); }
+.points-card .illo { position: absolute; top: var(--s-4); inset-inline-end: var(--s-4); width: 92px; }
 .points-card span { font-size: var(--fs-sm); opacity: 0.8; }
 .points-next { display: grid; gap: var(--s-2); margin-top: var(--s-4); }
 .points-next .meter { background: rgb(255 255 255 / 0.16); }

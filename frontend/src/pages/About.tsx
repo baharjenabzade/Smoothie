@@ -1,8 +1,8 @@
 import { SiteFooter } from "../components/SiteFooter";
+import { GraduationCap, HeartHandshake, Hourglass, ListChecks, MessageSquareQuote, ShieldCheck } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Band } from "../components/Band";
 import { IdCardLanyard } from "../components/IdCardLanyard";
-import { Illo, type ClayName } from "../components/Illustrations";
 import { OnlineClasses } from "../components/OnlineClasses";
 import { SiteNav } from "../components/SiteNav";
 import { useDocumentTitle } from "../lib/hooks";
@@ -54,8 +54,8 @@ const COPY = {
     pillars: ["Speak", "Write", "Grow"] as [string, string, string],
   },
 };
-const WHY_ART: ClayName[] = ["pencils", "lens"];
-const BELIEVE_ART: ClayName[] = ["plane", "globe", "panel"];
+const WHY_ICONS = [Hourglass, ListChecks];
+const BELIEVE_ICONS = [MessageSquareQuote, HeartHandshake, ShieldCheck];
 
 export default function About() {
   const { lang } = useI18n();
@@ -87,7 +87,10 @@ export default function About() {
           <section className="wrap about-sec">
             <h2>{c.whyH}</h2>
             <div className="about-why">
-              {c.why.map((p, i) => <div key={p}><Illo name={WHY_ART[i]} /><p>{p}</p></div>)}
+              {c.why.map((p, i) => {
+                const Icon = WHY_ICONS[i];
+                return <div key={p}><span className="about-icon"><Icon aria-hidden="true" /></span><p>{p}</p></div>;
+              })}
             </div>
           </section>
         </Band>
@@ -96,7 +99,10 @@ export default function About() {
           <section className="wrap about-sec">
             <h2>{c.believeH}</h2>
             <ul className="about-beliefs">
-              {c.believe.map(([h, p], i) => <li key={h}><Illo name={BELIEVE_ART[i]} /><h3>{h}</h3><p>{p}</p></li>)}
+              {c.believe.map(([h, p], i) => {
+                const Icon = BELIEVE_ICONS[i];
+                return <li key={h}><span className="about-icon"><Icon aria-hidden="true" /></span><h3>{h}</h3><p>{p}</p></li>;
+              })}
             </ul>
           </section>
         </Band>
@@ -104,7 +110,7 @@ export default function About() {
         <Band tone="plain">
           <div className="wrap about-sec oc-pair is-even">
             <section className="about-who">
-              <Illo name="cap" />
+              <span className="about-icon"><GraduationCap aria-hidden="true" /></span>
               <h2>{c.whoH}</h2>
               <p>{c.who}</p>
             </section>

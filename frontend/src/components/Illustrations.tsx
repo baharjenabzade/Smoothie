@@ -5,11 +5,11 @@ import {
 import type { ReactNode } from "react";
 
 /** The clay study objects in public/objects, cut out of the user's own artwork. */
-export type ClayName = "backpack" | "blocks" | "books" | "bored" | "bubble" | "bulb" | "cap" | "clock" | "clubs" | "computer" | "globe" | "headphones" | "lens" | "mug" | "notebook" | "panel" | "pencils" | "plane" | "rewind" | "scroll";
+export type ClayName = "analysis" | "backpack" | "blocks" | "books" | "bored" | "bubble" | "bulb" | "cap" | "clock" | "clubs" | "computer" | "globe" | "growth" | "headphones" | "lens" | "mug" | "notebook" | "panel" | "pencils" | "plane" | "rewind" | "rocket" | "scroll" | "target";
 
 /** Decorative: the words beside it always say the same thing. */
 export function Illo({ name, size = 160 }: { name: ClayName; size?: number }) {
-  return <img className="illo" src={`/objects/${name}.webp?v=2`} width={size} height={size} alt="" decoding="async" />;
+  return <img className="illo" src={`/objects/${name}.webp?v=4`} width={size} height={size} alt="" decoding="async" />;
 }
 
 /* ---------------------------------------------------------------- generated cover art */
