@@ -64,8 +64,8 @@ export function Landing() {
             <Link className="level-go" to="/level-test">{t("landing.level.cta")}<span className="level-go-i" aria-hidden="true"><ArrowRight className="flip" /></span></Link>
           </div>
           <picture>
-            <source media="(max-width: 640px)" srcSet="/level-journey-clay.webp?v=2" width={2304} height={1728} />
-            <img src="/level-scene-clay.webp?v=2" width={3912} height={1200} loading="lazy" decoding="async" alt={t("landing.level.alt")} />
+            <source media="(max-width: 640px)" srcSet="/level-journey-clay.webp?v=3" width={2304} height={1728} />
+            <img src="/level-scene-clay.webp?v=3" width={3912} height={1200} loading="lazy" decoding="async" alt={t("landing.level.alt")} />
           </picture>
           </div>
         </section>

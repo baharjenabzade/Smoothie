@@ -1025,15 +1025,15 @@ mark.hw-link { background: linear-gradient(var(--mk-link), var(--mk-link)) no-re
 .level-card .level-copy { width: 43%; box-sizing: border-box; padding: var(--s-6) var(--s-8); }
 .level-card .muted { color: #332e55; }
 [data-theme="dark"] .level-card, [data-theme="dark"] .level-card .muted { color: var(--ink); }
-[data-theme="dark"] .level-card img { filter: brightness(.8) saturate(1.45); }
+[data-theme="dark"] .level-card img { filter: brightness(.8); }
 .level-card img { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; object-position: 2% 50%; }
 [dir="rtl"] .level-card img { object-position: 98% 50%; }
-.level-card { --veil: 250 247 255; --most: .72; }
+.level-card { --veil: 255 200 206; --most: .8; }
 [data-theme="dark"] .level-card { --veil: 37 24 92; --most: .92; }
 .level-card::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(to right, rgb(var(--veil) / var(--most)), rgb(var(--veil) / calc(var(--most) * .85)) 30%, rgb(var(--veil) / 0) 62%); }
 [dir="rtl"] .level-card::before { transform: scaleX(-1); }
 @media (max-width: 1080px) {
-  .level-card { min-height: 0; background: #f0e9fb; }
+  .level-card { min-height: 0; background: #cdc6f4; }
   [data-theme="dark"] .level-card { background: var(--surface-2); }
   .level-card::before { display: none; }
   .level-card picture { order: -1; }
