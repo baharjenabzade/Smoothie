@@ -141,10 +141,5 @@ export default function MockTestPage() {
     );
   }
 
-  return (
-    <>
-      <PageHeader art="clock" title={t("mock.title")} sub={t("mock.sub")} />
-      <MockBooking />
-    </>
-  );
+  return <MockBooking />;
 }

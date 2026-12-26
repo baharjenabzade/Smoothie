@@ -1,5 +1,5 @@
 import { CalendarCheck2, Download, Send, Trash2, Video } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { TELEGRAM_URL } from "../components/OnlineClasses";
 import { ConfirmDialog, EmptyState, ErrorState, PageSkeleton, useAct, useToast } from "../components/ui";
@@ -20,6 +20,9 @@ export function useSlotTime() {
   return {
     locale,
     day: f({ weekday: "long", day: "numeric", month: "long" }),
+    weekday: f({ weekday: "long" }),
+    date: f({ day: "numeric" }),
+    month: f({ month: "long" }),
     hour: f({ hour: "2-digit", minute: "2-digit" }),
     full: f({ weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }),
   };
@@ -68,7 +71,7 @@ function OldReports({ items, onChange }: { items: MockSummary[]; onChange: () =>
   const [del, setDel] = useState<number | null>(null);
   if (!items.length) return null;
   return (
-    <section className="section-gap" aria-labelledby="mk-past">
+    <section aria-labelledby="mk-past">
       <h2 className="h-sec" id="mk-past">{t("mock.past")}</h2>
       <ul className="mk-past">
         {items.map((m) => (
@@ -97,59 +100,62 @@ export function MockBooking() {
   const toast = useToast();
   const q = useQuery(() => api.mockSlots(), []);
   const old = useQuery(() => api.mockTests(), []);
-  const [pick, setPick] = useState<MockBookings["open"][number] | null>(null);
+  const [day, setDay] = useState<string | null>(null);
+  const [slot, setSlot] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<unknown>(null);
   // back from the gateway: /app/mock?payment=success|cancelled|failed|pending
   const [params, setParams] = useSearchParams();
   const returned = params.get("payment");
+  const mine = useRef<HTMLElement>(null);
+  const [booked, setBooked] = useState(false);
+  useEffect(() => {  // the new booking is above the picker: bring it into view
+    if (booked && q.data?.mine.length) { mine.current?.scrollIntoView({ block: "center" }); setBooked(false); }
+  }, [booked, q.data]);
 
   if (q.loading && !q.data) return <PageSkeleton />;
   if (q.error) return <ErrorState error={q.error} onRetry={q.reload} />;
   const d = q.data!;
-  const price = money(d.price, d.currency, time.locale);
   const days = new Map<string, MockBookings["open"]>();
   for (const s of d.open) days.set(time.day(s.starts_at), [...(days.get(time.day(s.starts_at)) ?? []), s]);
+  const today = day && days.has(day) ? day : days.keys().next().value;
+  const hours = today ? days.get(today)! : [];
+  const pick = hours.find((s) => s.id === slot);
+  const price = money(d.price, d.currency, time.locale);
 
   async function run(work: () => Promise<unknown>) {
     setBusy(true); setErr(null);
     if (returned) setParams({}, { replace: true });
     try { await work(); } catch (e) { setErr(e instanceof ApiError ? e : new Error()); }
-    setBusy(false); setPick(null); q.reload();
+    setBusy(false); setSlot(null); q.reload();
   }
   const pay = async (id: number) => window.location.assign((await api.payMockSlot(id)).redirect_url);  // the gateway's own page
   const book = () => run(async () => {
     const s = await api.bookMockSlot(pick!.id);
     if (s.status === "booked") toast(t("mock.confirmed"));
-    else if (d.payments_connected) await pay(s.id);
+    else if (d.payments_connected) return pay(s.id);
+    setBooked(true);
   });
 
   return (
-    <>
+    <div className="bk">
+      <header className="bk-hero">
+        <div className="bk-hero-text">
+          <h1 tabIndex={-1}>{t("mock.heroTitle")}</h1>
+          <p>{t("mock.heroBody", { n: d.minutes })}</p>
+        </div>
+        <img src="/skills/clay-speaking.webp?v=3" width={1368} height={960} alt="" decoding="async" />
+      </header>
+
       {returned && ["success", "cancelled", "failed", "pending"].includes(returned) && (
-        <div className={`alert ${returned === "success" ? "alert-success" : returned === "failed" ? "alert-error" : "alert-info"} bk-alert`} role="status">
+        <div className={`alert ${returned === "success" ? "alert-success" : returned === "failed" ? "alert-error" : "alert-info"}`} role="status">
           {t((returned === "success" ? "mock.paySuccess" : `pay.${returned}`) as Key)}
         </div>
       )}
-      {err !== null && <div className="alert alert-error bk-alert" role="alert">{errorText(err)}</div>}
-
-      <section className="mk-hero">
-        <div className="mk-hero-copy">
-          <h2>{t("mock.heroTitle")}</h2>
-          <p className="muted">{t("mock.heroBody", { n: d.minutes })}</p>
-          <ol className="bk-steps">
-            {([1, 2, 3] as const).map((n) => <li key={n}><b className="num">{fmt.num(n)}</b><span>{t(`mock.step${n}` as Key)}</span></li>)}
-          </ol>
-        </div>
-        <div className="mk-hero-cta">
-          <p className="bk-price"><b>{price}</b><span className="subtle">{t("mock.perTest", { n: d.minutes })}</span></p>
-          {d.credits > 0 && <p className="alert alert-success">{t("mock.credit", { n: d.credits })}</p>}
-          <p className="subtle">{t("mock.privacy")}</p>
-        </div>
-      </section>
+      {err !== null && <div className="alert alert-error" role="alert">{errorText(err)}</div>}
 
       {d.mine.length > 0 && (
-        <section className="section-gap" aria-labelledby="bk-mine">
+        <section ref={mine} aria-labelledby="bk-mine">
           <h2 className="h-sec" id="bk-mine">{t("mock.mine")}</h2>
           <ul className="bk-list">
             {d.mine.map((s) => <Booking key={s.id} s={s} connected={d.payments_connected} onPay={() => run(() => pay(s.id))} onLetGo={() => run(() => api.releaseMockSlot(s.id))} />)}
@@ -157,28 +163,49 @@ export function MockBooking() {
         </section>
       )}
 
-      <section className="section-gap" aria-labelledby="bk-open">
+      <section aria-labelledby="bk-open">
         <h2 className="h-sec" id="bk-open">{t("mock.open")}</h2>
-        {days.size === 0 ? <EmptyState icon={<CalendarCheck2 />} title={t("mock.noTimes")} body={t("mock.noTimesBody")} /> : (
-          <div className="bk-days">
-            {[...days].map(([day, slots]) => (
-              <div key={day} className="bk-day">
-                <h3>{day}</h3>
-                <div className="row">
-                  {slots.map((s) => <button key={s.id} type="button" className="btn btn-secondary" disabled={busy} onClick={() => setPick(s)}>{time.hour(s.starts_at)}</button>)}
-                </div>
+        {!today ? <EmptyState icon={<CalendarCheck2 />} title={t("mock.noTimes")} body={t("mock.noTimesBody")} /> : (
+          <div className="bk-book">
+            <div className="bk-pick">
+              <div className="bk-days" role="group" aria-label={t("mock.date")}>
+                {[...days].map(([name, slots]) => (
+                  <button key={name} type="button" className="bk-day" aria-pressed={name === today} aria-label={name} onClick={() => { setDay(name); setSlot(null); }}>
+                    <span>{time.weekday(slots[0].starts_at)}</span><b>{time.date(slots[0].starts_at)}</b><span>{time.month(slots[0].starts_at)}</span>
+                  </button>
+                ))}
               </div>
-            ))}
+              <div className="bk-hours" role="group" aria-label={t("mock.hour")}>
+                {hours.map((s) => <button key={s.id} type="button" className="bk-hour num" aria-pressed={s.id === slot} onClick={() => setSlot(s.id)}>{time.hour(s.starts_at)}</button>)}
+              </div>
+            </div>
+            <aside className="bk-ticket" aria-label={t("mock.ticket")}>
+              <dl>
+                <div><dt>{t("mock.date")}</dt><dd>{today}</dd></div>
+                <div><dt>{t("mock.hour")}</dt><dd>{pick ? time.hour(pick.starts_at) : "–"}</dd></div>
+                <div><dt>{t("mock.length")}</dt><dd>{t("mock.minutes", { n: d.minutes })}</dd></div>
+                <div className="bk-total"><dt>{t("mock.price")}</dt><dd>{d.credits > 0 ? t("mock.paidAlready") : price}</dd></div>
+              </dl>
+              <button type="button" className="btn btn-primary btn-lg btn-block" disabled={busy || !pick} onClick={book}>
+                {busy && <span className="spinner" aria-hidden="true" />}
+                {t(!pick ? "mock.pickHour" : d.credits > 0 || !d.payments_connected ? "mock.book" : "mock.bookPay")}
+              </button>
+              <p className="subtle">{t(d.credits > 0 ? "mock.confirm.credit" : d.payments_connected ? "mock.confirm.online" : "mock.confirm.manual")}</p>
+            </aside>
           </div>
         )}
       </section>
 
-      <OldReports items={old.data ?? []} onChange={old.reload} />
-      <p className="muted section-gap">{t("mock.practiseAlone")} <Link to="/app/practice">{t("mock.practiseLink")}</Link></p>
+      <section aria-labelledby="bk-how">
+        <h2 className="h-sec" id="bk-how">{t("mock.how")}</h2>
+        <ol className="bk-steps">
+          {([1, 2, 3, 4] as const).map((n) => <li key={n}><b className="num">{fmt.num(n)}</b><h3>{t(`mock.step${n}` as Key)}</h3><p>{t(`mock.step${n}.body` as Key)}</p></li>)}
+        </ol>
+        <p className="subtle">{t("mock.privacy")}</p>
+      </section>
 
-      <ConfirmDialog open={pick !== null} danger={false} busy={busy} title={pick ? time.full(pick.starts_at) : ""}
-        body={d.credits > 0 ? t("mock.confirm.credit") : t(d.payments_connected ? "mock.confirm.online" : "mock.confirm.manual", { price })}
-        confirmLabel={t(d.credits > 0 || !d.payments_connected ? "mock.book" : "mock.bookPay")} onCancel={() => setPick(null)} onConfirm={book} />
-    </>
+      <OldReports items={old.data ?? []} onChange={old.reload} />
+      <p className="muted">{t("mock.practiseAlone")} <Link to="/app/practice">{t("mock.practiseLink")}</Link></p>
+    </div>
   );
 }
