@@ -1,0 +1,54 @@
+/** Browser text-to-speech (Web Speech API). Free and on-device; quality depends on the installed voices. */
+
+export const ttsSupported = () => typeof window !== "undefined" && "speechSynthesis" in window;
+
+let voicesCache: SpeechSynthesisVoice[] = [];
+function loadVoices(): SpeechSynthesisVoice[] {
+  if (!ttsSupported()) return [];
+  const v = window.speechSynthesis.getVoices();
+  if (v.length) voicesCache = v;
+  return voicesCache;
+}
+if (ttsSupported()) {
+  loadVoices();
+  window.speechSynthesis.addEventListener?.("voiceschanged", loadVoices);
+}
+
+/** English voices, best first: British, then other English; "natural"/"online" voices preferred. */
+export function englishVoices(): SpeechSynthesisVoice[] {
+  const score = (v: SpeechSynthesisVoice) =>
+    (v.lang === "en-GB" ? 0 : v.lang.startsWith("en-GB") ? 1 : v.lang.startsWith("en") ? 2 : 9) -
+    (/natural|online|neural|google/i.test(v.name) ? 0.5 : 0);
+  return loadVoices().filter((v) => v.lang.toLowerCase().startsWith("en")).sort((a, b) => score(a) - score(b));
+}
+
+export interface SpeakOptions {
+  rate?: number;
+  voiceIndex?: number; // index into englishVoices(), for multi-speaker podcasts
+  onEnd?: () => void;
+  onStart?: () => void;
+}
+
+export function speak(text: string, opts: SpeakOptions = {}): SpeechSynthesisUtterance | null {
+  if (!ttsSupported()) return null;
+  const u = new SpeechSynthesisUtterance(text);
+  const voices = englishVoices();
+  const v = voices.length ? voices[(opts.voiceIndex ?? 0) % voices.length] : undefined;
+  if (v) u.voice = v;
+  u.lang = v?.lang ?? "en-GB";
+  u.rate = opts.rate ?? 0.95;
+  u.onend = () => opts.onEnd?.();
+  u.onerror = () => opts.onEnd?.();
+  u.onstart = () => opts.onStart?.();
+  window.speechSynthesis.speak(u);
+  return u;
+}
+
+export function stopSpeaking() {
+  if (ttsSupported()) window.speechSynthesis.cancel();
+}
+
+/** Split text into sentences for sentence-by-sentence narration and tap-to-replay. */
+export function sentences(text: string): string[] {
+  return text.match(/[^.!?]+[.!?]+["”’)]*\s*|[^.!?]+$/g)?.map((s) => s.trim()).filter(Boolean) ?? [text];
+}
