@@ -1,0 +1,1094 @@
+[
+  {
+    "method": "PATCH",
+    "path": "/api/account",
+    "module": "account",
+    "handler": "update_account",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "POST",
+    "path": "/api/account/password",
+    "module": "account",
+    "handler": "change_password",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "POST",
+    "path": "/api/account/delete",
+    "module": "account",
+    "handler": "delete_account",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "POST",
+    "path": "/api/auth/register",
+    "module": "auth",
+    "handler": "register",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "POST",
+    "path": "/api/auth/login",
+    "module": "auth",
+    "handler": "login",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "GET",
+    "path": "/api/auth/providers",
+    "module": "auth",
+    "handler": "providers",
+    "status": "native"
+  },
+  {
+    "method": "POST",
+    "path": "/api/auth/forgot",
+    "module": "auth",
+    "handler": "forgot",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "POST",
+    "path": "/api/auth/reset",
+    "module": "auth",
+    "handler": "reset",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "POST",
+    "path": "/api/auth/google",
+    "module": "auth",
+    "handler": "google",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "POST",
+    "path": "/api/auth/logout",
+    "module": "auth",
+    "handler": "logout",
+    "status": "native"
+  },
+  {
+    "method": "GET",
+    "path": "/api/auth/me",
+    "module": "auth",
+    "handler": "me",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "GET",
+    "path": "/api/clubs",
+    "module": "community",
+    "handler": "list_clubs",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "POST",
+    "path": "/api/clubs",
+    "module": "community",
+    "handler": "create_club",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "GET",
+    "path": "/api/clubs/{club_id}",
+    "module": "community",
+    "handler": "get_club",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "POST",
+    "path": "/api/clubs/{club_id}/join",
+    "module": "community",
+    "handler": "join_club",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "POST",
+    "path": "/api/clubs/{club_id}/leave",
+    "module": "community",
+    "handler": "leave_club",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/clubs/{club_id}",
+    "module": "community",
+    "handler": "delete_club",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "GET",
+    "path": "/api/clubs/{club_id}/posts",
+    "module": "community",
+    "handler": "list_posts",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "POST",
+    "path": "/api/clubs/{club_id}/posts",
+    "module": "community",
+    "handler": "create_post",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/posts/{post_id}/reaction",
+    "module": "community",
+    "handler": "react",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/posts/{post_id}",
+    "module": "community",
+    "handler": "delete_post",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "GET",
+    "path": "/api/rooms",
+    "module": "community",
+    "handler": "list_rooms",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "POST",
+    "path": "/api/rooms",
+    "module": "community",
+    "handler": "create_room",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "GET",
+    "path": "/api/rooms/{room_id}",
+    "module": "community",
+    "handler": "get_room",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "POST",
+    "path": "/api/rooms/{room_id}/join",
+    "module": "community",
+    "handler": "join_room",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "POST",
+    "path": "/api/rooms/{room_id}/leave",
+    "module": "community",
+    "handler": "leave_room",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "POST",
+    "path": "/api/rooms/{room_id}/close",
+    "module": "community",
+    "handler": "close_room",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "GET",
+    "path": "/api/rooms/{room_id}/messages",
+    "module": "community",
+    "handler": "list_messages",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "POST",
+    "path": "/api/rooms/{room_id}/messages",
+    "module": "community",
+    "handler": "send_message",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "POST",
+    "path": "/api/rooms/{room_id}/voice",
+    "module": "community",
+    "handler": "send_voice",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "GET",
+    "path": "/api/media/voice/{message_id}",
+    "module": "community",
+    "handler": "voice_file",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "WEBSOCKET",
+    "path": "/api/ws/rooms/{room_id}",
+    "module": "community",
+    "handler": "room_socket",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "GET",
+    "path": "/api/partners/suggestions",
+    "module": "community",
+    "handler": "suggestions",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "GET",
+    "path": "/api/partners",
+    "module": "community",
+    "handler": "partners",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "POST",
+    "path": "/api/partners/requests",
+    "module": "community",
+    "handler": "send_request",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "POST",
+    "path": "/api/partners/requests/{request_id}/{action}",
+    "module": "community",
+    "handler": "respond",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/partners/{other_id}",
+    "module": "community",
+    "handler": "end_partnership",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "POST",
+    "path": "/api/blocks",
+    "module": "community",
+    "handler": "block",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/blocks/{other_id}",
+    "module": "community",
+    "handler": "unblock",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "GET",
+    "path": "/api/blocks",
+    "module": "community",
+    "handler": "list_blocks",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "POST",
+    "path": "/api/reports",
+    "module": "community",
+    "handler": "report",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "GET",
+    "path": "/api/community/my-answers",
+    "module": "community",
+    "handler": "my_recent_answers",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "GET",
+    "path": "/api/topics",
+    "module": "content",
+    "handler": "list_topics",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "GET",
+    "path": "/api/questions",
+    "module": "content",
+    "handler": "list_questions",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "GET",
+    "path": "/api/questions/random",
+    "module": "content",
+    "handler": "random_question",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "GET",
+    "path": "/api/questions/{question_id}",
+    "module": "content",
+    "handler": "get_question",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "GET",
+    "path": "/api/dictionary/suggest",
+    "module": "dictionary",
+    "handler": "suggest",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "POST",
+    "path": "/api/dictionary/{raw_word}/enrich",
+    "module": "dictionary",
+    "handler": "enrich",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "GET",
+    "path": "/api/dictionary/{raw_word}",
+    "module": "dictionary",
+    "handler": "lookup",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "GET",
+    "path": "/api/games/vocab-quiz",
+    "module": "games",
+    "handler": "vocab_quiz",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "POST",
+    "path": "/api/games/vocab-quiz/start",
+    "module": "games",
+    "handler": "start_vocab_quiz",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "POST",
+    "path": "/api/games/vocab-quiz/answer",
+    "module": "games",
+    "handler": "answer_vocab_quiz",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "GET",
+    "path": "/api/groups",
+    "module": "groups",
+    "handler": "list_groups",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "POST",
+    "path": "/api/groups",
+    "module": "groups",
+    "handler": "create_group",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "GET",
+    "path": "/api/groups/{group_id}",
+    "module": "groups",
+    "handler": "get_group",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/groups/{group_id}",
+    "module": "groups",
+    "handler": "update_group",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/groups/{group_id}",
+    "module": "groups",
+    "handler": "delete_group",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "GET",
+    "path": "/api/listen",
+    "module": "listen",
+    "handler": "list_content",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "GET",
+    "path": "/api/listen/{slug}",
+    "module": "listen",
+    "handler": "get_content",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "POST",
+    "path": "/api/listen/{slug}/complete",
+    "module": "listen",
+    "handler": "complete",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "GET",
+    "path": "/api/mock-tests",
+    "module": "mock",
+    "handler": "list_tests",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "POST",
+    "path": "/api/mock-tests",
+    "module": "mock",
+    "handler": "start_test",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "GET",
+    "path": "/api/mock-tests/{test_id}",
+    "module": "mock",
+    "handler": "get_test",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/mock-tests/{test_id}",
+    "module": "mock",
+    "handler": "delete_test",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "POST",
+    "path": "/api/mock-tests/{test_id}/submit",
+    "module": "mock",
+    "handler": "submit_test",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "GET",
+    "path": "/api/notifications",
+    "module": "notifications",
+    "handler": "list_notifications",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "GET",
+    "path": "/api/notifications/unread",
+    "module": "notifications",
+    "handler": "unread",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "POST",
+    "path": "/api/notifications/read",
+    "module": "notifications",
+    "handler": "read",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "GET",
+    "path": "/api/level-test",
+    "module": "onboarding",
+    "handler": "get_level_test",
+    "status": "native"
+  },
+  {
+    "method": "POST",
+    "path": "/api/level-test/grade",
+    "module": "onboarding",
+    "handler": "grade_level_test",
+    "status": "native_guest_only"
+  },
+  {
+    "method": "POST",
+    "path": "/api/account/onboarding",
+    "module": "onboarding",
+    "handler": "onboarding",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "POST",
+    "path": "/api/practice/answers",
+    "module": "practice",
+    "handler": "submit_answer",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "POST",
+    "path": "/api/practice/voice-answers",
+    "module": "practice",
+    "handler": "submit_voice_answer",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "GET",
+    "path": "/api/answers/{answer_id}",
+    "module": "practice",
+    "handler": "get_answer",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "POST",
+    "path": "/api/answers/{answer_id}/model-answer",
+    "module": "practice",
+    "handler": "model_answer_at_band",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/answers/{answer_id}/highlights",
+    "module": "practice",
+    "handler": "save_highlights",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "GET",
+    "path": "/api/practice/highlights",
+    "module": "practice",
+    "handler": "list_highlights",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "GET",
+    "path": "/api/sessions",
+    "module": "practice",
+    "handler": "list_sessions",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "GET",
+    "path": "/api/sessions/{session_id}",
+    "module": "practice",
+    "handler": "get_session",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/sessions/{session_id}",
+    "module": "practice",
+    "handler": "delete_session",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "GET",
+    "path": "/api/dashboard",
+    "module": "practice",
+    "handler": "get_dashboard",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "GET",
+    "path": "/api/insights",
+    "module": "practice",
+    "handler": "get_insights",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "GET",
+    "path": "/api/insights/coach",
+    "module": "practice",
+    "handler": "get_coach",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "POST",
+    "path": "/api/insights/coach",
+    "module": "practice",
+    "handler": "make_coach",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "GET",
+    "path": "/api/insights/drill",
+    "module": "practice",
+    "handler": "get_drill",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "POST",
+    "path": "/api/insights/drill/done",
+    "module": "practice",
+    "handler": "drill_done",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "POST",
+    "path": "/api/insights/shadow/done",
+    "module": "practice",
+    "handler": "shadow_done",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "GET",
+    "path": "/api/reviews",
+    "module": "reviews",
+    "handler": "public_reviews",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "GET",
+    "path": "/api/reviews/mine",
+    "module": "reviews",
+    "handler": "my_review",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/reviews/mine",
+    "module": "reviews",
+    "handler": "save_my_review",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/reviews/mine",
+    "module": "reviews",
+    "handler": "delete_my_review",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "GET",
+    "path": "/api/studio/reviews",
+    "module": "reviews",
+    "handler": "all_reviews",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/studio/reviews/{review_id}",
+    "module": "reviews",
+    "handler": "moderate_review",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "GET",
+    "path": "/api/plans",
+    "module": "rewards",
+    "handler": "public_plans",
+    "status": "native"
+  },
+  {
+    "method": "GET",
+    "path": "/api/billing",
+    "module": "rewards",
+    "handler": "billing",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "POST",
+    "path": "/api/billing/checkout",
+    "module": "rewards",
+    "handler": "checkout",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "POST",
+    "path": "/api/billing/pay",
+    "module": "rewards",
+    "handler": "pay",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "GET",
+    "path": "/api/billing/zarinpal/callback",
+    "module": "rewards",
+    "handler": "zarinpal_callback",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "GET",
+    "path": "/api/billing/payments",
+    "module": "rewards",
+    "handler": "my_payments",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "GET",
+    "path": "/api/missions",
+    "module": "rewards",
+    "handler": "missions",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "POST",
+    "path": "/api/missions/{key}/claim",
+    "module": "rewards",
+    "handler": "claim",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "POST",
+    "path": "/api/referrals/claim",
+    "module": "rewards",
+    "handler": "claim_referral",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "POST",
+    "path": "/api/rewards/redeem",
+    "module": "rewards",
+    "handler": "redeem",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "GET",
+    "path": "/api/simulator/papers",
+    "module": "simulator",
+    "handler": "list_papers",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "GET",
+    "path": "/api/simulator/papers/{paper_id}",
+    "module": "simulator",
+    "handler": "get_paper",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "GET",
+    "path": "/api/simulator/papers/{paper_id}/assets/{name}",
+    "module": "simulator",
+    "handler": "paper_asset",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "GET",
+    "path": "/api/simulator/tests/{slug}",
+    "module": "simulator",
+    "handler": "get_test",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "POST",
+    "path": "/api/simulator/tests/{slug}/check",
+    "module": "simulator",
+    "handler": "check",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "POST",
+    "path": "/api/simulator/tests/{slug}/submit",
+    "module": "simulator",
+    "handler": "submit",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "GET",
+    "path": "/api/stories",
+    "module": "stories",
+    "handler": "list_stories",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "POST",
+    "path": "/api/stories",
+    "module": "stories",
+    "handler": "create_story",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "GET",
+    "path": "/api/stories/{story_id}",
+    "module": "stories",
+    "handler": "get_story",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/stories/{story_id}",
+    "module": "stories",
+    "handler": "update_story",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/stories/{story_id}",
+    "module": "stories",
+    "handler": "delete_story",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "POST",
+    "path": "/api/stories/{story_id}/adapt",
+    "module": "stories",
+    "handler": "adapt_story",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "POST",
+    "path": "/api/stories/{story_id}/polish",
+    "module": "stories",
+    "handler": "polish_story",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "POST",
+    "path": "/api/stories/memorable",
+    "module": "stories",
+    "handler": "memorable_sample",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "GET",
+    "path": "/api/studio/overview",
+    "module": "studio",
+    "handler": "overview",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "GET",
+    "path": "/api/studio/questions",
+    "module": "studio",
+    "handler": "list_questions",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "POST",
+    "path": "/api/studio/questions",
+    "module": "studio",
+    "handler": "create_question",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/studio/questions/{qid}",
+    "module": "studio",
+    "handler": "update_question",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/studio/questions/{qid}",
+    "module": "studio",
+    "handler": "delete_question",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "POST",
+    "path": "/api/studio/questions/import",
+    "module": "studio",
+    "handler": "import_questions",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "GET",
+    "path": "/api/studio/words",
+    "module": "studio",
+    "handler": "list_words",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "POST",
+    "path": "/api/studio/words",
+    "module": "studio",
+    "handler": "create_word",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/studio/words/{wid}",
+    "module": "studio",
+    "handler": "update_word",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/studio/words/{wid}",
+    "module": "studio",
+    "handler": "delete_word",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "POST",
+    "path": "/api/studio/words/import",
+    "module": "studio",
+    "handler": "import_words",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "GET",
+    "path": "/api/studio/content",
+    "module": "studio",
+    "handler": "list_content",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "POST",
+    "path": "/api/studio/content",
+    "module": "studio",
+    "handler": "create_content",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/studio/content/{cid}",
+    "module": "studio",
+    "handler": "update_content",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/studio/content/{cid}",
+    "module": "studio",
+    "handler": "delete_content",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "POST",
+    "path": "/api/studio/content/import",
+    "module": "studio",
+    "handler": "import_content",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "GET",
+    "path": "/api/studio/docs",
+    "module": "studio",
+    "handler": "list_docs",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "GET",
+    "path": "/api/studio/docs/{did}",
+    "module": "studio",
+    "handler": "get_doc",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "POST",
+    "path": "/api/studio/docs",
+    "module": "studio",
+    "handler": "create_doc",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/studio/docs/{did}",
+    "module": "studio",
+    "handler": "update_doc",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/studio/docs/{did}",
+    "module": "studio",
+    "handler": "delete_doc",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "GET",
+    "path": "/api/studio/docs-search",
+    "module": "studio",
+    "handler": "search_docs",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "POST",
+    "path": "/api/studio/news",
+    "module": "studio",
+    "handler": "send_news",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "GET",
+    "path": "/api/vocabulary",
+    "module": "vocabulary",
+    "handler": "list_vocab",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "POST",
+    "path": "/api/vocabulary",
+    "module": "vocabulary",
+    "handler": "add_vocab",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/vocabulary/{item_id}",
+    "module": "vocabulary",
+    "handler": "delete_vocab",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "POST",
+    "path": "/api/vocabulary/generate",
+    "module": "vocabulary",
+    "handler": "generate_vocab",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "POST",
+    "path": "/api/vocabulary/levels",
+    "module": "vocabulary",
+    "handler": "fill_levels",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "GET",
+    "path": "/api/vocabulary/decks",
+    "module": "vocabulary",
+    "handler": "list_decks",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "POST",
+    "path": "/api/vocabulary/decks",
+    "module": "vocabulary",
+    "handler": "create_deck",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/vocabulary/decks/{deck_id}",
+    "module": "vocabulary",
+    "handler": "delete_deck",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "POST",
+    "path": "/api/vocabulary/review",
+    "module": "vocabulary",
+    "handler": "review",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "GET",
+    "path": "/api/writing/prompts",
+    "module": "writing",
+    "handler": "list_prompts",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "POST",
+    "path": "/api/writing/evaluate",
+    "module": "writing",
+    "handler": "evaluate",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "GET",
+    "path": "/api/writing/answers",
+    "module": "writing",
+    "handler": "list_answers",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "GET",
+    "path": "/api/writing/answers/{answer_id}",
+    "module": "writing",
+    "handler": "get_answer",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/writing/answers/{answer_id}/highlights",
+    "module": "writing",
+    "handler": "save_highlights",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "GET",
+    "path": "/api/writing/highlights",
+    "module": "writing",
+    "handler": "list_highlights",
+    "status": "fastapi_forwarded"
+  },
+  {
+    "method": "GET",
+    "path": "/api/health",
+    "module": "main",
+    "handler": "health",
+    "status": "native"
+  }
+]
