@@ -50,6 +50,7 @@ export function stopSpeaking() {
 
 /** Split text into sentences for sentence-by-sentence narration and tap-to-replay. */
 export function sentences(text: string): string[] {
-  // a closing ' stays with its sentence, and an initial ("E. Morgan") does not end one; "I" can, so it is left out
-  return text.match(/(?:\b[A-HJ-Z]\.\s|[^.!?])+[.!?]+["'”’).]*\s*|[^.!?]+$/g)?.map((s) => s.trim()).filter(Boolean) ?? [text];
+  // a closing ' stays with its sentence, and an initial ("E. Morgan") does not end one; "I" can, so it is left out.
+  // a comma right after the stop ("'...it...', 'What'") means the sentence goes on
+  return text.match(/(?:\b[A-HJ-Z]\.\s|[.!?]+["'”’)]*(?=\s?[,;])|[^.!?])+[.!?]+["'”’).]*\s*|[^.!?]+$/g)?.map((s) => s.trim()).filter(Boolean) ?? [text];
 }

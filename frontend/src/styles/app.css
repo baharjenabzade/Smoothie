@@ -1059,7 +1059,8 @@ mark.cefr-C { font-weight: 600; }
 .clip .player-btn svg { width: 16px; height: 16px; }
 .clip .wave-box { height: 28px; }
 .wave-times { display: flex; justify-content: space-between; margin-top: 2px; font-size: 12px; line-height: 1.4; color: var(--ink-3); font-variant-numeric: tabular-nums; }
-@media (max-width: 640px) {
+.reader-main { container-type: inline-size; } /* the player's own space decides: beside the phrases it is narrow on a wide screen too */
+@container (max-width: 520px) {
   .player { flex-wrap: wrap; justify-content: space-between; gap: var(--s-2) var(--s-3); }
   .player .wave { order: -1; flex: 1 0 100%; }
 }

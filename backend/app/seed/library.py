@@ -59,7 +59,7 @@ CONTENT = [
             "I had been preparing for the interview for weeks. I'd researched the company, rehearsed my answers in front of the mirror and even ironed my shirt the night before, which, for me, was a significant commitment.",
             "What I hadn't prepared for was the train breaking down halfway between two stations. For forty minutes we sat in a silent carriage while an announcement apologised, on repeat, for the inconvenience. To make matters worse, my phone battery was hovering at three per cent.",
             "I could feel the panic building. Then I did something that surprised me: I stopped, took a breath and made a plan. I borrowed a pen from the passenger opposite, wrote down the recruiter's number before my phone died, and asked the guard whether I could get off at the next station.",
-            "When I finally arrived, twenty-five minutes late and slightly out of breath, I apologised briefly and explained what had happened, without making excuses. The interviewer smiled. \"Actually,\" she said, \"how you dealt with that tells me more than most of my questions will.\"",
+            "When I finally arrived, twenty-five minutes late and slightly out of breath, I apologised briefly and explained what had happened, without making excuses. \"Actually,\" the interviewer said, while smiling, \"how you dealt with that tells me more than most of my questions will.\"",
             "I got the job. More importantly, I learned that staying calm isn't about not feeling stressed; it's about not letting the stress make your decisions for you.",
         ]}],
         "expressions": [{"phrase": "a significant commitment", "meaning": "a serious effort (used humorously here)"},
