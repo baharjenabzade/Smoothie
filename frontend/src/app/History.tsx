@@ -1,8 +1,7 @@
 import { Highlighter, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { Illo } from "../components/Illustrations";
-import { ConfirmDialog, EmptyState, ErrorState, PageHeader, PartTag, Skeleton, useToast } from "../components/ui";
+import { ConfirmDialog, ErrorState, PartTag, Skeleton, StartCards, useToast } from "../components/ui";
 import { api } from "../lib/api";
 import { useDocumentTitle } from "../lib/hooks";
 import { useI18n } from "../lib/i18n";
@@ -48,32 +47,43 @@ export default function History() {
 
   return (
     <>
-      <PageHeader art="rewind" title={t("history.title")} sub={t("history.sub")}
-        actions={<Link className="btn btn-secondary" to="/app/highlights"><Highlighter aria-hidden="true" />{t("hl.pageTitle")}</Link>} />
-      <div className="seg" role="group" aria-label={t("part.all")} style={{ marginBottom: 20 }}>
+      <header className="pic-hero hist-hero">
+        <div className="pic-hero-text">
+          <h1>{t("history.title")}</h1>
+          <p>{t("history.sub")}</p>
+          <Link className="btn" to="/app/highlights"><Highlighter aria-hidden="true" />{t("hl.pageTitle")}</Link>
+        </div>
+        <img src="/hero/history.webp" width={1720} height={770} alt="" decoding="async" />
+      </header>
+      {(items.length > 0 || part !== null) && <div className="seg" role="group" aria-label={t("part.all")} style={{ marginBottom: 20 }}>
         <button type="button" aria-pressed={part === null} onClick={() => setParams({}, { replace: true })}>{t("part.all")}</button>
         {[1, 2, 3].map((p) => (
           <button key={p} type="button" aria-pressed={part === p} onClick={() => setParams({ part: String(p) }, { replace: true })}>{t("part.label", { n: p })}</button>
         ))}
-      </div>
+      </div>}
 
       {error !== null ? <ErrorState error={error} onRetry={() => setTick((x) => x + 1)} /> : loading && !items.length ? (
         <div className="stack"><Skeleton h={56} /><Skeleton h={56} /><Skeleton h={56} /></div>
       ) : items.length === 0 ? (
-        <EmptyState art={<Illo name="backpack" size={150} />} title={t("history.empty.title")} body={t("history.empty.body")}
-          action={<Link className="btn btn-primary" to="/app/practice">{t("nav.startPractice")}</Link>} />
+        <StartCards title={t("history.empty.title")} body={t("history.empty.body")} items={[
+          { tone: "sun", label: t("part.label", { n: 1 }), sub: t("start.part1"), to: "/app/practice?part=1" },
+          { tone: "peach", label: t("part.label", { n: 2 }), sub: t("start.part2"), to: "/app/practice?part=2" },
+          { tone: "lilac", label: t("part.label", { n: 3 }), sub: t("start.part3"), to: "/app/practice?part=3" },
+        ]} />
       ) : (
         <>
-          <ul className="hist-list" style={{ listStyle: "none" }}>
+          <ul className="sess-list">
             {items.map((s) => (
-              <li key={s.id} className="hist-row">
-                <span className="hist-date">{fmt.dateTime(s.created_at)}</span>
-                <PartTag part={s.part} />
-                <Link to={`/app/history/${s.id}`} className="grow">
-                  <div className="srow-title">{s.title}</div>
-                  <div className="srow-sub">{s.answer_count === 0 ? t("history.noAnswers") : s.answer_count === 1 ? t("history.answer1") : t("history.answers", { n: s.answer_count })}</div>
+              <li key={s.id} className="sess">
+                <Link to={`/app/history/${s.id}`}>
+                  <b className="sess-band" data-tier={s.average_band === null ? "none" : s.average_band >= 7 ? "hi" : s.average_band >= 6 ? "mid" : "lo"}
+                    aria-label={`${t("band.estimate")} ${fmt.band(s.average_band)}`}>{fmt.band(s.average_band)}</b>
+                  <span className="sess-text">
+                    <span className="srow-title">{s.title}</span>
+                    <span className="srow-sub">{fmt.dateTime(s.created_at)} · {s.answer_count === 0 ? t("history.noAnswers") : s.answer_count === 1 ? t("history.answer1") : t("history.answers", { n: s.answer_count })}</span>
+                  </span>
+                  <PartTag part={s.part} />
                 </Link>
-                <span className="srow-band" aria-label={`${t("band.estimate")} ${fmt.band(s.average_band)}`}>{fmt.band(s.average_band)}</span>
                 <button type="button" className="btn btn-quiet btn-icon btn-sm" onClick={() => setDeleting(s)} aria-label={`${t("action.delete")}: ${s.title}, ${fmt.dateShort(s.created_at)}`}><Trash2 /></button>
               </li>
             ))}

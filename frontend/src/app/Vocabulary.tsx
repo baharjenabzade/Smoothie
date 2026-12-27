@@ -3,8 +3,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { DictionarySearch } from "../components/Dictionary";
 import { FlashcardsPanel } from "../components/Flashcards";
 import { LevelMeter } from "../components/LevelMeter";
-import { Illo } from "../components/Illustrations";
-import { ConfirmDialog, EmptyState, ErrorState, Field, Modal, Skeleton, useToast } from "../components/ui";
+import { ConfirmDialog, ErrorState, Field, Modal, Skeleton, StartCards, useToast } from "../components/ui";
 import { api, ApiError } from "../lib/api";
 import { useDebounced, useDocumentTitle } from "../lib/hooks";
 import { useI18n, type Key } from "../lib/i18n";
@@ -223,7 +222,7 @@ export default function Vocabulary() {
             <button key={x} type="button" role="tab" aria-selected={view === x} onClick={() => setView(x)}>{t(`vocab.group.${x}`)}</button>
           ))}
         </div>
-        {view === "words" && (
+        {view === "words" && (items.length > 0 || filtered) && (
           <div className="row">
             <button type="button" className="btn btn-secondary" onClick={() => setModal("add")}><Plus />{t("vocab.add")}</button>
             <button type="button" className="btn btn-primary" onClick={() => setModal("gen")}><Sparkles />{t("vocab.generate")}</button>
@@ -262,8 +261,14 @@ export default function Vocabulary() {
         <div className="stack"><Skeleton h={72} r={14} /><Skeleton h={72} r={14} /><Skeleton h={72} r={14} /></div>
       ) : items.length === 0 ? (
         filtered ? <p className="muted">{t("vocab.empty.filtered")}</p> : (
-          <EmptyState art={<Illo name="notebook" size={150} />} title={t("vocab.empty.title")} body={t("vocab.empty.body")}
-            action={<button type="button" className="btn btn-primary" onClick={() => setModal("gen")}><Sparkles />{t("vocab.generate")}</button>} />
+          <StartCards title={t(grammar ? "vocab.empty.grammar" : "vocab.empty.title")} body={t(grammar ? "vocab.empty.grammar.body" : "vocab.empty.body")} items={grammar ? [
+            { tone: "sun", label: t("start.speaking"), sub: t("start.speaking.sub"), to: "/app/practice" },
+            { tone: "lilac", label: t("start.writing"), sub: t("start.writing.sub"), to: "/app/writing" },
+          ] : [
+            { tone: "sun", label: t("vocab.generate"), sub: t("start.generate.sub"), onClick: () => setModal("gen") },
+            { tone: "lilac", label: t("vocab.add"), sub: t("start.add.sub"), onClick: () => setModal("add") },
+            { tone: "peach", label: t("nav.startPractice"), sub: t("start.feedback.sub"), to: "/app/practice" },
+          ]} />
         )
       ) : (
         <>

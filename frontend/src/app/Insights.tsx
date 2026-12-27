@@ -1,12 +1,11 @@
 
 import { useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { Illo } from "../components/Illustrations";
 import { recView } from "../components/recs";
 import { SpeakingTrend } from "../components/AnswerProgress";
 import { NoteList } from "../components/TeacherNotes";
 import { CoachCard } from "../components/CoachCard";
-import { EmptyState, ErrorState, Meter, PageHeader, PageSkeleton } from "../components/ui";
+import { ErrorState, Meter, ObjectHeader, PageSkeleton, StartCards } from "../components/ui";
 import { api } from "../lib/api";
 import { useDocumentTitle, useQuery } from "../lib/hooks";
 import { useI18n, type Key } from "../lib/i18n";
@@ -44,10 +43,13 @@ export default function Insights() {
   if (d.answers === 0 && d.patterns.length === 0 && qtypes.length === 0 && !d.writing_criteria) {
     return (
       <>
-        <PageHeader art="analysis" title={t("insights.title")} sub={t("insights.sub")} />
+        <ObjectHeader art="growth" title={t("insights.title")} sub={t("insights.sub")} />
         {teacher}
-        <EmptyState art={<Illo name="growth" size={160} />} title={t("insights.empty.title")} body={t("insights.empty.body")}
-          action={<Link className="btn btn-primary" to="/app/practice?part=1">{t("rec.first_answer.cta")}</Link>} />
+        <StartCards title={t("insights.empty.title")} body={t("insights.empty.body")} items={[
+          { tone: "sun", label: t("start.speaking"), sub: t("start.speaking.sub"), to: "/app/practice?part=1" },
+          { tone: "lilac", label: t("start.writing"), sub: t("start.writing.sub"), to: "/app/writing" },
+          { tone: "peach", label: t("start.exam"), sub: t("start.exam.sub"), to: "/app/simulator" },
+        ]} />
       </>
     );
   }
@@ -56,7 +58,7 @@ export default function Insights() {
 
   return (
     <>
-      <PageHeader art="analysis" title={t("insights.title")} sub={t("insights.sub")} />
+      <ObjectHeader art="growth" title={t("insights.title")} sub={t("insights.sub")} />
 
       {teacher}
 

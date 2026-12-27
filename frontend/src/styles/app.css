@@ -473,6 +473,35 @@ mark.cefr-C { font-weight: 600; }
 /* one warm colour, the same in dark mode, like the mock test banner; the globe stands on its own soft shadow */
 /* the picture's own backdrop is this colour, so it melts into the card; same in dark mode */
 .pic-hero { overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); align-items: center; margin-bottom: var(--s-6); border-radius: 28px; background: #e6c499; color: #231f42; }
+.pic-hero.obj-hero { grid-template-columns: minmax(0, 1fr) auto; min-height: 236px; background: #d3c9ff; }
+.obj-hero-art { position: relative; isolation: isolate; align-self: end; margin: var(--s-5) var(--s-10) var(--s-5); }
+.obj-hero-art::after { content: ""; position: absolute; z-index: -1; inset-inline: 14%; bottom: -7px; height: 16px; border-radius: 50%; background: radial-gradient(closest-side, rgb(60 30 90 / 0.32), transparent); }
+.pic-hero .obj-hero-art img { width: clamp(130px, 19vw, 210px); -webkit-mask: none; mask: none; }
+.pic-hero.notif-hero { background: #ffc6cc; }
+.obj-hero-art.is-lying { margin-block: var(--s-4); }
+.pic-hero .obj-hero-art.is-lying img { width: clamp(150px, 27vw, 300px); aspect-ratio: 7 / 5; object-fit: cover; }
+/* a whole outdoor scene: it fills its half and melts into its own sky colour on the side of the text */
+.pic-hero.hist-hero { --in: right; --fade: 9%; grid-template-columns: minmax(0, 0.86fr) minmax(0, 1.14fr); background: #ecdfcb; }
+.hist-hero:dir(rtl) { --in: left; --fade: 16%; }
+.pic-hero.hist-hero > img { align-self: stretch; height: 100%; min-height: 240px; object-fit: cover; object-position: 12% 50%; -webkit-mask: linear-gradient(to var(--in), transparent, #000 var(--fade)); mask: linear-gradient(to var(--in), transparent, #000 var(--fade)); }
+.hist-hero .btn { justify-self: start; margin-top: var(--s-2); border-color: transparent; background: #fff; color: #231f42; }
+.hist-hero .btn:hover { background: #fff8ec; }
+
+/* empty pages: where to begin */
+.starts h2 { font-size: var(--fs-xl); }
+.starts > p { margin: var(--s-1) 0 var(--s-5); }
+.starts ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: var(--s-4); }
+.starts li > * { width: 100%; height: 100%; display: grid; align-content: start; gap: 4px; padding: var(--s-5); border: 0; border-radius: 20px; background: var(--tone); color: #231f42; font: inherit; text-align: start; text-decoration: none; cursor: pointer; transition: background-color var(--dur) var(--ease); }
+.starts li > :hover { background: color-mix(in oklab, var(--tone) 88%, #fff); }
+.starts li b { font-size: var(--fs-md); line-height: 1.5; }
+.starts li small { font-size: var(--fs-sm); line-height: 1.6; color: #4a4468; }
+.starts [data-tone="sun"] { --tone: #ffe0a0; }
+.starts [data-tone="lilac"] { --tone: #dcd4ff; }
+.starts [data-tone="peach"] { --tone: #ffcfb0; }
+@media (max-width: 700px) {
+  .starts ul { grid-template-columns: 1fr; gap: var(--s-3); }
+}
+
 .pic-hero.scene-hero { background: #ead4b4; } /* the flat background of /hero/exam.webp and topics.webp */
 .scene-hero > img { align-self: end; }
 .pic-hero-text { display: grid; gap: var(--s-3); padding: var(--s-8); padding-inline-end: 0; }
@@ -482,6 +511,13 @@ mark.cefr-C { font-weight: 600; }
 @media (max-width: 700px) {
   .pic-hero { grid-template-columns: 1fr; }
   .pic-hero-text { padding: var(--s-6) var(--s-5) 0; }
+  .pic-hero.obj-hero { grid-template-columns: minmax(0, 1fr) auto; min-height: 0; }
+  .obj-hero .pic-hero-text { padding-bottom: var(--s-6); }
+  .obj-hero-art { margin: var(--s-4) 0 var(--s-5); margin-inline-end: var(--s-4); }
+  .pic-hero .obj-hero-art img { width: 80px; }
+  .pic-hero .obj-hero-art.is-lying img { width: 128px; }
+  .pic-hero.hist-hero { --in: bottom; grid-template-columns: 1fr; }
+  .pic-hero.hist-hero > img { height: auto; min-height: 0; margin-top: var(--s-4); }
 }
 
 .lib-search { position: relative; margin-top: var(--s-2); }
@@ -816,12 +852,15 @@ mark.cefr-C { font-weight: 600; }
 
 /* ---------- history ---------- */
 .hist-list { border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); }
-.hist-row { display: flex; align-items: center; gap: var(--s-4); padding: var(--s-3) var(--s-5); }
-.hist-row + .hist-row { border-top: 1px solid var(--line); }
-.hist-row a { color: inherit; text-decoration: none; }
-.hist-row a:hover .srow-title { color: var(--link); text-decoration: underline; }
-.hist-date { width: 92px; font-size: var(--fs-xs); color: var(--ink-3); flex: none; }
-@media (max-width: 560px) { .hist-date { display: none; } .hist-row { padding: var(--s-3) var(--s-4); gap: var(--s-3); } }
+.sess-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); }
+.sess { display: flex; align-items: center; padding-inline-end: var(--s-3); border: 1px solid var(--line); border-radius: 18px; background: var(--surface); transition: border-color var(--dur) var(--ease), background-color var(--dur) var(--ease); }
+.sess:hover { border-color: var(--line-strong); background: var(--surface-2); }
+.sess > a { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--s-4); padding: var(--s-3) var(--s-4); border-radius: 18px; color: inherit; text-decoration: none; }
+.sess-text { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.sess-band { flex-shrink: 0; width: 52px; height: 52px; display: grid; place-items: center; border-radius: 14px; background: var(--surface-2); font-size: var(--fs-lg); font-variant-numeric: tabular-nums; }
+.sess-band[data-tier="hi"] { background: color-mix(in oklab, var(--violet) 18%, transparent); color: var(--link); }
+.sess-band[data-tier="mid"] { background: color-mix(in oklab, var(--peach) 22%, transparent); }
+.sess-band[data-tier="lo"] { background: color-mix(in oklab, var(--coral) 18%, transparent); color: var(--coral-ink); }
 .answer-block { display: grid; gap: var(--s-4); padding-top: var(--s-8); }
 .answer-block + .answer-block { border-top: 1px solid var(--line); margin-top: var(--s-8); }
 
@@ -1855,25 +1894,31 @@ mark.cefr-C { font-weight: 600; }
   border-radius: 999px; background: var(--coral-ink); color: var(--surface); font-size: 10.5px; font-weight: 700; line-height: 17px;
   text-align: center; box-shadow: 0 0 0 2px var(--surface); font-variant-numeric: tabular-nums;
 }
-.notif-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; max-width: 760px; }
+.notif-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.notif-group + .notif-group { margin-top: var(--s-8); }
 .notif {
   display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: start; padding: 14px 16px;
-  border: 1px solid var(--line); border-radius: 14px; background: var(--surface);
+  border: 1px solid var(--line); border-radius: 18px; background: var(--surface);
 }
 .notif.is-unread { border-color: var(--line-strong); background: var(--accent-soft); }
 .notif-mark { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 12px; background: var(--surface-2); color: var(--ink); }
 .notif-mark svg { width: 19px; height: 19px; stroke-width: 1.8; }
 .notif.is-unread .notif-mark { background: var(--surface); color: var(--link); }
-.notif-text { min-width: 0; }
+.notif-end { display: flex; align-items: center; gap: var(--s-4); min-height: 38px; }
+/* icon colour says who it is from: people, teacher and mock tests, gifts */
+.notif .notif-mark:is(.kind-partner_request, .kind-partner_accepted, .kind-room_invite, .kind-room_message, .kind-club_reply, .kind-referral_joined) { background: #dcd4ff; color: #3b2a8c; }
+.notif .notif-mark:is(.kind-teacher_note, .kind-mock_booking, .kind-exam_reminder) { background: #ffcfb0; color: #7a2f14; }
+.notif .notif-mark:is(.kind-discount, .kind-premium, .kind-news) { background: #ffe0a0; color: #6b4300; }
+.notif-text { min-width: 0; align-self: center; }
 .notif-title { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
 .notif-body { margin: 4px 0 0; color: var(--ink-2); white-space: pre-line; overflow-wrap: anywhere; }
 .notif-actions { gap: 8px; margin-top: 10px; flex-wrap: wrap; }
 .notif-code code { font-family: var(--font-mono, monospace); letter-spacing: .04em; }
-.notif-time { font-size: var(--fs-xs); white-space: nowrap; padding-top: 2px; }
+.notif-time { font-size: var(--fs-xs); white-space: nowrap; }
 .topbar .notif-top { position: relative; }
 @media (max-width: 560px) {
   .notif { grid-template-columns: auto 1fr; }
-  .notif-time { grid-column: 2; padding: 0; }
+  .notif-end { grid-column: 2; justify-content: space-between; }
 }
 
 :lang(fa) .lcard-rest-title { font-weight: 750; line-height: 1.5; }

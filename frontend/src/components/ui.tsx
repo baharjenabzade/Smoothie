@@ -180,6 +180,28 @@ export function EmptyState({ icon, art, title, body, action }: { icon?: ReactNod
   );
 }
 
+export interface Start { tone: "sun" | "lilac" | "peach"; label: string; sub: string; to?: string; onClick?: () => void }
+
+/** An empty page that shows where to begin: two or three coloured cards, each a link or a button. */
+export function StartCards({ title, body, items }: { title: string; body: string; items: Start[] }) {
+  return (
+    <section className="starts">
+      <h2>{title}</h2>
+      <p className="muted">{body}</p>
+      <ul>
+        {items.map((x) => {
+          const inner = <><b>{x.label}</b><small>{x.sub}</small></>;
+          return (
+            <li key={x.label} data-tone={x.tone}>
+              {x.to ? <Link to={x.to}>{inner}</Link> : <button type="button" onClick={x.onClick}>{inner}</button>}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
 export function Skeleton({ h = 16, w = "100%", r }: { h?: number; w?: number | string; r?: number }) {
   return <div className="skeleton" style={{ height: h, width: w, borderRadius: r }} aria-hidden="true" />;
 }
@@ -199,6 +221,19 @@ export function Meter({ value, max = 9, label }: { value: number; max?: number; 
     <div className="meter" role="img" aria-label={label}>
       <span style={{ width: `${pct}%` }} />
     </div>
+  );
+}
+
+/** Coloured header card with one clay object standing in it. */
+export function ObjectHeader({ title, sub, art }: { title: string; sub: string; art: ClayName }) {
+  return (
+    <header className="pic-hero obj-hero">
+      <div className="pic-hero-text">
+        <h1>{title}</h1>
+        <p>{sub}</p>
+      </div>
+      <div className="obj-hero-art"><Illo name={art} size={210} /></div>
+    </header>
   );
 }
 
