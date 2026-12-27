@@ -4,6 +4,7 @@ import { AutoCardsNote, SpeakingStats } from "../components/AnswerProgress";
 import { NoteList } from "../components/TeacherNotes";
 import { ErrorState, Meter, PageHeader, PageSkeleton } from "../components/ui";
 import { api, ApiError } from "../lib/api";
+import { StickyNotes } from "../components/StickyNotes";
 import { useDocumentTitle, useQuery } from "../lib/hooks";
 import { useI18n, type Key } from "../lib/i18n";
 import { speak, ttsSupported } from "../lib/speech";
@@ -137,6 +138,7 @@ export default function MockTestPage() {
         <PageHeader title={t("mock.reportTitle")} actions={<Link className="btn btn-secondary" to="/app/mock">{t("mock.backToTests")}</Link>} />
         <NoteList notes={(notes.data ?? []).filter((n) => n.kind === "mock" && n.item_id === d.id)} />
         <MockReport test={d} />
+        <StickyNotes page={`/app/mock/${d.id}`} title={t("mock.reportTitle")} />
       </>
     );
   }

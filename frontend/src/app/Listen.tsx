@@ -5,6 +5,7 @@ import { Cover } from "../components/Illustrations";
 import { Waveform, fmtClock } from "../components/Waveform";
 import { ErrorState, PageSkeleton, Skeleton, useToast } from "../components/ui";
 import { api, ApiError } from "../lib/api";
+import { StickyNotes } from "../components/StickyNotes";
 import { useDebounced, useDocumentTitle, useQuery } from "../lib/hooks";
 import { useI18n, type Key } from "../lib/i18n";
 import { NARRATION } from "../lib/narration";
@@ -242,7 +243,7 @@ export default function ListenItem() {
     idx += 1;
     const i = idx;
     return (
-      <span key={i} className={`sent ${current === i ? "is-current" : ""}`} onClick={() => canPlay && playFrom(i, true)}>
+      <span key={i} className={`sent ${current === i ? "is-current" : ""}`} onClick={() => canPlay && getSelection()?.isCollapsed !== false && playFrom(i, true)}>
         {withExpressions(text, exprRe, meanings)}{" "}
       </span>
     );
@@ -363,6 +364,7 @@ export default function ListenItem() {
           </aside>
         </div>
       )}
+      <StickyNotes page={`/app/listen/${c.slug}`} title={c.title} />
     </>
   );
 }

@@ -30,6 +30,7 @@ const StoryDetail = lazy(() => import("./app/StoryDetail"));
 const Vocabulary = lazy(() => import("./app/Vocabulary"));
 const Insights = lazy(() => import("./app/Insights"));
 const History = lazy(() => import("./app/History"));
+const Notes = lazy(() => import("./app/Notes"));
 const Highlights = lazy(() => import("./app/Highlights"));
 const SessionDetail = lazy(() => import("./app/SessionDetail"));
 const Account = lazy(() => import("./app/Account"));
@@ -149,6 +150,7 @@ export function App() {
                   <Route path="vocabulary" element={<Suspense fallback={<PageSkeleton />}><Vocabulary /></Suspense>} />
                   <Route path="insights" element={<Suspense fallback={<PageSkeleton />}><Insights /></Suspense>} />
                   <Route path="history" element={<Suspense fallback={<PageSkeleton />}><History /></Suspense>} />
+                  <Route path="notes" element={<Suspense fallback={<PageSkeleton />}><Notes /></Suspense>} />
                   <Route path="highlights" element={<Suspense fallback={<PageSkeleton />}><Highlights /></Suspense>} />
                   <Route path="history/:id" element={<Suspense fallback={<PageSkeleton />}><SessionDetail /></Suspense>} />
                   <Route path="account" element={<Suspense fallback={<PageSkeleton />}><Account /></Suspense>} />

@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 from app.ai import prompts
 from app.ai.provider import LLMProvider, get_provider
 from app.ai.schemas import MemorableSampleOutput, StoryAdaptationOutput, StoryPolishOutput
+from app.api.routes.sticky import drop_notes
 from app.core.deps import ai_rate_limit, get_current_user
 from app.db import get_db
 from app.models import Answer, PracticeSession, Question, Story, Topic, User
@@ -97,6 +98,7 @@ def update_story(story_id: int, data: StoryIn, user: User = Depends(get_current_
 @router.delete("/{story_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_story(story_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     db.delete(_owned(db, user, story_id))
+    drop_notes(db, user, f"/app/stories/{story_id}")
     db.commit()
 
 

@@ -1,5 +1,5 @@
 import type {
-  Reactions,
+  Reactions, StickyNote,
   MemorableLevel, StoryPolishResult, MemorableResult, AppNotification,
   DrillItem, MockBookings, MockSlot, MockDetail, MockSummary, StudioMockSlot,
   CefrLevel, CuratedWord, Deck, Suggestion, Highlight, HighlightedAnswer, PublicReview, ReviewsOut, ImportResult, RagHit, StudioContent, StudioDoc, StudioOverview, StudioQuestion,
@@ -131,6 +131,10 @@ export const api = {
   studentWork: (uid: number, kind: string, id: number) => get<StudentWork>(`/studio/members/${uid}/work/${kind}/${id}`),
   addNote: (uid: number, b: { kind: TeacherNote["kind"]; item_id?: number; text: string }) => post<TeacherNote>(`/studio/members/${uid}/notes`, b),
   deleteNote: (id: number) => del(`/studio/notes/${id}`),
+  sticky: (page?: string) => get<StickyNote[]>("/notes", { page }),
+  addSticky: (b: Pick<StickyNote, "page" | "title" | "quote" | "nth" | "text" | "color">) => post<StickyNote>("/notes", b),
+  editSticky: (id: number, b: Pick<StickyNote, "text" | "color">) => put<StickyNote>(`/notes/${id}`, b),
+  deleteSticky: (id: number) => del(`/notes/${id}`),
   teacherNotes: () => get<TeacherNote[]>("/teacher-notes"),
   siteStats: () => get<SiteStats>("/studio/stats"),
   errorFixed: (id: number) => post<void>(`/studio/errors/${id}/fixed`),

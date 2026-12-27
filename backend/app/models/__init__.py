@@ -8,6 +8,7 @@ from sqlalchemy import (
     DateTime,
     Float,
     ForeignKey,
+    Index,
     Integer,
     LargeBinary,
     String,
@@ -744,4 +745,20 @@ class TeacherNote(Base):
     writing_answer_id: Mapped[int | None] = mapped_column(ForeignKey("writing_answers.id", ondelete="CASCADE"), index=True, nullable=True)
     mock_test_id: Mapped[int | None] = mapped_column(ForeignKey("mock_tests.id", ondelete="CASCADE"), index=True, nullable=True)
     sim_attempt_id: Mapped[int | None] = mapped_column(ForeignKey("sim_attempts.id", ondelete="CASCADE"), index=True, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class StickyNote(Base):
+    """A learner's own note on a page: a story, an answer or a report. Private to them."""
+    __tablename__ = "sticky_notes"
+    __table_args__ = (Index("ix_sticky_notes_user_page", "user_id", "page"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    page: Mapped[str] = mapped_column(String(140))  # the path it is on, e.g. /app/stories/3
+    title: Mapped[str] = mapped_column(String(200))  # that page's title, for the list of all notes
+    quote: Mapped[str] = mapped_column(String(300), default="")  # the passage it points to, "" for the whole page
+    nth: Mapped[int] = mapped_column(Integer, default=0)  # which one, when the same words come up more than once
+    text: Mapped[str] = mapped_column(Text)
+    color: Mapped[str] = mapped_column(String(10))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

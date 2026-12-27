@@ -15,6 +15,7 @@ from app.ai import prompts
 from app.ai.provider import LLMProvider, get_provider
 from app.ai.schemas import EvaluationNotes
 from app.api.routes.rewards import start_payment
+from app.api.routes.sticky import drop_notes
 from app.api.routes.studio import require_admin
 from app.core.config import get_settings
 from app.core.deps import ai_rate_limit, get_current_user
@@ -62,6 +63,7 @@ def get_test(test_id: int, user: User = Depends(get_current_user), db: Session =
 @router.delete("/mock-tests/{test_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_test(test_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     db.delete(_owned(db, user, test_id))
+    drop_notes(db, user, f"/app/mock/{test_id}")
     db.commit()
 
 

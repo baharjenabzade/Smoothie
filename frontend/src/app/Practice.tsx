@@ -10,6 +10,7 @@ import { VoiceRecorder } from "../components/VoiceRecorder";
 import { speak, stopSpeaking, ttsSupported } from "../lib/speech";
 import { ConfirmDialog, ErrorState, PartTag, Skeleton } from "../components/ui";
 import { api } from "../lib/api";
+import { StickyNotes } from "../components/StickyNotes";
 import { useDebounced, useDocumentTitle, useQuery } from "../lib/hooks";
 import { useI18n, type Key } from "../lib/i18n";
 import type { AnswerOut, Part, QuestionDetail } from "../lib/types";
@@ -393,6 +394,7 @@ export default function Practice() {
             </div>
           )}
 
+          {result && <StickyNotes page={`/app/history/${result.session_id}`} title={result.question.text} />}
           <div ref={resultRef}>
             {result && (
               <AnswerResult answer={result} actions={

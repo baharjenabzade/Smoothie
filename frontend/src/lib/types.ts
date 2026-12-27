@@ -492,6 +492,9 @@ export interface TeacherNote {
   page_id: number | null;  // the page it shows on: for Speaking the session, otherwise the same as item_id
   title: string; link: string; text: string; teacher: string; created_at: string;
 }
+/** The learner's own note on a page; `page` is that page's path, `quote` the passage it points to
+ * ("" for the whole page) and `nth` which copy of those words. */
+export interface StickyNote { id: number; page: string; title: string; quote: string; nth: number; text: string; color: "peach" | "coral" | "violet"; created_at: string }
 export interface StudentProfile {
   member: StudioMember; target: number; exam_date: string | null; exam_type: string | null; weak_skill: string | null; level: string | null;
   stats: Dashboard["stats"]; overall: Dashboard["overall"]; skills: Dashboard["skills"];

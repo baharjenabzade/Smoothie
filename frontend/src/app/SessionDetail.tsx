@@ -5,6 +5,7 @@ import { AnswerResult } from "../components/AnswerResult";
 import { NoteList } from "../components/TeacherNotes";
 import { ConfirmDialog, ErrorState, PageSkeleton, PartTag, useToast } from "../components/ui";
 import { api } from "../lib/api";
+import { StickyNotes } from "../components/StickyNotes";
 import { useDocumentTitle, useQuery } from "../lib/hooks";
 import { useI18n } from "../lib/i18n";
 
@@ -61,6 +62,7 @@ export default function SessionDetail() {
 
       <ConfirmDialog open={deleting} title={t("history.deleteTitle")} body={t("history.deleteBody")} confirmLabel={t("action.delete")}
         busy={busy} onCancel={() => setDeleting(false)} onConfirm={doDelete} />
+      <StickyNotes page={`/app/history/${s.id}`} title={s.title} />
     </>
   );
 }

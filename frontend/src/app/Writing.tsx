@@ -7,6 +7,7 @@ import { WritingChart } from "../components/WritingChart";
 import { NoteList } from "../components/TeacherNotes";
 import { WritingFeedback } from "../components/WritingFeedback";
 import { api, ApiError } from "../lib/api";
+import { StickyNotes } from "../components/StickyNotes";
 import { useDocumentTitle, useQuery } from "../lib/hooks";
 import { useI18n, type Key } from "../lib/i18n";
 import { checks, words } from "../lib/writingChecks";
@@ -255,6 +256,7 @@ function AnswerView({ id }: { id: number }) {
       {a.prompt && <details className="panel wresult-prompt"><summary>{t("writing.theTask")}</summary><TaskPrompt p={a.prompt} /></details>}
       <NoteList notes={(notes.data ?? []).filter((n) => n.kind === "writing" && n.item_id === a.id)} />
       <WritingFeedback a={a} />
+      <StickyNotes page={`/app/writing/answers/${a.id}`} title={a.prompt?.prompt ?? t("writing.taskN", { n: a.task })} />
     </>
   );
 }

@@ -14,7 +14,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.background import BackgroundTask
 
 from app.ai.provider import AIError
-from app.api.routes import account, auth, games, onboarding, community, content, dictionary, groups, listen, mock, practice, reviews, rewards, stories, studio, vocabulary, notifications, writing, simulator, pulse, teacher
+from app.api.routes import account, auth, games, onboarding, community, content, dictionary, groups, listen, mock, practice, reviews, rewards, stories, studio, vocabulary, notifications, writing, simulator, pulse, teacher, sticky
 from app.core.config import get_settings
 from app.core.slots import ApiConcurrencyLimit
 from app.services import dictionary as dictionary_service
@@ -122,7 +122,7 @@ async def validation_error(_: Request, exc: RequestValidationError):
 api = APIRouter(prefix="/api")
 for r in (auth.router, account.router, content.router, practice.router, groups.router, stories.router, vocabulary.router,
           dictionary.router, listen.router, rewards.router, community.router, studio.router, reviews.router, mock.router,
-          notifications.router, writing.router, simulator.router, games.router, onboarding.router, pulse.router, teacher.router):
+          notifications.router, writing.router, simulator.router, games.router, onboarding.router, pulse.router, teacher.router, sticky.router):
     api.include_router(r)
 
 

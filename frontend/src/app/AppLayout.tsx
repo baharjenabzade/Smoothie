@@ -1,6 +1,6 @@
 import { AvatarArt, AVATARS } from "../components/AvatarArt";
 import {
-  Bell, BookA, BookOpen, ClipboardCheck, Flag, PenTool, History, Layers, LayoutDashboard, LineChart, LogOut, MessagesSquare, MoreHorizontal, PenLine, Sparkles, Timer, UserRound, UsersRound,
+  Bell, BookA, BookOpen, ClipboardCheck, Flag, PenTool, History, Layers, LayoutDashboard, LineChart, LogOut, MessagesSquare, MoreHorizontal, PenLine, Sparkles, StickyNote, Timer, UserRound, UsersRound,
 } from "lucide-react";
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
@@ -22,6 +22,7 @@ const NAV: { to: string; key: Key; icon: typeof Layers; end?: boolean; mobile?: 
   { to: "/app/simulator", key: "nav.simulator", icon: Timer, mobile: true, short: "nav.simulator.short" },
   { to: "/app/stories", key: "nav.stories", icon: BookOpen, group: "nav.group.learn" },
   { to: "/app/vocabulary", key: "nav.vocabulary", icon: BookA },
+  { to: "/app/notes", key: "notes.title", icon: StickyNote },
   { to: "/app/clubs", key: "nav.clubs", icon: UsersRound },
   { to: "/app/insights", key: "nav.insights", icon: LineChart, group: "nav.group.progress" },
   { to: "/app/history", key: "nav.history", icon: History },

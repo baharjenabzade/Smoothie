@@ -9,6 +9,7 @@ from pydantic import BaseModel
 
 from app.ai import prompts
 from app.ai.provider import LLMProvider, get_provider
+from app.api.routes.sticky import drop_notes
 from app.core.deps import ai_rate_limit, get_current_user
 from app.db import get_db
 from app.models import Answer, CoachReport, PracticeSession, Question, Story, TopicGroup, User
@@ -231,6 +232,7 @@ def get_session(session_id: int, user: User = Depends(get_current_user), db: Ses
 @router.delete("/sessions/{session_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_session(session_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     db.delete(_owned_session(db, user, session_id))
+    drop_notes(db, user, f"/app/history/{session_id}")
     db.commit()
 
 

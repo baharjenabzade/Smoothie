@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ConfirmDialog, ErrorState, Modal, PageSkeleton, PartTag, useToast } from "../components/ui";
 import { api } from "../lib/api";
+import { StickyNotes } from "../components/StickyNotes";
 import { useDocumentTitle, useQuery } from "../lib/hooks";
 import { useI18n } from "../lib/i18n";
 import type { AdaptResult } from "../lib/types";
@@ -134,6 +135,7 @@ export default function StoryDetail() {
       </Modal>
       <ConfirmDialog open={deleting} title={t("stories.deleteTitle", { title: s.title })} body={t("stories.deleteBody")}
         confirmLabel={t("action.delete")} busy={delBusy} onCancel={() => setDeleting(false)} onConfirm={doDelete} />
+      <StickyNotes page={`/app/stories/${sid}`} title={s.title} />
     </>
   );
 }
