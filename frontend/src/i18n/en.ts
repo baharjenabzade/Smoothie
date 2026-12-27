@@ -451,7 +451,7 @@ export const en = {
   "library.tabs.groups": "My groups",
   "library.related": "Often asked with",
   "library.practise": "Practise",
-  "library.qCount": "{n} questions",
+  "library.questions": "questions",
   "library.topicCount": "{n} topics",
   "library.counts": "Question counts by part",
   "library.newGroup": "New group",
@@ -1008,7 +1008,7 @@ export const en = {
 
   // missions
   "missions.title": "Missions",
-  "missions.sub": "Do missions, play the weekly quiz and invite friends. Your points turn into Premium discounts.",
+  "missions.sub": "Do missions, play the weekly quiz and invite friends to earn points.",
   "missions.balance": "Your points",
   "missions.daily": "Today",
   "missions.weekly": "This week",
@@ -1236,7 +1236,7 @@ export const en = {
   "landing.more.clubs.title": "Speak with other learners",
   "landing.more.clubs.body": "Join clubs, find partners with a similar band and practise together in live sessions with voice notes.",
   "landing.more.missions.title": "Earn your way to Premium",
-  "landing.more.missions.body": "Daily and weekly missions and the weekly word quiz earn you points. Swap them for a Premium discount code.",
+  "landing.more.missions.body": "Daily and weekly missions and the weekly word quiz earn you points.",
 
   // ==== v3: content studio ====
   "nav.studio": "Content studio",
@@ -1529,7 +1529,7 @@ export const en = {
   "plans.beta": "Smoothie is in open beta. Every feature is unlocked for everyone, with no daily limits, while we test. Plans and payments come back after the beta.",
   "nav.notifications": "Notifications",
   "notif.navUnread": "Notifications, {n} new",
-  "notif.sub": "Partner requests, messages, discounts and news from Smoothie.",
+  "notif.sub": "Partner requests, messages and news from Smoothie.",
   "notif.emptyTitle": "Nothing new yet",
   "notif.emptyBody": "These are the things that bring news here:",
   "notif.groupNew": "New",
@@ -2029,6 +2029,9 @@ export const en = {
   "notes.deleteBody": "This can't be undone.",
   "notes.emptyTitle": "No notes yet",
   "notes.empty": "Open a story or one of your answers and tap Notes. Only you can see what you write.",
+  "notes.start.stories": "Write down a line you like",
+  "notes.start.speaking": "Note what to fix in your next answer",
+  "notes.start.writing": "Keep the feedback you want to remember",
   "notes.color": "Paper colour",
   "notes.color.peach": "Peach",
   "notes.color.coral": "Coral",

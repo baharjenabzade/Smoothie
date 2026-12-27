@@ -20,6 +20,7 @@ function Counts({ c }: { c: PartCounts }) {
   );
 }
 
+const TONES = ["lilac", "peach", "sun", "rose"];
 const firstPart = (c: PartCounts) => (c.p1 ? 1 : c.p2 ? 2 : 3);
 
 function GroupForm({ clusters, initial, onSaved, onCancel }: {
@@ -175,7 +176,7 @@ export default function Library() {
             const list = found(c);
             if (!list.length) return null;
             return (
-              <section key={c.key} className="lib-open" aria-labelledby={`cl-${c.key}`}>
+              <section key={c.key} className="lib-open" data-tone={TONES[clusters.indexOf(c) % TONES.length]} aria-labelledby={`cl-${c.key}`}>
                 <div className="lib-open-head">
                   <h2 id={`cl-${c.key}`}>{lang === "fa" ? c.name_fa : c.name_en}</h2>
                   <span>{t("library.topicCount", { n: fmt.num(list.length) })}</span>
@@ -189,7 +190,7 @@ export default function Library() {
                           {/* in Persian the English topic name too, since the exam asks the question in English */}
                           {lang === "fa" && <span className="en-name" lang="en" dir="ltr">{tp.name_en}</span>}
                         </span>
-                        <span className="lib-topic-n">{t("library.qCount", { n: fmt.num(tp.counts.p1 + tp.counts.p2 + tp.counts.p3) })}</span>
+                        <span className="lib-topic-n"><b>{fmt.num(tp.counts.p1 + tp.counts.p2 + tp.counts.p3)}</b> {t("library.questions")}</span>
                       </Link>
                     </li>
                   ))}

@@ -1,6 +1,6 @@
 import { Check, Sparkles } from "lucide-react";
 import { useState, type FormEvent } from "react";
-import { Link, useLocation, useSearchParams } from "react-router-dom";
+import { useLocation, useSearchParams } from "react-router-dom";
 import { ErrorState, Meter, PageHeader, PageSkeleton } from "../components/ui";
 import { api, ApiError, type Upgrade } from "../lib/api";
 import { useDocumentTitle, useQuery } from "../lib/hooks";
@@ -155,7 +155,6 @@ export default function Plans() {
               </button>
               {d.payments_connected && <p className="subtle pay-note">{t("pay.via")}</p>}
               {quote && !quote.payments_connected && <p className="alert alert-info">{t("plans.notConnected")}</p>}
-              <Link to="/app/missions" className="subtle">{t("plans.earnPoints")}</Link>
             </form>
           )}
         </section>

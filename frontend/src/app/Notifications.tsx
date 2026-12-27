@@ -2,7 +2,6 @@ import { Bell, CalendarCheck2, CalendarClock, Copy, Gift, Megaphone, MessageCirc
 import { useEffect, useRef, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { reviewTitle } from "../components/ExamReview";
-import { Illo } from "../components/Illustrations";
 import { ErrorState, PageSkeleton, StartCards, useToast } from "../components/ui";
 import { api } from "../lib/api";
 import { useDocumentTitle, useQuery } from "../lib/hooks";
@@ -101,12 +100,12 @@ export default function Notifications() {
   const groups = [["notif.groupNew", items.filter((n) => !n.read)], ["notif.groupOld", items.filter((n) => n.read)]] as const;
   return (
     <>
-      <header className="pic-hero obj-hero notif-hero">
+      <header className="pic-hero hist-hero notif-hero">
         <div className="pic-hero-text">
           <h1>{t("nav.notifications")}</h1>
           <p>{t("notif.sub")}</p>
         </div>
-        <div className={`obj-hero-art ${items.length ? "" : "is-lying"}`}><Illo name={items.length ? "clock" : "bored"} size={items.length ? 210 : 300} /></div>
+        <img src="/hero/notifications.webp" width={1720} height={910} alt="" decoding="async" />
       </header>
       {items.length ? groups.map(([key, list]) => list.length > 0 && (
         <section key={key} className="notif-group" aria-labelledby={key}>

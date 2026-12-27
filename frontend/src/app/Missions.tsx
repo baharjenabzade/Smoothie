@@ -1,8 +1,8 @@
-import { CheckCircle2, Copy, Download, Gift, Gamepad2, Sparkles, Ticket } from "lucide-react";
+import { CheckCircle2, Copy, Download, Gift, Gamepad2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Illo } from "../components/Illustrations";
-import { ConfirmDialog, ErrorState, Meter, PageHeader, PageSkeleton, useToast } from "../components/ui";
+import { ErrorState, PageHeader, PageSkeleton, useToast } from "../components/ui";
 import { api } from "../lib/api";
 import { useDocumentTitle, useQuery } from "../lib/hooks";
 import { useI18n } from "../lib/i18n";
@@ -15,8 +15,6 @@ export default function Missions() {
   useDocumentTitle(t("missions.title"));
   const q = useQuery(() => api.missions(), []);
   const [busy, setBusy] = useState<string | null>(null);
-  const [redeemPct, setRedeemPct] = useState<number | null>(null);
-  const [pack, setPack] = useState<number | null>(null);
 
   if (q.loading && !q.data) return <PageSkeleton />;
   if (q.error) return <ErrorState error={q.error} onRetry={q.reload} />;
@@ -29,27 +27,7 @@ export default function Missions() {
     catch (e) { toast(errorText(e)); }
     finally { setBusy(null); }
   }
-  async function redeem() {
-    if (redeemPct === null) return;
-    setBusy("redeem");
-    try { const r = await api.redeem(redeemPct); toast(t("missions.redeemedToast", { code: r.code })); q.reload(); }
-    catch (e) { toast(errorText(e)); }
-    finally { setBusy(null); setRedeemPct(null); }
-  }
-  async function buyCredits() {
-    if (pack === null) return;
-    setBusy("credits");
-    try { const r = await api.redeemCredits(pack); toast(t("missions.creditsToast", { n: r.ai_credits })); q.reload(); }
-    catch (e) { toast(errorText(e)); }
-    finally { setBusy(null); setPack(null); }
-  }
-
   const inviter = 100, friend = 50;
-  const cost = d.rewards.find((r) => r.percent === redeemPct)?.points ?? 0;
-  const packCost = d.ai_packs.find((p) => p.credits === pack)?.points ?? 0;
-
-  const next = d.rewards.filter((r) => r.points > d.balance).sort((a, b) => a.points - b.points)[0];
-
   return (
     <>
       <PageHeader art="target" title={t("missions.title")} sub={t("missions.sub")} />
@@ -59,12 +37,6 @@ export default function Missions() {
           <span>{t("missions.balance")}</span>
           <b className="num">{fmt.num(d.balance)}</b>
           {d.ai_credits > 0 && <span>{t("missions.creditsHave", { n: d.ai_credits })}</span>}
-          {next && (
-            <div className="points-next">
-              <Meter value={d.balance} max={next.points} />
-              <span>{t("missions.nextReward", { n: next.points - d.balance, off: next.percent })}</span>
-            </div>
-          )}
         </section>
         <section className="invite">
           <h2 className="h-sec" style={{ margin: 0 }}><Gift aria-hidden="true" />{t("missions.invite")}</h2>
@@ -90,57 +62,6 @@ export default function Missions() {
       </div>
 
       <GamesSection />
-
-      <section className="section-gap" aria-labelledby="rw-h">
-        <h2 className="h-sec" id="rw-h">{t("missions.rewards")}</h2>
-        <div className="rewards">
-          {d.rewards.map((r) => {
-            const enough = d.balance >= r.points;
-            return (
-              <div key={r.percent} className={`reward ${enough ? "is-ready" : ""}`}>
-                <Ticket aria-hidden="true" />
-                <b>{t("missions.rewardOff", { n: r.percent })}</b>
-                <span className="subtle">{t("missions.pts", { n: r.points })}</span>
-                {enough ? <button type="button" className="btn btn-primary btn-sm" onClick={() => setRedeemPct(r.percent)}>{t("missions.redeem", { n: r.points })}</button>
-                  : <span className="subtle">{t("missions.needMore", { n: r.points - d.balance })}</span>}
-              </div>
-            );
-          })}
-          {d.ai_packs.map((p) => {
-            const enough = d.balance >= p.points;
-            return (
-              <div key={`ai-${p.credits}`} className={`reward ${enough ? "is-ready" : ""}`}>
-                <Sparkles aria-hidden="true" />
-                <b>{t("missions.creditsPack", { n: p.credits })}</b>
-                <span className="subtle">{t("missions.pts", { n: p.points })}</span>
-                {enough ? <button type="button" className="btn btn-primary btn-sm" onClick={() => setPack(p.credits)}>{t("missions.redeem", { n: p.points })}</button>
-                  : <span className="subtle">{t("missions.needMore", { n: p.points - d.balance })}</span>}
-              </div>
-            );
-          })}
-        </div>
-        <p className="subtle" style={{ marginTop: 8 }}>{t("missions.creditsNote")}</p>
-        <h3 style={{ fontFamily: "var(--font-ui)", fontSize: "var(--fs-md)", fontWeight: 620, margin: "24px 0 8px" }}>{t("missions.codes")}</h3>
-        {d.codes.length === 0 ? <p className="subtle">{t("missions.noCodes")}</p> : (
-          <ul className="codes">
-            {d.codes.map((c) => (
-              <li key={c.code} className={c.used ? "is-used" : ""}>
-                <code className="en">{c.code}</code>
-                <span>{t("missions.rewardOff", { n: c.percent })}</span>
-                <span className="subtle">{c.used ? t("missions.codeUsed") : t("missions.codeExpires", { date: fmt.dateShort(c.expires_at) })}</span>
-                {!c.used && <Link to="/app/plans" className="btn btn-quiet btn-sm">{t("missions.codeUse")}</Link>}
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      <ConfirmDialog open={redeemPct !== null} danger={false} busy={busy === "redeem"}
-        title={t("missions.redeemTitle", { pts: cost })} body={t("missions.redeemBody", { pct: redeemPct ?? 0 })}
-        confirmLabel={t("missions.redeem", { n: cost })} onCancel={() => setRedeemPct(null)} onConfirm={redeem} />
-      <ConfirmDialog open={pack !== null} danger={false} busy={busy === "credits"}
-        title={t("missions.redeemTitle", { pts: packCost })} body={t("missions.creditsBody", { n: pack ?? 0 })}
-        confirmLabel={t("missions.redeem", { n: packCost })} onCancel={() => setPack(null)} onConfirm={buyCredits} />
     </>
   );
 }

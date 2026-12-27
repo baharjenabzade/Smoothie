@@ -453,7 +453,7 @@ export const fa: Record<keyof typeof en, string> = {
   "library.tabs.groups": "گروه‌های من",
   "library.related": "اغلب همراه با",
   "library.practise": "تمرین",
-  "library.qCount": "{n} سؤال",
+  "library.questions": "سؤال",
   "library.topicCount": "{n} موضوع",
   "library.counts": "تعداد سؤال در هر بخش",
   "library.newGroup": "گروه جدید",
@@ -1010,7 +1010,7 @@ export const fa: Record<keyof typeof en, string> = {
 
   // missions
   "missions.title": "مأموریت‌ها",
-  "missions.sub": "مأموریت‌ها را انجام بده، در مسابقه هفتگی شرکت کن و دوستانت را دعوت کن. امتیازهایت به تخفیف پریمیوم تبدیل می‌شوند.",
+  "missions.sub": "مأموریت‌ها را انجام بده، در مسابقه هفتگی شرکت کن و دوستانت را دعوت کن تا امتیاز جمع کنی.",
   "missions.balance": "امتیاز تو",
   "missions.daily": "امروز",
   "missions.weekly": "این هفته",
@@ -1238,7 +1238,7 @@ export const fa: Record<keyof typeof en, string> = {
   "landing.more.clubs.title": "با زبان‌آموزان دیگر صحبت کن",
   "landing.more.clubs.body": "عضو باشگاه‌ها شو، یک هم‌تمرینی هم‌سطح خودت پیدا کن و در جلسه‌های زنده با پیام صوتی با هم تمرین کنید.",
   "landing.more.missions.title": "با تمرین، پریمیوم بگیر",
-  "landing.more.missions.body": "با مأموریت‌های روزانه و هفتگی و مسابقه لغت هر هفته امتیاز جمع کن و آن را با کد تخفیف پریمیوم عوض کن.",
+  "landing.more.missions.body": "با مأموریت‌های روزانه و هفتگی و مسابقه لغت هر هفته امتیاز جمع کن.",
 
   // ==== v3: content studio ====
   "nav.studio": "استودیوی محتوا",
@@ -1531,7 +1531,7 @@ export const fa: Record<keyof typeof en, string> = {
   "plans.beta": "اسموتی الان در دوره آزمایشی است و همه امکاناتش برای همه، بدون سقف روزانه، باز است. بعد از این دوره، اشتراک‌ها و پرداخت دوباره فعال می‌شوند.",
   "nav.notifications": "اعلان‌ها",
   "notif.navUnread": "اعلان‌ها، {n} مورد جدید",
-  "notif.sub": "درخواست‌های هم‌تمرینی، پیام‌ها، تخفیف‌ها و خبرهای اسموتی.",
+  "notif.sub": "درخواست‌های هم‌تمرینی، پیام‌ها و خبرهای اسموتی.",
   "notif.emptyTitle": "هنوز خبری نیست",
   "notif.emptyBody": "از این‌ها شروع کن تا اینجا خبری بشود:",
   "notif.groupNew": "جدید",
@@ -2031,6 +2031,9 @@ export const fa: Record<keyof typeof en, string> = {
   "notes.deleteBody": "این کار برگشت ندارد.",
   "notes.emptyTitle": "هنوز یادداشتی نداری",
   "notes.empty": "یک داستان یا یکی از پاسخ‌هایت را باز کن و روی «یادداشت» بزن. نوشته‌هایت را فقط خودت می‌بینی.",
+  "notes.start.stories": "جمله‌ای را که دوست داری یادداشت کن",
+  "notes.start.speaking": "بنویس در پاسخ بعدی چه چیزی را درست کنی",
+  "notes.start.writing": "نکته‌های بازخوردت را نگه دار",
   "notes.color": "رنگ کاغذ",
   "notes.color.peach": "هلویی",
   "notes.color.coral": "مرجانی",

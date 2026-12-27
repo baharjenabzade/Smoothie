@@ -49,9 +49,9 @@ function NoteForm({ start, label, onSave, onCancel, onText, focus }: {
   );
 }
 
-/** Saved notes, each with edit and delete. `head` adds what a note is on, for the page with all of them. */
-export function NotePapers({ notes, setNotes, head, onQuote }: {
-  notes: StickyNote[]; setNotes: QueryState<StickyNote[]>["setData"]; head?: (n: StickyNote) => ReactNode;
+/** Saved notes, each with edit and delete. `from` says what a note is on, for the page with all of them. */
+export function NotePapers({ notes, setNotes, from, onQuote }: {
+  notes: StickyNote[]; setNotes: QueryState<StickyNote[]>["setData"]; from?: (n: StickyNote) => ReactNode;
   /** go to the passage on this page; without it the passage links to its page */
   onQuote?: (n: StickyNote) => void;
 }) {
@@ -84,13 +84,12 @@ export function NotePapers({ notes, setNotes, head, onQuote }: {
               }} />
             ) : (
               <article className={`sn-paper sn-${n.color}`}>
-                {head?.(n)}
                 {n.quote && (onQuote
                   ? <button type="button" className="sn-quote" dir="auto" title={t("notes.goto")} onClick={() => onQuote(n)}>{n.quote}</button>
                   : <Link className="sn-quote" dir="auto" title={t("notes.goto")} to={`${n.page}#note-${n.id}`}>{n.quote}</Link>)}
                 <p className="sn-text" dir="auto">{n.text}</p>
                 <div className="sn-foot">
-                  <time dateTime={n.created_at}>{fmt.dateShort(n.created_at)}</time>
+                  {from?.(n) ?? <time dateTime={n.created_at}>{fmt.dateShort(n.created_at)}</time>}
                   <button type="button" className="btn btn-quiet btn-icon btn-sm" onClick={() => setEditing(n.id)} aria-label={t("notes.edit")}><Pencil /></button>
                   <button type="button" className="btn btn-quiet btn-icon btn-sm" onClick={() => setDeleting(n.id)} aria-label={t("notes.delete")}><Trash2 /></button>
                 </div>
