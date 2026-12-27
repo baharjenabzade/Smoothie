@@ -1,5 +1,6 @@
 import { Mic, Pause, Play, RotateCcw, SkipForward, Square } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { ClipPlayer } from "./ClipPlayer";
 import { api } from "../lib/api";
 import { useI18n } from "../lib/i18n";
 import { useRecorder } from "../lib/recorder";
@@ -22,7 +23,7 @@ function MyTry() {
         ? <button type="button" className="btn btn-quiet btn-sm" onClick={r.stop}><Square />{t("rec.stop")}</button>
         : <button type="button" className="btn btn-quiet btn-sm" onClick={r.start} disabled={r.state === "requesting" || r.state === "processing"}>
             <Mic />{r.state === "done" ? t("shadow.recordAgain") : t("shadow.recordMe")}</button>}
-      {r.state === "done" && r.url && <audio controls src={r.url} preload="metadata" />}
+      {r.state === "done" && r.url && <ClipPlayer src={r.url} blob={r.blob} seconds={r.elapsed} />}
     </span>
   );
 }

@@ -1,4 +1,6 @@
 import { Mic, RotateCcw, Square } from "lucide-react";
+import { ClipPlayer } from "./ClipPlayer";
+import { fmtClock } from "./Waveform";
 import { useI18n } from "../lib/i18n";
 import { useRecorder, type PauseStats } from "../lib/recorder";
 
@@ -14,12 +16,6 @@ export function Bars({ level, active }: { level: number; active: boolean }) {
       })}
     </span>
   );
-}
-
-export function fmtClock(s: number, num: (n: number) => string) {
-  const m = Math.floor(s / 60);
-  const sec = Math.floor(s % 60);
-  return `${num(m)}:${sec < 10 ? num(0) : ""}${num(sec)}`;
 }
 
 /** Record → preview → submit. Produces WAV for evaluation (or the raw recording for voice notes). */
@@ -64,7 +60,7 @@ export function VoiceRecorder({ maxSeconds, busy, submitLabel, onSubmit, wav = t
 
       {r.state === "done" && r.url && (
         <div className="rec-preview">
-          <audio controls src={r.url} preload="metadata" />
+          <ClipPlayer src={r.url} blob={r.blob} seconds={r.elapsed} />
           <div className="row">
             <button type="button" className="btn btn-primary" disabled={busy || !r.blob} onClick={() => r.blob && onSubmit(r.blob, r.elapsed, { ...r.pauses.current })}>
               {busy && <span className="spinner" aria-hidden="true" />}{submitLabel}

@@ -2,7 +2,8 @@ import { ArrowLeft, Mic, Send, Volume2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { Avatar, ReportButton } from "../components/Community";
-import { VoiceRecorder, fmtClock } from "../components/VoiceRecorder";
+import { ClipPlayer } from "../components/ClipPlayer";
+import { VoiceRecorder } from "../components/VoiceRecorder";
 import { ConfirmDialog, ErrorState, PageSkeleton, useAct, useToast } from "../components/ui";
 import { api } from "../lib/api";
 import { useAuth } from "../lib/auth";
@@ -157,8 +158,7 @@ export default function Room() {
                     {m.kind === "voice" ? (
                       <div className="msg-voice">
                         <Mic aria-hidden="true" /><span className="sr-only">{t("room.voiceNote")}</span>
-                        <audio controls preload="none" src={m.audio_url ?? undefined} />
-                        <span className="subtle num">{fmtClock(m.duration, fmt.num)}</span>
+                        <ClipPlayer src={m.audio_url ?? ""} seconds={m.duration} />
                       </div>
                     ) : <p dir="auto">{m.body}</p>}
                     <span className="msg-time">{fmt.dateTime(m.created_at)}</span>

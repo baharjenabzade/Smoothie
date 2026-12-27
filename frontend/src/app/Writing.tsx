@@ -2,7 +2,7 @@ import { ArrowLeft, Check, CircleAlert, Clock, FileText, PenLine, Timer as Timer
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { ConfirmDialog, EmptyState, ErrorState, PageHeader, PageSkeleton } from "../components/ui";
-import { fmtClock } from "../components/VoiceRecorder";
+import { fmtClock } from "../components/Waveform";
 import { WritingChart } from "../components/WritingChart";
 import { NoteList } from "../components/TeacherNotes";
 import { WritingFeedback } from "../components/WritingFeedback";

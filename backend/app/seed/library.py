@@ -36,14 +36,14 @@ CONTENT = [
     {
         "slug": "the-swimming-lesson", "kind": "story", "level": "B1", "minutes": 4,
         "title": "The Swimming Lesson",
-        "summary": "At twenty-six, Leila finally decides to learn to swim.",
+        "summary": "At twenty-six, Sarah finally decides to learn to swim.",
         "topics": ["learning_skills", "sport"], "cue": "Describe a skill you learned that took a long time to master.",
         "body": [{"title": "", "paragraphs": [
-            "For most of her life, Leila had a simple rule about holidays: stay away from the water. Her friends would jump into the sea while she sat on the beach, pretending she preferred reading. The truth was that she had never learned to swim, and she was too embarrassed to admit it.",
+            "For most of her life, Sarah had a simple rule about holidays: stay away from the water. Her friends would jump into the sea while she sat on the beach, pretending she preferred reading. The truth was that she had never learned to swim, and she was too embarrassed to admit it.",
             "Everything changed on her twenty-sixth birthday, when her younger brother gave her an unusual present: ten swimming lessons. \"No excuses this time,\" he said.",
-            "The first lesson was a disaster. Leila clung to the side of the pool and refused to put her face in the water. Her instructor, a patient man called Kian, didn't push her. \"We'll take it one step at a time,\" he said. \"Today, just get used to the water.\"",
+            "The first lesson was a disaster. Sarah clung to the side of the pool and refused to put her face in the water. Her instructor, a patient man called Kian, didn't push her. \"We'll take it one step at a time,\" he said. \"Today, just get used to the water.\"",
             "By the fifth lesson, she could float. By the eighth, she could swim a full length, slowly and with a lot of splashing. It wasn't elegant, but it was hers.",
-            "Looking back, Leila realised the hardest part hadn't been the swimming at all. It had been admitting that she needed to learn. Once she got over that, the rest was just practice.",
+            "Looking back, Sarah realised the hardest part hadn't been the swimming at all. It had been admitting that she needed to learn. Once she got over that, the rest was just practice.",
         ]}],
         "expressions": [{"phrase": "too embarrassed to admit it", "meaning": "too shy or ashamed to say it was true"},
                         {"phrase": "one step at a time", "meaning": "slowly, in small stages"},
