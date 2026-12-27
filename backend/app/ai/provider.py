@@ -26,7 +26,8 @@ class LLMProvider(Protocol):
     async def generate(self, *, system: str, prompt: str, schema: type[T], temperature: float = 0.3,
                        audio: tuple[bytes, str] | None = None,
                        audio_parts: list[tuple[str, bytes, str]] | None = None,
-                       timeout_seconds: int | None = None, model: str | None = None, seed: int | None = None) -> T: ...
+                       timeout_seconds: int | None = None, model: str | None = None, seed: int | None = None,
+                       used: list[str] | None = None) -> T: ...
 
 
 class GeminiProvider:
@@ -45,15 +46,22 @@ class GeminiProvider:
     async def generate(self, *, system: str, prompt: str, schema: type[T], temperature: float = 0.3,
                        audio: tuple[bytes, str] | None = None,
                        audio_parts: list[tuple[str, bytes, str]] | None = None,
-                       timeout_seconds: int | None = None, model: str | None = None, seed: int | None = None) -> T:
+                       timeout_seconds: int | None = None, model: str | None = None, seed: int | None = None,
+                       used: list[str] | None = None) -> T:
         if model and model != self.model:
-            # a stronger model for this task; fall back to the default one if it is out of quota or unavailable
+            # a better model for this task; fall back to the default one if it is out of quota or unavailable
             try:
-                return await self._generate(system, prompt, schema, temperature, audio, audio_parts, timeout_seconds, model, seed)
+                out = await self._generate(system, prompt, schema, temperature, audio, audio_parts, timeout_seconds, model, seed)
+                if used is not None:  # tells the caller which model really answered
+                    used.append(model)
+                return out
             except AIError as exc:
                 if exc.code not in ("ai_quota", "ai_unavailable"):  # not timeouts: the learner would wait twice
                     raise
-        return await self._generate(system, prompt, schema, temperature, audio, audio_parts, timeout_seconds, self.model, seed)
+        out = await self._generate(system, prompt, schema, temperature, audio, audio_parts, timeout_seconds, self.model, seed)
+        if used is not None:
+            used.append(self.model)
+        return out
 
     async def _generate(self, system, prompt, schema, temperature, audio, audio_parts, timeout_seconds, use_model, seed=None):
         types = self._types

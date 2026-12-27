@@ -13,8 +13,8 @@ def test_writing_marking_bands_quota_and_privacy(authed, provider):
     r = authed.post("/api/writing/evaluate", json={"prompt_id": t2["id"], "text": essay, "mode": "exam", "seconds": 1800})
     assert r.status_code == 201, r.text
     a = r.json()
-    # whole criteria (6.5->6, 6, 6, 5.5->5): (6 + 6 + 6 + 5) / 4 = 5.75, rounded down to 5.5
-    assert a["overall_band"] == 5.5 and a["bands"]["task_response"] == 6.0
+    # a half goes up (6.5->7, 6, 6, 5.5->6): (7 + 6 + 6 + 6) / 4 = 6.25, to the nearest half 6.5
+    assert a["overall_band"] == 6.5 and a["bands"]["task_response"] == 7.0 and a["bands"]["grammar"] == 6.0
     assert a["feedback"]["paragraph_notes"][0]["comment"] == "Clear position."
     assert a["feedback"]["lexical_profile"]["words"] == [{"word": "people", "level": "A1"}]
     assert "Task 2" in provider.calls[-1]["prompt"]
@@ -83,7 +83,7 @@ def test_dashboard_skills_insights_and_coach(authed, provider):
     authed.post("/api/simulator/tests/academic-reading-1/submit", json={"answers": answers, "mode": "exam"})
 
     d = authed.get("/api/dashboard").json()
-    assert d["skills"]["writing"]["band"] == 5.5 and d["skills"]["writing"]["count"] == 1
+    assert d["skills"]["writing"]["band"] == 6.5 and d["skills"]["writing"]["count"] == 1
     assert d["skills"]["reading"]["count"] == 1 and d["skills"]["reading"]["band"] is not None
     assert d["skills"]["speaking"]["band"] is None and d["skills"]["listening"]["band"] is None
     assert d["overall"]["from"] == 2
@@ -133,5 +133,7 @@ def test_writing_marking_uses_the_writing_model_and_falls_back_when_it_is_out_of
             raise AIError("ai_quota", "limit")
         return "ok"
     g._generate = fake
-    assert asyncio.run(g.generate(system="s", prompt="p", schema=None, model="writing-model")) == "ok"
+    marked_by = []
+    assert asyncio.run(g.generate(system="s", prompt="p", schema=None, model="writing-model", used=marked_by)) == "ok"
     assert used == ["writing-model", "default-model"]
+    assert marked_by == ["default-model"]  # the saved answer names the model that really marked it

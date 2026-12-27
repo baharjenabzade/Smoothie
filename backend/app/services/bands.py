@@ -18,6 +18,13 @@ def clean_criterion(value: float) -> float | None:
     return None if v is None else float(math.floor(v))
 
 
+def writing_criterion(value: float) -> float | None:
+    """A Writing criterion band as a whole number. The marker says 6.5 when a script is between bands; tested against
+    examiner-marked scripts it still marks low, so a half goes UP (Speaking stays on the safe side: clean_criterion)."""
+    v = clean_band(value)
+    return None if v is None else float(math.floor(v + 0.5))
+
+
 def clean_band(value: float) -> float | None:
     """Validate a model-supplied band (0-9) and snap it to a 0.5 step. None if invalid."""
     try:

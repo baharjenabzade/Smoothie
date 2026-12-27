@@ -16,8 +16,8 @@ from app.db import get_db
 from app.models import GrammarIssue, User, WritingAnswer
 from app.seed import writing as content
 from app.schemas import HighlightsIn
-from app.services.bands import clean_criterion, floor_half
-from app.services.evaluation import lexical_cap, real_corrections, real_issues
+from app.services.bands import round_half, writing_criterion
+from app.services.evaluation import SCORING_SEED, lexical_cap, real_corrections, real_issues
 from app.services.highlights import clean_highlights
 from app.seed import papers
 from app.services.plans import check_quota, is_premium
@@ -88,21 +88,23 @@ async def evaluate(body: WritingIn, user: User = Depends(ai_rate_limit), db: Ses
     refs = writing_refs(db, p["prompt"], p["task"])
     db.commit()  # don't hold the connection while the AI marks
 
+    used: list[str] = []
     out = await provider.generate(
         system=prompts.WRITING_SYSTEM,
         prompt=prompts.writing_prompt(task=p["task"], prompt=p["prompt"], visual=content.describe_visual(p.get("visual")) or p.get("image_description", ""),
                                       answer=text, word_count=n, target_band=target,
                                       feedback_language=body.feedback_language, references=refs) + prompts.level_note(level),
-        schema=WritingEvaluationOutput, temperature=0.2, timeout_seconds=120, model=get_settings().gemini_writing_model or None,
+        schema=WritingEvaluationOutput, temperature=0, seed=SCORING_SEED, timeout_seconds=60,
+        model=get_settings().gemini_writing_model or None, used=used,
     )
     bands: dict[str, float] = {}
     for k in CRITERIA:
-        b = clean_criterion(getattr(out, k).band)
+        b = writing_criterion(getattr(out, k).band)
         if b is None:
             raise AIError("ai_malformed", "The AI returned an invalid band score. Try again.")
         bands[k] = b
     bands["lexical_resource"] = min(bands["lexical_resource"], lexical_cap(out.lexical_profile))
-    overall = floor_half(sum(bands.values()) / 4)
+    overall = round_half(sum(bands.values()) / 4)
     feedback = {
         "is_relevant": out.is_relevant, "feedback_language": body.feedback_language,
         "criteria": {k: {"band": bands[k], "comment": getattr(out, k).comment} for k in CRITERIA},
@@ -116,7 +118,7 @@ async def evaluate(body: WritingIn, user: User = Depends(ai_rate_limit), db: Ses
     }
     a = WritingAnswer(user_id=user.id, prompt_id=p["id"], task=p["task"], mode=body.mode, text=text, word_count=n,
                       seconds=body.seconds, overall_band=overall, bands=bands, feedback=feedback,
-                      provider=provider.name, model=get_settings().gemini_writing_model or provider.model)  # shortcut: records the Writing model even after a fallback
+                      provider=provider.name, model=used[0] if used else provider.model)
     db.add(a)
     db.flush()
     for gi in real_issues(out.grammar_issues):

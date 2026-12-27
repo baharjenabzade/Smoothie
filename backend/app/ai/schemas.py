@@ -209,20 +209,21 @@ class ParagraphNote(BaseModel):
 
 
 class WritingEvaluationOutput(BaseModel):
-    """IELTS Academic Writing marking. task_response is Task Achievement for Task 1 and Task Response for Task 2."""
+    """IELTS Academic Writing marking. task_response is Task Achievement for Task 1 and Task Response for Task 2.
+    As in EvaluationOutput, the field order puts the evidence before the bands."""
     is_relevant: bool
+    corrections: list[Correction]
+    grammar_issues: list[GrammarIssueOut]
+    paragraph_notes: list[ParagraphNote]
+    lexical_profile: LexicalProfile
+    strengths: list[str]
     task_response: CriterionFeedback
     coherence_cohesion: CriterionFeedback
     lexical_resource: CriterionFeedback
     grammar: CriterionFeedback
     examiner_summary: str
-    strengths: list[str]
     priorities: list[str]
-    corrections: list[Correction]
-    grammar_issues: list[GrammarIssueOut]
-    paragraph_notes: list[ParagraphNote]
     vocabulary_upgrades: list[VocabularyUpgrade]
-    lexical_profile: LexicalProfile
     model_answer: str
     limitations: str
 

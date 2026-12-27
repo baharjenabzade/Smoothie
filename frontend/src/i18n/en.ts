@@ -614,7 +614,7 @@ export const en = {
   "dict.inYourWords": "Saved",
   "dict.aiPending": "Adding level and collocations…",
   "reviews.title": "What learners say",
-  "reviews.sub": "Ratings and words from people practising with Smoothie. Every review comes from a real account.",
+  "reviews.sub": "Ratings and words from people practising with Smoothie.",
   "reviews.count": "from {n} reviews",
   "reviews.countOne": "from 1 review",
   "reviews.prev": "Previous review",
