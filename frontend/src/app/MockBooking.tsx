@@ -1,4 +1,4 @@
-import { CalendarCheck2, Download, Send, Trash2, Video } from "lucide-react";
+import { CalendarCheck2, CreditCard, Download, FileCheck2, Mic, Send, Trash2, Video } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { TELEGRAM_URL } from "../components/OnlineClasses";
@@ -7,6 +7,7 @@ import { api, ApiError } from "../lib/api";
 import { money } from "../lib/format";
 import { useQuery } from "../lib/hooks";
 import { useI18n, type Key } from "../lib/i18n";
+import { JOURNEY, journeyStep } from "../lib/mockJourney";
 import type { MockBookings, MockSlot, MockSummary } from "../lib/types";
 
 /* A speaking mock test with the teacher: pick an open time, pay, get the meeting link, then the evaluation file. */
@@ -28,7 +29,36 @@ export function useSlotTime() {
   };
 }
 
-function Booking({ s, connected, onPay, onLetGo }: { s: MockSlot; connected: boolean; onPay: () => void; onLetGo: () => void }) {
+const JOURNEY_ICONS = { time: CalendarCheck2, pay: CreditCard, link: Video, test: Mic, result: FileCheck2 };
+
+/** Where a booking stands, from the chosen time to the evaluation. */
+function Journey({ s }: { s: MockSlot }) {
+  const { t, fmt } = useI18n();
+  const time = useSlotTime();
+  const now = journeyStep(s);
+  const when = `${time.date(s.starts_at)} ${time.month(s.starts_at)}`;
+  const sub = [
+    when, t(now > 1 ? "mock.j.pay.done" : "mock.j.pay.now"), t(now > 2 ? "mock.j.link.done" : "mock.j.link.next"),
+    now > 3 ? t("mock.j.test.done") : t("mock.j.test.at", { day: when, hour: time.hour(s.starts_at) }),
+    s.evaluated_at ? fmt.dateLong(s.evaluated_at) : t(now === 4 ? "mock.j.result.now" : "mock.j.result.next"),
+  ];
+  return (
+    <ol className="bk-journey" aria-label={t("mock.journey")}>
+      {JOURNEY.map((k, i) => {
+        const Icon = JOURNEY_ICONS[k];
+        return (
+          <li key={k} className={i < now ? "is-done" : ""} aria-current={i === now ? "step" : undefined}>
+            <span className="bk-j-icon" aria-hidden="true"><Icon /></span>
+            <b>{t(`mock.j.${k}` as Key)}{i < now && <span className="sr-only"> ({t("mock.j.done")})</span>}</b>
+            <span>{sub[i]}</span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+function Booking({ s, journey, connected, onPay, onLetGo }: { s: MockSlot; journey: boolean; connected: boolean; onPay: () => void; onLetGo: () => void }) {
   const { t, fmt } = useI18n();
   const time = useSlotTime();
   return (
@@ -59,6 +89,7 @@ function Booking({ s, connected, onPay, onLetGo }: { s: MockSlot; connected: boo
         )}
         {s.status === "done" && <a className="btn btn-primary" href={api.mockEvaluationUrl(s.id)} download><Download aria-hidden="true" />{t("mock.download")}</a>}
       </div>
+      {journey && <Journey s={s} />}
     </li>
   );
 }
@@ -158,7 +189,8 @@ export function MockBooking() {
         <section ref={mine} aria-labelledby="bk-mine">
           <h2 className="h-sec" id="bk-mine">{t("mock.mine")}</h2>
           <ul className="bk-list">
-            {d.mine.map((s) => <Booking key={s.id} s={s} connected={d.payments_connected} onPay={() => run(() => pay(s.id))} onLetGo={() => run(() => api.releaseMockSlot(s.id))} />)}
+            {/* newest first; an old finished test has nothing left to follow */}
+            {d.mine.map((s, i) => <Booking key={s.id} s={s} journey={i === 0 || s.status !== "done"} connected={d.payments_connected} onPay={() => run(() => pay(s.id))} onLetGo={() => run(() => api.releaseMockSlot(s.id))} />)}
           </ul>
         </section>
       )}

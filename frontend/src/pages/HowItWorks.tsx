@@ -10,6 +10,7 @@ import { SiteNav } from "../components/SiteNav";
 import { useAuth } from "../lib/auth";
 import { useDocumentTitle } from "../lib/hooks";
 import { useI18n, type Key } from "../lib/i18n";
+import { usePrefs } from "../lib/prefs";
 import "../styles/landing.css";
 
 /* tiny live scenes under each step: pick -> answer -> fix (decorative; play once when the steps come into view) */
@@ -67,6 +68,7 @@ function StepVignette({ n }: { n: number }) {
 export default function HowItWorks() {
   const { t, fmt } = useI18n();
   const { user } = useAuth();
+  const { theme } = usePrefs();
   useDocumentTitle(t("how.title"));
   const [stepsRef, stepsSeen] = useInView<HTMLOListElement>(0.2);
 
@@ -80,7 +82,7 @@ export default function HowItWorks() {
             <h1>{t("how.title")}</h1>
             <p>{t("how.sub")}</p>
           </div></header>
-          <img src="/how-hero.webp?v=3" alt="" width={2688} height={1480} fetchPriority="high" />
+          <img src={theme === "dark" ? "/how-hero.webp?v=3" : "/how-hero-light.webp"} alt="" width={2688} height={1480} fetchPriority="high" />
         </div>
 
         <div className="path-zone">

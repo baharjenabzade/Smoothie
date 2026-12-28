@@ -1,4 +1,4 @@
-import { ArrowRight, AudioLines, Check, Layers, MessagesSquare, PenLine } from "lucide-react";
+import { ArrowRight, Check } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useI18n, type Key } from "../lib/i18n";
 import type { TodayItem, TodayPlan as Plan } from "../lib/types";
@@ -7,8 +7,6 @@ import type { TodayItem, TodayPlan as Plan } from "../lib/types";
  * Today: about 15 minutes of work, built from the exam date and the learner's own data.
  * Steps tick off as they are done anywhere in the app. Kept quiet: a list, not a game.
  */
-
-const ICONS = { practice: MessagesSquare, drill: PenLine, vocab: Layers, shadow: AudioLines };
 
 function link(i: TodayItem): string {
   switch (i.kind) {
@@ -40,19 +38,17 @@ export function TodayPlan({ plan }: { plan: Plan }) {
       <span className="today-bar" aria-hidden="true"><i style={{ transform: `scaleX(${plan.done / plan.items.length})` }} /></span>
       <ol className="today-list">
         {plan.items.map((it, n) => {
-          const Icon = ICONS[it.kind];
           const title = it.kind === "practice" ? t("today.practice", { n: it.part ?? 1 })
             : it.kind === "drill" && it.category ? t("today.drill", { what: t(`gram.${it.category}` as Key) })
             : t(`today.${it.kind}` as Key);
           return (
             <li key={it.kind} className={it.done ? "is-done" : ""} style={{ ["--i" as string]: n }}>
-              <span className="today-mark" aria-hidden="true">{it.done ? <Check /> : <Icon />}</span>
               <span className="today-text">
-                <b>{title}</b>
+                {it.done ? <b>{title}</b> : <Link to={link(it)}>{title}</Link>}
                 <span className="subtle">{t(`today.${it.kind}.why` as Key)} · {t("today.minutes", { n: fmt.num(it.minutes) })}</span>
               </span>
-              {it.done ? <span className="today-done">{t("today.done")}</span>
-                : <Link className="btn btn-secondary btn-sm" to={link(it)} aria-label={`${t("today.start")}: ${title}`}>{t("today.start")}<ArrowRight className="flip" /></Link>}
+              {it.done ? <span className="today-done"><Check aria-hidden="true" />{t("today.done")}</span>
+                : <span className="today-go" aria-hidden="true">{t("today.start")}<ArrowRight className="flip" /></span>}
             </li>
           );
         })}

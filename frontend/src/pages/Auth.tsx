@@ -1,6 +1,7 @@
 import { AlertCircle, ArrowRight } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { PasswordStrength } from "../components/PasswordStrength";
 import { Field, PasswordInput } from "../components/ui";
 import { api, ApiError } from "../lib/api";
 import { useAuth } from "../lib/auth";
@@ -112,8 +113,11 @@ export default function AuthPage({ mode }: { mode: "login" | "register" }) {
           </Field>
           <Field label={t("auth.password")} error={errors.password} hint={isReg ? t("auth.passwordHint") : undefined}>
             {({ id, describedBy, invalid }) => (
-              <PasswordInput id={id} name="password" autoComplete={isReg ? "new-password" : "current-password"}
-                value={password} onChange={(e) => setPassword(e.target.value)} aria-invalid={invalid} aria-describedby={describedBy} />
+              <>
+                <PasswordInput id={id} name="password" autoComplete={isReg ? "new-password" : "current-password"}
+                  value={password} onChange={(e) => setPassword(e.target.value)} aria-invalid={invalid} aria-describedby={describedBy} />
+                {isReg && <PasswordStrength value={password} />}
+              </>
             )}
           </Field>
           {!isReg && providers.data?.password_reset && (

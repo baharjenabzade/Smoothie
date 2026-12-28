@@ -1,4 +1,4 @@
-import { ArrowDownRight, ArrowRight, ArrowUpRight, BookOpen, Headphones, MessagesSquare, Mic, Minus, PenLine, Sparkles, TrendingUp } from "lucide-react";
+import { ArrowDownRight, ArrowRight, ArrowUpRight, BookOpen, Headphones, MessagesSquare, Minus, PenLine } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { BandChart } from "../components/BandChart";
@@ -9,7 +9,7 @@ import { GoalCard } from "../components/GoalCard";
 import { OnlineClasses } from "../components/OnlineClasses";
 import { SkillBoard } from "../components/SkillBoard";
 import { recView } from "../components/recs";
-import { EmptyState, ErrorState, PageHeader, PageSkeleton, PartTag, useToast } from "../components/ui";
+import { EmptyState, ErrorState, PageSkeleton, PartTag, useToast } from "../components/ui";
 import { api } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { useCountUp, useDocumentTitle, useQuery } from "../lib/hooks";
@@ -83,8 +83,14 @@ export default function Dashboard() {
 
   return (
     <>
-      <PageHeader art="panel" title={t(greetingKey(), { name: first })} sub={summary}
-        actions={<Link className="btn btn-primary" to="/app/practice">{t("nav.startPractice")}</Link>} />
+      <header className="pic-hero hist-hero dash-hero">
+        <div className="pic-hero-text">
+          <h1>{t(greetingKey(), { name: first })}</h1>
+          <p>{summary}</p>
+          <Link className="btn btn-secondary" to="/app/practice">{t("nav.startPractice")}</Link>
+        </div>
+        <img src="/hero/dashboard.webp" width={1720} height={910} alt="" decoding="async" />
+      </header>
 
       {d.exam_review && <ExamReview days={d.exam_review.days_left} items={d.exam_review.items} />}
 
@@ -135,11 +141,6 @@ export default function Dashboard() {
             <div className="est-hero">
               <div className="estimate-empty">
                 <p>{t("dash.estimate.empty")}</p>
-                <ol className="est-steps">
-                  {([[Mic, "dash.estimate.step1"], [Sparkles, "dash.estimate.step2"], [TrendingUp, "dash.estimate.step3"]] as const).map(([Icon, k], i) => (
-                    <li key={k} style={{ ["--i" as string]: i }}><span aria-hidden="true"><Icon /></span>{t(k)}</li>
-                  ))}
-                </ol>
                 <Link className="btn btn-primary btn-lg" to="/app/practice?part=1">{t("dash.firstCta")}<ArrowRight className="flip" aria-hidden="true" /></Link>
               </div>
               <BandPath value={null} target={est.target} empty />

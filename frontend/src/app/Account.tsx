@@ -1,6 +1,7 @@
 import { CalendarClock, Gauge, KeyRound, ShieldCheck, SlidersHorizontal, Target, TriangleAlert, UserRound, Users } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import { PasswordStrength } from "../components/PasswordStrength";
 import { Field, Modal, PasswordInput, useAct, useToast } from "../components/ui";
 import { AvatarArt, AVATAR_KEYS } from "../components/AvatarArt";
 import { MyReview } from "../components/Reviews";
@@ -221,8 +222,11 @@ export default function Account() {
               </Field>
             ) : <p className="muted">{t("account.noPasswordYet")}</p>}
             <Field label={t("account.newPassword")} error={pwErr.next} hint={t("auth.passwordHint")}>
-              {({ id, describedBy, invalid }) => <PasswordInput id={id} autoComplete="new-password" value={pw.next}
-                onChange={(e) => setPw({ ...pw, next: e.target.value })} aria-invalid={invalid} aria-describedby={describedBy} />}
+              {({ id, describedBy, invalid }) => <>
+                <PasswordInput id={id} autoComplete="new-password" value={pw.next}
+                  onChange={(e) => setPw({ ...pw, next: e.target.value })} aria-invalid={invalid} aria-describedby={describedBy} />
+                <PasswordStrength value={pw.next} />
+              </>}
             </Field>
             <div><button type="submit" className="btn btn-secondary" disabled={savingPw}>{savingPw && <span className="spinner" aria-hidden="true" />}{hasPw ? t("account.changePassword") : t("account.setPassword")}</button></div>
           </form>

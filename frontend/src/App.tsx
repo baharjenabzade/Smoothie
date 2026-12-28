@@ -4,6 +4,7 @@ import { CrashGuard } from "./components/CrashGuard";
 import { Loader } from "./components/Loader";
 import { ErrorState, PageSkeleton, ToastProvider, useAct } from "./components/ui";
 import { AuthProvider, useAuth } from "./lib/auth";
+import { POSTS } from "./lib/blog";
 import { useI18n } from "./lib/i18n";
 import { pageOpened } from "./lib/monitor";
 import { PrefsProvider } from "./lib/prefs";
@@ -16,6 +17,7 @@ const Privacy = lazy(() => import("./pages/Privacy"));
 const About = lazy(() => import("./pages/About"));
 const HowItWorks = lazy(() => import("./pages/HowItWorks"));
 const Centers = lazy(() => import("./pages/Centers"));
+const Blog = lazy(() => import("./pages/Blog"));
 const LevelTest = lazy(() => import("./pages/LevelTest"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 const AppLayout = lazy(() => import("./app/AppLayout"));
@@ -54,9 +56,11 @@ const DESCRIPTIONS: Record<string, string> = {
   "/about": "اسموتی را یک معلم آیلتس ساخته تا بدون یک هفته انتظار بفهمی پاسخ اسپیکینگ و رایتینگت چقدر خوب است و کجایش ایراد دارد.",
   "/how-it-works": "ببین تمرین آیلتس در اسموتی چطور پیش می‌رود: مهارت را انتخاب کن، جواب بده، نمره هر معیار و اصلاح جمله‌هایت را بگیر و همان اشتباه‌ها را تمرین کن.",
   "/ielts-centers": "مراکز آیلتس در تهران، زنجان، اصفهان، مشهد و شیراز روی نقشه ایران: نشانی، تلفن، ساعت کاری و وضعیت برگزاری آزمون.",
+  "/blog": "نکته‌های کوتاه آیلتس از یک معلم: نمره اسپیکینگ، زمان‌بندی رایتینگ و اشتباه‌های رایج لیسنینگ.",
   "/level-test": "تعیین سطح رایگان انگلیسی با ۲۰ سؤال: سطحت را در مقیاس CEFR و نمره تقریبی آیلتست را همان لحظه ببین.",
   "/privacy": "اسموتی چه اطلاعاتی از تو نگه می‌دارد، برای چه کاری و چطور می‌توانی آن‌ها را ببینی یا پاک کنی.",
 };
+for (const p of POSTS) DESCRIPTIONS[`/blog/${p.slug}`] = p.excerpt.fa;
 const SITE_DESCRIPTION = document.querySelector('meta[name="description"]')?.getAttribute("content") ?? "";
 
 /** Canonical link and description of the page shown: index.html's fixed ones told search engines every page was the home page. */
@@ -136,6 +140,8 @@ export function App() {
                 <Route path="/about" element={<About />} />
                 <Route path="/how-it-works" element={<HowItWorks />} />
                 <Route path="/ielts-centers" element={<Centers />} />
+                <Route path="/blog" element={<Blog />} />
+                <Route path="/blog/:slug" element={<Blog />} />
                 <Route path="/level-test" element={<LevelTest />} />
                 <Route path="/app" element={<RequireAuth><AppLayout /></RequireAuth>}>
                   <Route index element={<Suspense fallback={<PageSkeleton />}><Dashboard /></Suspense>} />

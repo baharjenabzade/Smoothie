@@ -37,9 +37,8 @@
 .auth-head h1 { font-size: var(--fs-3xl); letter-spacing: -0.02em; line-height: 1.1; }
 .auth-switch { font-size: var(--fs-sm); color: var(--ink-2); text-align: center; }
 
-/* slightly roomier fields and buttons than the app's own */
-.auth-form .input { height: 48px; border-radius: var(--r-md); }
-.auth-form .btn-lg { border-radius: var(--r-md); }
+/* slightly roomier fields than the app's own */
+.auth-form .input { height: 50px; }
 .auth-form .btn-primary svg { transition: transform 200ms var(--ease); }
 .auth-form .btn-primary:hover:not(:disabled) svg { transform: translateX(3px); }
 :dir(rtl) .auth-form .btn-primary:hover:not(:disabled) svg { transform: translateX(-3px) scaleX(-1); }

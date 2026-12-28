@@ -2,8 +2,8 @@ import { ArrowUpRight, Ban, Check, MessagesSquare, Plus, ShieldCheck, Users, X }
 import { useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { NewSessionForm, PersonCard } from "../components/Community";
-import { clubPhoto, Cover, Illo } from "../components/Illustrations";
-import { ConfirmDialog, EmptyState, ErrorState, Field, Modal, PageSkeleton, Skeleton, useToast } from "../components/ui";
+import { clubPhoto, Cover } from "../components/Illustrations";
+import { ConfirmDialog, ErrorState, Field, Modal, PageSkeleton, Skeleton, StartCards, useToast } from "../components/ui";
 import { api } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { useDocumentTitle, useQuery } from "../lib/hooks";
@@ -253,12 +253,20 @@ function SessionsTab() {
   const [creating, setCreating] = useState(false);
   return (
     <>
-      <div className="row-between" style={{ marginBottom: 16 }}>
-        <span />
-        <button type="button" className="btn btn-primary" onClick={() => setCreating(true)}><Plus />{t("sessions.new")}</button>
-      </div>
+      {!!rooms.data?.length && (
+        <div className="row-between" style={{ marginBottom: 16 }}>
+          <span />
+          <button type="button" className="btn btn-primary" onClick={() => setCreating(true)}><Plus />{t("sessions.new")}</button>
+        </div>
+      )}
       {rooms.error ? <ErrorState error={rooms.error} onRetry={rooms.reload} /> : !rooms.data ? <Skeleton h={160} r={14} /> :
-        rooms.data.length === 0 ? <EmptyState art={<Illo name="bubble" size={150} />} title={t("sessions.empty")} /> : <RoomList rooms={rooms.data} />}
+        rooms.data.length === 0 ? (
+          <StartCards title={t("sessions.empty")} body={t("sessions.emptyBody")} items={[
+            { tone: "sun", label: t("sessions.new"), sub: t("sessions.start.new"), onClick: () => setCreating(true) },
+            { tone: "peach", label: t("partners.optIn.title"), sub: t("sessions.start.partner"), to: "/app/clubs?tab=partners" },
+            { tone: "lilac", label: t("sessions.start.club"), sub: t("sessions.start.clubSub"), to: "/app/clubs" },
+          ]} />
+        ) : <RoomList rooms={rooms.data} />}
       <Modal open={creating} onClose={() => setCreating(false)} wide>
         {creating && <NewSessionForm onCancel={() => setCreating(false)} />}
       </Modal>

@@ -38,7 +38,7 @@ export function SkillBoard({ d, picked, onPick }: { d: Pick<Dashboard, "overall"
   const overall = useCountUp(d.overall.band, 1200);
 
   return (
-    <section className={`skillboard ${focus ? "has-focus" : ""}`} aria-labelledby="sk-h">
+    <section className={`skillboard ${onPick ? "" : "is-dash"} ${focus ? "has-focus" : ""}`} aria-labelledby="sk-h">
       <div className="sk-dial">
         <svg viewBox="0 0 140 140" aria-hidden="true">
           {SKILLS.map((s, i) => {
@@ -67,7 +67,7 @@ export function SkillBoard({ d, picked, onPick }: { d: Pick<Dashboard, "overall"
             <li key={id} className={`sk-tile sk-${id}`} style={{ ["--i" as string]: i }}
               onMouseEnter={() => setFocus(id)} onMouseLeave={() => setFocus(null)} onFocus={() => setFocus(id)} onBlur={() => setFocus(null)}>
               {wrap(id, to, <>
-                <span className="sk-icon" aria-hidden="true"><Icon /></span>
+                {onPick && <span className="sk-icon" aria-hidden="true"><Icon /></span>}
                 <span className="sk-name">{t(`sim.skill.${id}` as Key)}</span>
                 {s.band !== null ? (
                   <>

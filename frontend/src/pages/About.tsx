@@ -29,7 +29,7 @@ const COPY = {
     who: "I'm Bahar, an IELTS teacher based in Iran. I built Smoothie for my learners, and for every learner who has finished a Part 2 answer and wondered, \"was that good?\". It's in open beta, everything is unlocked, and your feedback shapes what comes next.",
     cta: "Start practising", rate: "Tell us what you think",
     hint: "Drag to swing · tap to flip",
-    labels: { id: "ID", location: "Location", since: "Since", visit: "Visit the app", connect: "Connect", signature: "Founder", flip: "Bahar's ID card. Press Enter to flip it." },
+    labels: { location: "Location", overall: "IELTS", speaking: "Speaking", writing: "Writing", visit: "Visit the app", connect: "Connect", signature: "Founder", flip: "Bahar's ID card. Press Enter to flip it." },
     pillars: ["Speak", "Write", "Grow"] as [string, string, string],
   },
   fa: {
@@ -50,7 +50,7 @@ const COPY = {
     who: "من بهار هستم، معلم آیلتس در ایران. اسموتی را اول برای شاگردهای خودم ساختم؛ برای همان لحظه‌ای که پارت ۲ را تمام می‌کنی و از خودت می‌پرسی «خوب بود؟». الان نسخه آزمایشی است و همه امکاناتش رایگان باز است. هر نظری بدهی، در قدم بعدی اسموتی اثر دارد.",
     cta: "شروع تمرین", rate: "نظرت را به ما بگو",
     hint: "بکش تا تاب بخورد · بزن تا برگردد",
-    labels: { id: "شناسه", location: "محل", since: "از", visit: "ورود به اسموتی", connect: "ارتباط", signature: "بنیان‌گذار", flip: "کارت شناسایی بهار. برای برگرداندن Enter بزن." },
+    labels: { location: "محل", overall: "آیلتس", speaking: "اسپیکینگ", writing: "رایتینگ", visit: "ورود به اسموتی", connect: "ارتباط", signature: "بنیان‌گذار", flip: "کارت شناسایی بهار. برای برگرداندن Enter بزن." },
     pillars: ["Speak", "Write", "Grow"] as [string, string, string],
   },
 };
@@ -78,7 +78,7 @@ export default function About() {
             <div className="about-lanyard">
               <IdCardLanyard name="Bahar" role="IELTS teacher & founder" location="Iran" idNumber="SM-0001" since="11 / 2026"
                 site={{ label: "baharjbz-smoothie.hf.space", href: "/app" }} githubUrl="https://github.com/baharjenabzade"
-                pillars={c.pillars} hint={c.hint} labels={c.labels} />
+                pillars={c.pillars} scores={{ overall: "8", speaking: "8.5", writing: "7.5" }} hint={c.hint} labels={c.labels} />
             </div>
           </div>
         </section>

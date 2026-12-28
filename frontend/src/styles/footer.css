@@ -22,7 +22,7 @@ main:not(:has(.final)) + .sf { margin-top: calc(-1 * var(--crest)); padding-top:
 .sf-join input::placeholder { color: var(--ink-2); opacity: 1; }
 .sf-join button[type="submit"], .sf .sf-go { border: 1px solid var(--peach); background: var(--peach); color: var(--ink-brand); border-radius: 12px; font: inherit; font-size: 13px; font-weight: 600;
   line-height: 24px; padding: 8px 16px; cursor: pointer; transition: color .3s, background .3s, border-color .3s; }
-.sf-join button[type="submit"] { position: absolute; right: 7px; top: 7px; }  /* the field is always left-to-right */
+.sf-join button[type="submit"] { position: absolute; right: 6px; top: 6px; min-height: 44px; }  /* the field is always left-to-right */
 .sf-join button[type="submit"]:hover { background: transparent; border-color: var(--sf-ink); color: var(--sf-ink); }
 .sf .sf-go { display: inline-block; font-size: 15px; }
 .sf-err { margin: 8px 0 0; font-size: 14px; font-weight: 600; color: var(--danger); }

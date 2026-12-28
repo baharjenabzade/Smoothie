@@ -7,9 +7,10 @@
   font-weight: 560; font-size: var(--fs-sm); line-height: 1; white-space: nowrap;
   text-decoration: none; cursor: pointer; user-select: none;
   transition: background-color var(--dur) var(--ease), border-color var(--dur) var(--ease),
-    color var(--dur) var(--ease), transform 120ms var(--ease);
+    color var(--dur) var(--ease), translate 120ms var(--ease);
 }
-.btn:active:not(:disabled) { transform: translateY(1px); }
+/* every button gives way a little when pressed; "translate" leaves an element's own transform alone */
+.btn:active:not(:disabled), :is(.seg button, button.chip, .level-chip, .deck-tab, .deck-pause, .hl-pen, .bk-hour, .bk-day, .avatar-opt, .sf-join button):active:not(:disabled) { translate: 0 1px; }
 .btn:disabled, .btn[aria-disabled="true"] { opacity: 0.55; cursor: not-allowed; }
 .btn svg { width: 18px; height: 18px; flex: none; }
 :dir(rtl) .btn .flip { transform: scaleX(-1); }
@@ -60,7 +61,7 @@
 
 .input-wrap { position: relative; }
 .input-wrap .input { padding-inline-end: 44px; }
-.input-wrap .btn-icon { position: absolute; inset-inline-end: 2px; top: 50%; transform: translateY(-50%); --btn-h: 40px; }
+.input-wrap .btn-icon { position: absolute; inset-inline-end: 2px; inset-block: 0; margin-block: auto; --btn-h: 40px; height: var(--btn-h); }
 .input-wrap .input::-ms-reveal, .input-wrap .input::-ms-clear { display: none; } /* Edge adds its own eye button */
 
 .check { display: inline-flex; align-items: center; gap: var(--s-2); cursor: pointer; font-size: var(--fs-sm); }
@@ -244,10 +245,11 @@ dialog.dialog[open] { animation: dialog-in 200ms var(--ease); }
 
 /* ---------- touch screens: 44px minimum targets (WCAG 2.5.5 / platform guidance) ---------- */
 @media (pointer: coarse) {
-  .btn-sm, .btn-icon.btn-sm { --btn-h: 44px; }
-  .seg button { min-height: 42px; }
-  button.chip, .chip button { min-height: 40px; }
-  .level-chip { height: 44px; min-width: 44px; }
+  .btn, .btn-sm, .btn-icon.btn-sm { --btn-h: 44px; }
+  .btn-lg { --btn-h: 50px; }
+  .seg button, button.chip, .chip button { min-height: 44px; }
+  .wcheck-more summary, button.hl-pen { min-height: 44px; align-content: center; }
+  button.level-chip { height: 44px; min-width: 44px; }
   .link-btn { padding-block: 10px; }
   .btn, .seg button, button.chip, .xcard-hit { touch-action: manipulation; }
 }

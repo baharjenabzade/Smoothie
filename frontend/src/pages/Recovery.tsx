@@ -2,6 +2,7 @@ import { AlertCircle, ArrowRight, MailCheck } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { AuthShell } from "../components/AuthShell";
+import { PasswordStrength } from "../components/PasswordStrength";
 import { Field, PasswordInput } from "../components/ui";
 import { api, ApiError } from "../lib/api";
 import { useAuth } from "../lib/auth";
@@ -74,8 +75,11 @@ export default function Recovery({ mode }: { mode: "forgot" | "reset" }) {
                   <input id={id} name="email" type="email" className="input" dir="ltr" autoComplete="email" inputMode="email"
                     value={value} onChange={(e) => setValue(e.target.value)} aria-invalid={invalid} aria-describedby={describedBy} />
                 ) : (
-                  <PasswordInput id={id} name="password" autoComplete="new-password" value={value}
-                    onChange={(e) => setValue(e.target.value)} aria-invalid={invalid} aria-describedby={describedBy} />
+                  <>
+                    <PasswordInput id={id} name="password" autoComplete="new-password" value={value}
+                      onChange={(e) => setValue(e.target.value)} aria-invalid={invalid} aria-describedby={describedBy} />
+                    <PasswordStrength value={value} />
+                  </>
                 )}
               </Field>
               <button className="btn btn-primary btn-lg btn-block" type="submit" disabled={busy}>

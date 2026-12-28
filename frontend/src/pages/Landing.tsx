@@ -7,12 +7,15 @@ import { Intro, shouldPlayIntro } from "../components/Intro";
 import { HeroTitle } from "../components/HeroTitle";
 import { Faq } from "../components/Faq";
 import { FinalCta } from "../components/FinalCta";
+import { PostCards } from "../components/PostCards";
 import { LandingReviews } from "../components/Reviews";
 import { LiquidMetalButton } from "../components/LiquidMetalButton";
 import { ExpandingCards } from "../components/ExpandingCards";
+import { Welcome } from "../components/Welcome";
 import { ToolCards } from "../components/ToolCards";
 import { ScrollPath } from "../components/ScrollPath";
 import { useAuth } from "../lib/auth";
+import { POSTS } from "../lib/blog";
 import { useDocumentTitle } from "../lib/hooks";
 import { useI18n } from "../lib/i18n";
 import "../styles/landing.css";
@@ -32,7 +35,7 @@ export function Landing() {
 
   return (
     <div className="landing">
-      {intro && <Intro onDone={endIntro} />}
+      {intro ? <Intro onDone={endIntro} /> : <Welcome />}
       <a className="skip-link" href="#main">{t("nav.skip")}</a>
       <SiteNav />
       <main id="main">
@@ -96,6 +99,22 @@ export function Landing() {
 
         <Band tone="plain">
           <LandingReviews />
+        </Band>
+
+        <Band tone="sun">
+          <section id="blog" className="section wrap">
+            <div className="blog-top">
+              <div className="section-intro">
+                <h2 className="section-title">{t("blog.title")}</h2>
+                <p className="muted">{t("blog.sub")}</p>
+              </div>
+              <Link className="btn btn-secondary" to="/blog" onClick={() => window.scrollTo({ top: 0, behavior: "instant" })}>{t("blog.all")}</Link>
+            </div>
+            <PostCards posts={POSTS.slice(0, 3)} feature />
+          </section>
+        </Band>
+
+        <Band tone="plain">
           <Faq ids={[1, 2, 5, 6, 10]} />
         </Band>
         </div>

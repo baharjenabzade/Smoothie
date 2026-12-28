@@ -14,7 +14,7 @@ export function SiteNav() {
   const path = useLocation().pathname;
   const home = path === "/";   // on other pages the section link points back to the homepage
   const btnRef = useRef<HTMLButtonElement>(null);
-  const pages: [string, Key][] = [["/how-it-works", "landing.nav.how"], ["/ielts-centers", "centers.nav"], ["/about", "landing.footer.about"]];
+  const pages: [string, Key][] = [["/how-it-works", "landing.nav.how"], ["/ielts-centers", "centers.nav"], ["/blog", "blog.title"], ["/about", "landing.footer.about"]];
   const go = () => { setOpen(false); window.scrollTo(0, 0); };   // the router would keep this page's scroll position
 
   useEffect(() => {

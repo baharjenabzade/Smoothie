@@ -15,12 +15,14 @@ export interface IdCardProps {
   site: { label: string; href: string };
   githubUrl?: string;
   pillars: [string, string, string];
+  /** the owner's own IELTS bands */
+  scores: { overall: string; speaking: string; writing: string };
   hint: string;
   /** visible labels on the card, so they can follow the page language */
-  labels: { id: string; location: string; since: string; visit: string; connect: string; signature: string; flip: string };
+  labels: { location: string; overall: string; speaking: string; writing: string; visit: string; connect: string; signature: string; flip: string };
 }
 
-export function IdCardLanyard({ name, role, location, idNumber, since, site, githubUrl, pillars, hint, labels }: IdCardProps) {
+export function IdCardLanyard({ name, role, location, idNumber, since, site, githubUrl, pillars, scores, hint, labels }: IdCardProps) {
   const sceneRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
@@ -185,9 +187,10 @@ export function IdCardLanyard({ name, role, location, idNumber, since, site, git
             <p className="idc-role">{role}</p>
             <div className="idc-divider" />
             <dl className="idc-rows">
-              <div><dt>{labels.id}</dt><dd>{idNumber}</dd></div>
               <div><dt>{labels.location}</dt><dd>{location}</dd></div>
-              <div><dt>{labels.since}</dt><dd>{since}</dd></div>
+            </dl>
+            <dl className="idc-scores">
+              {(["overall", "speaking", "writing"] as const).map((k) => <div key={k}><dt>{labels[k]}</dt><dd>{scores[k]}</dd></div>)}
             </dl>
             <div className="idc-footer">Speak<i>·</i>Write<i>·</i>Grow</div>
           </div>

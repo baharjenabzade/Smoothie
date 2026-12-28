@@ -21,6 +21,11 @@
 [data-theme="dark"] .nav-auth { background: var(--surface-2); }
 .show-sm { display: none; }
 
+/* six links and three buttons in a narrow window: the logo already leads home */
+@media (min-width: 1024px) and (max-width: 1199px) {
+  .site-links { gap: 2px; }
+  .site-links > a[href="/"] { display: none; }
+}
 @media (max-width: 1023px) {
   .hide-sm { display: none; }
   .show-sm { display: inline-flex; }
@@ -103,9 +108,11 @@
 /* ---------- sections ---------- */
 .how-head { position: relative; display: grid; align-content: center; min-height: inherit; }
 .how-head > div { display: grid; gap: var(--s-4); width: 46%; margin-inline-end: auto; }
-.how-head h1 { color: #fbf6ee; font-size: clamp(2.25rem, 1.1rem + 3.4vw, 4.25rem); line-height: 1.12; text-wrap: balance; text-shadow: 0 3px 14px rgb(20 10 60 / .45); }
+.how-head h1 { color: #231f42; font-size: clamp(2.25rem, 1.1rem + 3.4vw, 4.25rem); line-height: 1.12; text-wrap: balance; }
+[data-theme="dark"] .how-head h1 { color: #fbf6ee; text-shadow: 0 3px 14px rgb(20 10 60 / .45); }
+[data-theme="dark"] .how-head p { color: #ffc9ae; }
 :lang(fa) .how-head h1 { line-height: 1.4; }
-.how-head p { color: #ffc9ae; font-size: var(--fs-lg); line-height: 1.7; }
+.how-head p { color: #4a4468; font-size: var(--fs-lg); line-height: 1.7; }
 .section { padding-block: clamp(48px, 6.4vw, 84px); border-top: 1px solid var(--line); }
 .section-title { font-size: clamp(1.625rem, 1.35rem + 0.9vw, 2.125rem); max-width: 22ch; }
 .section-intro { display: grid; gap: var(--s-3); max-width: 60ch; }
@@ -1093,8 +1100,9 @@ mark.hw-link { background: linear-gradient(var(--mk-link), var(--mk-link)) no-re
 @media (prefers-reduced-motion: reduce) { .fc-gradient { transition: none; } }
 /* ---------- how it works: one colour per section, joined by the logo's wave ---------- */
 /* the user's picture fills the header; the words on it are real text. It is drawn for right-to-left, so English mirrors it. */
-.how-top { position: relative; isolation: isolate; overflow: hidden; background: #33216c; margin-top: -60px; min-height: clamp(440px, 49vw, 860px); }   /* 60px: runs up under the top bar */
+.how-top { position: relative; isolation: isolate; overflow: hidden; background: #fdf1ea; margin-top: -60px; min-height: clamp(440px, 49vw, 860px); }   /* 60px: runs up under the top bar */
 .how-top > img { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 70%; }
+[data-theme="dark"] .how-top { background: #33216c; }
 [dir="ltr"] .how-top > img { transform: scaleX(-1); }
 @media (max-width: 699px) {   /* the words first, then the picture's mascot half */
   .how-top { min-height: 0; padding-top: 60px; }
@@ -1107,6 +1115,8 @@ mark.hw-link { background: linear-gradient(var(--mk-link), var(--mk-link)) no-re
 .how-band-lilac { --band: var(--accent-soft); }
 .how-band-violet { --band: #ddd6ff; }
 [data-theme="dark"] .how-band-violet { --band: #5a2352; }
+.how-band-sun { --band: #ffdf94; }
+[data-theme="dark"] .how-band-sun { --band: #332a70; }
 .how-band:last-child { padding-bottom: var(--crest); }   /* the closing section overlaps this much */
 .how-band::before { content: ""; position: absolute; inset-inline: 0; bottom: calc(100% - 1px); height: clamp(28px, 4.5vw, 60px); background: var(--band); pointer-events: none;
   -webkit-mask: var(--wave) 0 0 / 100% 100% no-repeat; mask: var(--wave) 0 0 / 100% 100% no-repeat;
@@ -1148,3 +1158,9 @@ mark.hw-link { background: linear-gradient(var(--mk-link), var(--mk-link)) no-re
 @keyframes how-in { from { opacity: 0; translate: 0 24px; } }
 @keyframes how-rise { from { opacity: 0; translate: 0 48px; } }
 @keyframes how-fade { from { opacity: 0; } }
+
+/* fingers need 44px, also where the narrow layout above makes these smaller */
+@media (pointer: coarse) {
+  .deck-tab, .ft-btn { min-height: 44px; align-content: center; }
+  .deck-pause { width: 44px; height: 44px; }
+}
