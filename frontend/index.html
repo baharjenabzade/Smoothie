@@ -29,6 +29,10 @@
           if (p.lang === "en") { document.documentElement.lang = "en"; document.documentElement.dir = "ltr"; }
           // First visit of this tab on the homepage: hold the page under the intro curtain from the first frame.
           if (location.pathname === "/" && !sessionStorage.getItem("smoothie:intro-seen")) document.documentElement.classList.add("intro-on");
+          // The level picture for newcomers: fetched now, so it is ready when its window opens (Welcome, Onboarding).
+          if ((location.pathname === "/" && !localStorage.getItem("smoothie:welcomed")) || location.pathname === "/register") {
+            var l = document.createElement("link"); l.rel = "preload"; l.as = "image"; l.href = "/welcome-ice.webp"; document.head.appendChild(l);
+          }
         } catch (e) {}
       })();
     </script>

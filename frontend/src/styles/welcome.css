@@ -1,11 +1,12 @@
 /* first visit: the picture on top with a curved edge, then one clear next step */
-dialog.dialog:has(.welcome) { width: min(420px, calc(100vw - 32px)); border: 0; border-radius: 30px; overflow: hidden; }
-.dialog-body:has(.welcome) { padding: 0; max-height: min(92dvh, 780px); }
+dialog.dialog:has(.welcome, .onb) { width: min(420px, calc(100vw - 32px)); border: 0; border-radius: 30px; overflow: hidden; }
+.dialog-body:has(.welcome, .onb) { padding: 0; max-height: min(92dvh, 780px); }
 .welcome { position: relative; display: grid; justify-items: center; gap: var(--s-3); padding: 0 var(--s-6) var(--s-6); text-align: center; }
 .welcome > img { display: block; width: calc(100% + 2 * var(--s-6)); max-width: none; height: auto; max-height: 44dvh; object-fit: cover; object-position: 50% 40%; margin-bottom: var(--s-2); clip-path: ellipse(92% 100% at 50% 0); }
 .welcome h2 { font-size: var(--fs-2xl); line-height: 1.4; text-wrap: balance; }
 .welcome p { margin: 0; color: var(--ink-2); line-height: 1.8; }
 .welcome .btn-block { margin-top: var(--s-3); }
+.welcome .welcome-later { margin-top: calc(-1 * var(--s-2)); }
 .welcome .welcome-alt { font-size: var(--fs-sm); }
 .welcome-x { position: absolute; z-index: 1; top: 14px; inset-inline-end: 14px; border-radius: 50%; background: rgb(255 255 255 / 0.8); color: #231f42; }
 .welcome-x:hover { background: #fff; }
