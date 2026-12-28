@@ -63,6 +63,9 @@ function Booking({ s, journey, connected, onPay, onLetGo }: { s: MockSlot; journ
   const time = useSlotTime();
   return (
     <li className={`bk-mine is-${s.status}`}>
+      {s.status === "done" && s.bands && (
+        <p className="bk-score"><b className="band">{fmt.band(s.bands.overall)}</b><span>{t("mock.overall")}</span></p>
+      )}
       <div className="bk-mine-text">
         <span className="badge">{t(`mock.state.${s.status}` as Key)}</span>
         <b>{time.full(s.starts_at)}</b>
@@ -71,13 +74,6 @@ function Booking({ s, journey, connected, onPay, onLetGo }: { s: MockSlot; journ
             : s.status === "done" ? t("mock.done.body") : t(s.link ? "mock.booked.link" : "mock.booked.noLink")}
         </p>
       </div>
-      {s.status === "done" && s.bands && (
-        <dl className="bk-bands">
-          {(["overall", ...CRITS] as const).map((k) => (
-            <div key={k}><dt>{t(k === "overall" ? "mock.overall" : `crit.short.${k}` as Key)}</dt><dd className="band">{fmt.band(s.bands![k])}</dd></div>
-          ))}
-        </dl>
-      )}
       <div className="row">
         {s.status === "held" && <>
           {connected ? <button type="button" className="btn btn-primary" onClick={onPay}>{t("mock.pay")}</button>
@@ -89,6 +85,13 @@ function Booking({ s, journey, connected, onPay, onLetGo }: { s: MockSlot; journ
         )}
         {s.status === "done" && <a className="btn btn-primary" href={api.mockEvaluationUrl(s.id)} download><Download aria-hidden="true" />{t("mock.download")}</a>}
       </div>
+      {s.status === "done" && s.bands && (
+        <dl className="bk-bands">
+          {CRITS.map((k) => (
+            <div key={k} style={{ ["--v" as string]: s.bands![k] / 9 }}><dt>{t(`crit.short.${k}` as Key)}</dt><dd className="band">{fmt.band(s.bands![k])}</dd></div>
+          ))}
+        </dl>
+      )}
       {journey && <Journey s={s} />}
     </li>
   );

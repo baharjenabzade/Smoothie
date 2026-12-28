@@ -1,4 +1,4 @@
-import { ArrowUpRight, Ban, Check, MessagesSquare, Plus, ShieldCheck, Users, X } from "lucide-react";
+import { ArrowUpRight, Check, MessagesSquare, Plus, ShieldCheck, Users, X } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { NewSessionForm, PersonCard } from "../components/Community";
@@ -138,13 +138,11 @@ function PartnersTab() {
       {ps.data && ps.data.incoming.length > 0 && (
         <section>
           <h2 className="h-sec">{t("partners.incoming")}</h2>
-          <div className="people">
+          <div className="people-rows">
             {ps.data.incoming.map((r) => (
-              <PersonCard key={r.request_id} u={r.user}>
-                {r.message && <p className="person-msg" dir="auto">“{r.message}”</p>}
-                <button type="button" className="btn btn-primary btn-sm" onClick={() => act(() => api.respondPartner(r.request_id, "accept"), "partners.accepted")}><Check />{t("partners.accept")}</button>
-                <button type="button" className="btn btn-quiet btn-sm" onClick={() => act(() => api.respondPartner(r.request_id, "decline"))}><X />{t("partners.decline")}</button>
-                <button type="button" className="btn btn-quiet btn-sm" onClick={() => setBlocking(r.user)}><Ban />{t("partners.block")}</button>
+              <PersonCard key={r.request_id} u={r.user} tone="sun" message={r.message} more={[{ label: t("partners.block"), onClick: () => setBlocking(r.user) }]}>
+                <button type="button" className="btn btn-primary" onClick={() => act(() => api.respondPartner(r.request_id, "accept"), "partners.accepted")}><Check />{t("partners.accept")}</button>
+                <button type="button" className="btn btn-secondary" onClick={() => act(() => api.respondPartner(r.request_id, "decline"))}><X />{t("partners.decline")}</button>
               </PersonCard>
             ))}
           </div>
@@ -154,12 +152,13 @@ function PartnersTab() {
       <section>
         <h2 className="h-sec">{t("partners.mine")}</h2>
         {!ps.data ? <Skeleton h={120} r={14} /> : ps.data.partners.length === 0 ? <p className="muted">{t("partners.mineEmpty")}</p> : (
-          <div className="people">
+          <div className="people-rows">
             {ps.data.partners.map((r) => (
-              <PersonCard key={r.request_id} u={r.user}>
-                <button type="button" className="btn btn-primary btn-sm" onClick={() => setSession([r.user.id])}><MessagesSquare />{t("partners.practise")}</button>
-                <button type="button" className="btn btn-quiet btn-sm" onClick={() => act(() => api.removePartner(r.user.id))}>{t("partners.remove")}</button>
-                <button type="button" className="btn btn-quiet btn-sm" onClick={() => setBlocking(r.user)}><Ban />{t("partners.block")}</button>
+              <PersonCard key={r.request_id} u={r.user} tone="lilac" more={[
+                { label: t("partners.remove"), onClick: () => act(() => api.removePartner(r.user.id)) },
+                { label: t("partners.block"), onClick: () => setBlocking(r.user) },
+              ]}>
+                <button type="button" className="btn btn-primary" onClick={() => setSession([r.user.id])}><MessagesSquare />{t("partners.practise")}</button>
               </PersonCard>
             ))}
           </div>
@@ -179,7 +178,7 @@ function PartnersTab() {
         ) : sug.data.items.length === 0 ? <p className="muted">{t("partners.suggestionsEmpty")}</p> : (
           <div className="people">
             {sug.data.items.map((u) => (
-              <PersonCard key={u.id} u={u}>
+              <PersonCard key={u.id} u={u} compact>
                 <button type="button" className="btn btn-primary btn-sm" onClick={() => setReqTo(u)}>{t("partners.request")}</button>
               </PersonCard>
             ))}
@@ -190,10 +189,10 @@ function PartnersTab() {
       {ps.data && ps.data.sent.length > 0 && (
         <section>
           <h2 className="h-sec">{t("partners.outgoing")}</h2>
-          <div className="people">
+          <div className="people-rows">
             {ps.data.sent.map((r) => (
               <PersonCard key={r.request_id} u={r.user}>
-                <button type="button" className="btn btn-quiet btn-sm" onClick={() => act(() => api.respondPartner(r.request_id, "withdraw"))}>{t("partners.withdraw")}</button>
+                <button type="button" className="btn btn-secondary" onClick={() => act(() => api.respondPartner(r.request_id, "withdraw"))}>{t("partners.withdraw")}</button>
               </PersonCard>
             ))}
           </div>

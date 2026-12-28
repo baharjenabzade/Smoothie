@@ -1,6 +1,6 @@
 import { AvatarArt, AVATARS } from "./AvatarArt";
-import { Flag } from "lucide-react";
-import { useState, type FormEvent, type ReactNode } from "react";
+import { Flag, MoreHorizontal } from "lucide-react";
+import { useState, type FormEvent, type ReactNode, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { api } from "../lib/api";
 import { useQuery } from "../lib/hooks";
@@ -16,23 +16,38 @@ export function Avatar({ name, size = 36, avatar }: { name: string; size?: numbe
   return <span className="avatar-c" style={{ width: size, height: size, background: hue }} aria-hidden="true">{initials}</span>;
 }
 
-export function PersonCard({ u, children }: { u: PublicUser; children?: ReactNode }) {
+/** The rarely used, hard-to-undo actions, kept out of the way behind three dots. */
+function MoreMenu({ label, items }: { label: string; items: { label: string; onClick: () => void }[] }) {
+  const ref = useRef<HTMLDetailsElement>(null);
+  const close = () => { if (ref.current) ref.current.open = false; };
+  return (
+    <details ref={ref} className="person-more" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) close(); }}
+      onKeyDown={(e) => { if (e.key === "Escape") { close(); ref.current?.querySelector("summary")?.focus(); } }}>
+      <summary aria-label={label}><MoreHorizontal aria-hidden="true" /></summary>
+      <div>{items.map((i) => <button key={i.label} type="button" onClick={() => { close(); i.onClick(); }}>{i.label}</button>)}</div>
+    </details>
+  );
+}
+
+export function PersonCard({ u, tone, compact, message, more, children }: {
+  u: PublicUser; tone?: "sun" | "lilac" | "peach"; compact?: boolean; message?: string; more?: { label: string; onClick: () => void }[]; children?: ReactNode;
+}) {
   const { t, fmt } = useI18n();
   return (
-    <article className="person">
-      <div className="person-top">
-        <Avatar name={u.name} avatar={u.avatar} size={44} />
-        <div className="person-id">
-          <b>{u.name}</b>
-          <span className="subtle">
-            {t("partners.target", { band: fmt.band(u.target_band) })}
-            {u.band !== null && <> · {t("partners.band", { band: fmt.band(u.band) })}</>}
-          </span>
-        </div>
+    <article className={`person ${compact ? "is-compact" : ""}`} data-tone={tone}>
+      <Avatar name={u.name} avatar={u.avatar} size={compact ? 56 : 72} />
+      <div className="person-main">
+        <h3><bdi>{u.name}</bdi></h3>
+        <ul className="person-tags">
+          <li>{t("partners.target", { band: fmt.band(u.target_band) })}</li>
+          {u.band !== null && <li>{t("partners.band", { band: fmt.band(u.band) })}</li>}
+          {u.shared_club && <li>{t("partners.sharedClub")}</li>}
+        </ul>
+        {u.bio && <p className="person-bio"><bdi>{u.bio}</bdi></p>}
+        {message && <p className="person-msg"><bdi>{message}</bdi></p>}
       </div>
-      {u.bio && <p className="person-bio" dir="auto">{u.bio}</p>}
-      {u.shared_club && <span className="chip">{t("partners.sharedClub")}</span>}
       {children && <div className="person-actions">{children}</div>}
+      {more && <MoreMenu label={t("partners.more", { name: u.name })} items={more} />}
     </article>
   );
 }
