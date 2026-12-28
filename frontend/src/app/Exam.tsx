@@ -8,7 +8,6 @@ import { api, ApiError } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { useDocumentTitle, useQuery } from "../lib/hooks";
 import { useI18n } from "../lib/i18n";
-import { sentences, speak, stopSpeaking, ttsSupported } from "../lib/speech";
 import { words } from "../lib/writingChecks";
 import type { SimGroup, SimMark, SimPaper as SimPaperT, SimPart, SimResult, SimTest, WritingAnswer } from "../lib/types";
 import "../styles/exam.css";
@@ -215,41 +214,28 @@ function Group({ g, answers, set, marks, current, onFocus }: {
 }
 
 /* ---------------------------------------------------------------- listening audio */
-function useListening(parts: SimPart[], mode: Mode, onPart: (i: number) => void) {
+function useListening(parts: SimPart[], onPart: (i: number) => void) {
   const [playing, setPlaying] = useState<number | null>(null);
   const run = useRef(0);
   const file = useRef<HTMLAudioElement | null>(null);
-  // a licensed recording (Cambridge) plays as it is: it carries its own announcements and reading time
-  const playFile = (url: string) => new Promise<void>((done) => {
+  // a recording carries its own announcements and reading time; from `start` it goes straight to the talk
+  const playFile = (url: string, start = 0) => new Promise<void>((done) => {
     const a = file.current ?? (file.current = new Audio());
     a.onended = a.onerror = a.onpause = () => done();
     a.src = url;
+    a.currentTime = start;
     a.play().catch(() => done());
   });
-  const halt = () => { file.current?.pause(); stopSpeaking(); };
-  const say = (text: string, voice: number) => new Promise<void>((done) => { if (!speak(text, { voiceIndex: voice, onEnd: done, rate: 0.95 })) done(); });
+  const halt = () => { file.current?.pause(); };
   const wait = (ms: number, id: number) => new Promise<void>((done) => { const h = setInterval(() => { if (run.current !== id) { clearInterval(h); done(); } }, 200); setTimeout(() => { clearInterval(h); done(); }, ms); });
 
   const playPart = useCallback(async (i: number, id: number, intro: boolean) => {
     const p = parts[i];
-    const nums = partNumbers(p);
     setPlaying(i);
     onPart(i);
-    if (p.audio_url) {
-      await playFile(p.audio_url);
-      return run.current === id;
-    }
-    if (intro) {
-      await say(`${p.title}. You will now hear part ${i + 1}. First, you have some time to look at questions ${nums[0]} to ${nums[nums.length - 1]}.`, 1);
-      await wait(mode === "exam" ? 20000 : 3000, id);
-    }
-    for (const line of p.script ?? []) {
-      for (const s of sentences(line.text)) { if (run.current !== id) return false; await say(s, line.voice); }
-    }
-    if (run.current !== id) return false;
-    await say(`That is the end of part ${i + 1}.`, 1);
-    return true;
-  }, [parts, mode, onPart]);
+    if (p.audio_url) await playFile(p.audio_url, intro ? 0 : p.audio_start);
+    return run.current === id;
+  }, [parts, onPart]);
 
   const playAll = useCallback(async () => {
     const id = ++run.current;
@@ -257,10 +243,7 @@ function useListening(parts: SimPart[], mode: Mode, onPart: (i: number) => void)
       if (!(await playPart(i, id, true)) || run.current !== id) return;
       await wait(5000, id);
     }
-    if (run.current === id) {
-      if (!parts.some((p) => p.audio_url)) await say("That is the end of the listening test. You now have two minutes to check your answers.", 1);
-      setPlaying(null);
-    }
+    if (run.current === id) setPlaying(null);
   }, [parts, playPart]);
 
   const playOne = useCallback(async (i: number) => {
@@ -271,7 +254,7 @@ function useListening(parts: SimPart[], mode: Mode, onPart: (i: number) => void)
   }, [playPart]);
 
   const stop = useCallback(() => { run.current++; halt(); setPlaying(null); }, []);
-  // practice only: jump back 10 seconds in a recorded file (spoken scripts can only be replayed from the start)
+  // practice only: jump back 10 seconds
   const back10 = useCallback(() => { const a = file.current; if (a && !a.paused) a.currentTime = Math.max(0, a.currentTime - 10); }, []);
   useEffect(() => () => { run.current++; halt(); }, []);
   return { playing, playAll, playOne, stop, back10 };
@@ -328,7 +311,7 @@ function Sitting({ test, mode, back, next, full }: { test: SimTest; mode: Mode; 
   const [result, setResult] = useState<SimResult | null>(null);
   const [wresult, setWresult] = useState<(WritingAnswer | null)[] | null>(null);
   const [split, setSplit] = useState(50);
-  const audio = useListening(parts, mode, setPart);
+  const audio = useListening(parts, setPart);
   const [played, setPlayed] = useState<Set<number>>(new Set());   // practice: parts already played, so the button reads "Play again"
 
   const limit = (test.minutes + (test.skill === "listening" ? 2 : 0)) * 60;
@@ -411,7 +394,6 @@ function Sitting({ test, mode, back, next, full }: { test: SimTest; mode: Mode; 
             </>}
             <li>Use the navigation bar at the bottom of the screen to move between questions.</li>
           </ul>
-          {test.skill === "listening" && !ttsSupported() && !parts.some((p) => p.audio_url) && <p className="ex-warn">Your browser cannot play the recordings. Try Chrome or Edge.</p>}
           <div className="ex-start-actions">
             <Link to={back} className="ex-btn ex-btn-quiet">Back</Link>
             <button type="button" className="ex-btn" onClick={() => { setStarted(true); if (test.skill === "listening" && mode === "exam") audio.playAll(); }}>Start test</button>

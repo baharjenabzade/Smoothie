@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../lib/api";
 import { useI18n, type Key } from "../lib/i18n";
+import { useOwnKey } from "../lib/ownKey";
 import type { TeacherNote } from "../lib/types";
 import { ConfirmDialog, useToast } from "./ui";
 
@@ -48,7 +49,7 @@ export function NoteEditor({ uid, kind = "general", itemId, notes, onChange, abo
   const toast = useToast();
   const id = useId();
   // an unsent comment waits in this browser until it is sent
-  const draft = `smoothie:note:${uid}:${kind}:${itemId ?? ""}`;
+  const draft = useOwnKey()(`smoothie:note:${uid}:${kind}:${itemId ?? ""}`);
   const [text, setText] = useState(() => { try { return localStorage.getItem(draft) ?? ""; } catch { return ""; } });
   useEffect(() => { try { if (text.trim()) localStorage.setItem(draft, text); else localStorage.removeItem(draft); } catch { /* storage off */ } }, [text, draft]);
   const [busy, setBusy] = useState(false);

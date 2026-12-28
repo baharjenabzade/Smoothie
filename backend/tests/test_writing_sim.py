@@ -1,3 +1,5 @@
+from pathlib import Path
+
 from app.api.routes import simulator as sim
 
 
@@ -61,6 +63,8 @@ def test_simulator_hides_key_and_grades(authed):
 
     lt = authed.get("/api/simulator/tests/academic-listening-1").json()
     assert lt["total"] == 40 and lt["parts"][0]["script"][0]["text"]
+    public = Path(__file__).parents[2] / "frontend" / "public"
+    assert all((public / p["audio_url"].lstrip("/")).is_file() for p in lt["parts"])
     lkey = sim.key(sim.content.BY_SLUG["academic-listening-1"])
     assert sorted(map(int, lkey)) == list(range(1, 41))
     w = authed.get("/api/simulator/tests/academic-writing-1").json()

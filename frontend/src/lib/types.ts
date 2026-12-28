@@ -527,7 +527,7 @@ export interface SimGroup {
 }
 export interface SimPart {
   title: string; instructions: string; groups: SimGroup[];
-  passage?: { title: string; paragraphs: string[] }; script?: { voice: number; text: string }[]; audio_url?: string;
+  passage?: { title: string; paragraphs: string[] }; script?: { voice: number; text: string }[]; audio_url?: string; audio_start?: number;
 }
 export interface SimTest {
   slug: string; skill: SimSkill; title: string; minutes: number; total?: number; parts?: SimPart[]; tasks?: WritingPrompt[];

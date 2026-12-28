@@ -12,5 +12,8 @@ httpx==0.29.0
 python-multipart==0.0.34
 # PostgreSQL driver (only needed when DATABASE_URL points at Postgres)
 psycopg[binary]==3.3.9
+# Natural reading voice (Kokoro), run on this server. The model itself goes in content/voice
+kokoro-onnx==0.7.0
+onnxruntime==1.32.0
 # dev / test
 pytest==9.2.0

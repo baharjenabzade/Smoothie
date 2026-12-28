@@ -1,0 +1,80 @@
+import asyncio
+import io
+import wave
+
+import pytest
+
+from app.ai.provider import AIError
+from app.core.config import get_settings
+from app.main import app
+from app.services import speech
+
+
+@pytest.fixture()
+def voice(client, monkeypatch, tmp_path):
+    monkeypatch.setattr(get_settings(), "upload_dir", tmp_path)
+    said: list[str] = []
+
+    async def fake(text, voice):
+        if "broken" in text:
+            raise AIError("ai_quota", "Out of quota.")
+        said.append(text)
+        return b"RIFF" + voice.encode() + text.encode()
+
+    app.dependency_overrides[speech.get_synth] = lambda: fake
+    return said
+
+
+def test_a_sentence_is_made_once_and_reused(authed, voice):
+    a = authed.post("/api/speech", json={"text": "I like  piano music."})
+    b = authed.post("/api/speech", json={"text": "I like piano music."})
+    assert a.status_code == b.status_code == 200 and a.headers["content-type"] == "audio/wav"
+    assert a.content == b.content and voice == ["I like piano music."]
+
+
+def test_failures_are_not_saved_and_new_clips_are_limited(authed, voice, monkeypatch, tmp_path):
+    assert authed.post("/api/speech", json={"text": "This is broken."}).status_code >= 400
+    assert not list(tmp_path.rglob("*.wav"))
+    monkeypatch.setattr(get_settings(), "speech_clips_per_day", 2)
+    assert authed.post("/api/speech", json={"text": "Second."}).status_code == 200
+    assert authed.post("/api/speech", json={"text": "Third."}).status_code == 429
+    assert authed.post("/api/speech", json={"text": "Second."}).status_code == 200  # already made: free
+
+
+def test_each_voice_has_its_own_clip(authed, voice):
+    clips = {authed.post("/api/speech", json={"text": "Hello there.", "voice": v}).content for v in speech.VOICES}
+    assert len(clips) == 4
+    assert authed.post("/api/speech", json={"text": "Hello there.", "voice": "../x"}).status_code == 422
+
+
+def test_a_long_queue_is_refused(monkeypatch, tmp_path):
+    (tmp_path / "model.onnx").touch()
+    monkeypatch.setattr(get_settings(), "voice_dir", tmp_path)
+    monkeypatch.setattr(speech, "_waiting", speech.MAX_WAITING)
+    with pytest.raises(AIError) as e:
+        asyncio.run(speech.synthesize("Hello.", "emma"))
+    assert e.value.code == "voice_busy"
+
+
+@pytest.mark.skipif(not (get_settings().voice_dir / "model.onnx").exists(), reason="voice files not downloaded")
+def test_the_real_voice_makes_sound():
+    audio = asyncio.run(speech.synthesize("I like piano music.", "george"))
+    with wave.open(io.BytesIO(audio)) as w:
+        assert 0.8 < w.getnframes() / w.getframerate() < 4 and max(w.readframes(w.getnframes())) > 0
+
+
+def test_speech_needs_a_login_and_sane_text(client, voice):
+    assert client.post("/api/speech", json={"text": "Hello."}).status_code == 401
+
+
+def test_speech_rejects_long_or_empty_text(authed, voice):
+    for text in ("", "...", "a" * 601):
+        assert authed.post("/api/speech", json={"text": text}).status_code == 422
+    assert voice == []
+
+
+def test_old_clips_are_dropped(tmp_path, monkeypatch):
+    monkeypatch.setattr(speech, "KEEP", 2)
+    for i in range(4):
+        speech.store(tmp_path / f"{i}.wav", b"RIFF")
+    assert len(list(tmp_path.glob("*.wav"))) == 2

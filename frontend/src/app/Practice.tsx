@@ -7,15 +7,15 @@ import { IdeaPrompts } from "../components/IdeaPrompts";
 import { MemorableSample } from "../components/MemorableSample";
 import type { PauseStats } from "../lib/recorder";
 import { VoiceRecorder } from "../components/VoiceRecorder";
-import { speak, stopSpeaking, ttsSupported } from "../lib/speech";
+import { hush, say } from "../lib/naturalVoice";
 import { ConfirmDialog, ErrorState, PartTag, Skeleton } from "../components/ui";
 import { api } from "../lib/api";
 import { StickyNotes } from "../components/StickyNotes";
 import { useDebounced, useDocumentTitle, useQuery } from "../lib/hooks";
 import { useI18n, type Key } from "../lib/i18n";
+import { useOwnKey } from "../lib/ownKey";
 import type { AnswerOut, Part, QuestionDetail } from "../lib/types";
 
-const DRAFT = (id: number) => `smoothie:draft:${id}`;
 const wordCount = (s: string) => (s.trim() ? s.trim().split(/\s+/).length : 0);
 const MAX_SECONDS: Record<number, number> = { 1: 60, 2: 150, 3: 90 };
 const MODE_KEY = "smoothie:answer-mode";
@@ -55,6 +55,8 @@ function Timer({ onDone }: { onDone?: () => void }) {
 export default function Practice() {
   const { t, lang, topicName, errorText } = useI18n();
   useDocumentTitle(t("practice.title"));
+  const own = useOwnKey();
+  const DRAFT = (id: number) => own(`smoothie:draft:${id}`);
   const [params, setParams] = useSearchParams();
   const part = (Number(params.get("part")) || 1) as Part;
   const topic = params.get("topic") ?? "";
@@ -90,7 +92,7 @@ export default function Practice() {
   const [mode, setModeState] = useState<"type" | "voice">(() => (localStorage.getItem(MODE_KEY) === "voice" ? "voice" : "type"));
   const setMode = (m: "type" | "voice") => { setModeState(m); localStorage.setItem(MODE_KEY, m); setSubmitError(null); };
   const [speaking, setSpeaking] = useState(false);
-  useEffect(() => () => stopSpeaking(), []);
+  useEffect(() => () => hush(), []);
 
   const filters = useMemo(() => ({ part, topic: topic || undefined, group: group ?? undefined }), [part, topic, group]);
   const browse = useQuery((s) => api.questions({ ...filters, q: dSearch || undefined, limit: 200 }, s), [filters, dSearch]);
@@ -145,7 +147,7 @@ export default function Practice() {
     if (!question) return;
     setText(localStorage.getItem(DRAFT(question.id)) ?? "");
     setResult(null); setSubmitError(null); setTooShort(false); setRetryOf(null);
-    stopSpeaking(); setSpeaking(false);
+    hush(); setSpeaking(false);
   }, [question?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // autosave draft on this device
@@ -156,7 +158,7 @@ export default function Practice() {
       else localStorage.removeItem(DRAFT(question.id));
     }, 400);
     return () => clearTimeout(id);
-  }, [text, question]);
+  }, [text, question]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function changeFilter(patch: Record<string, string | null>) {
     seen.current = [];
@@ -195,13 +197,12 @@ export default function Practice() {
 
   function playQuestion() {
     if (!question) return;
-    if (speaking) { stopSpeaking(); setSpeaking(false); return; }
+    if (speaking) { hush(); setSpeaking(false); return; }
     const script = question.part === 2 && question.cue_points.length
       ? `${question.text} You should say: ${question.cue_points.join(". ")}.`
       : question.text;
-    stopSpeaking();
     setSpeaking(true);
-    speak(script, { rate: 0.92, onEnd: () => setSpeaking(false) });
+    say(script, { speaker: 1, onEnd: () => setSpeaking(false) });
   }
 
   function answerAgain(prev: AnswerOut) {
@@ -321,11 +322,9 @@ export default function Practice() {
                 </details>
               )}
               <div className="qcard-actions">
-                {ttsSupported() && (
-                  <button type="button" className="btn btn-primary btn-sm" onClick={playQuestion} aria-pressed={speaking}>
-                    {speaking ? <Square /> : <Volume2 />}{speaking ? t("practice.stopListen") : t("practice.listen")}
-                  </button>
-                )}
+                <button type="button" className="btn btn-primary btn-sm" onClick={playQuestion} aria-pressed={speaking}>
+                  {speaking ? <Square /> : <Volume2 />}{speaking ? t("practice.stopListen") : t("practice.listen")}
+                </button>
                 <button type="button" className="btn btn-secondary btn-sm" onClick={loadRandom} disabled={busy}><SkipForward className="flip" />{t("practice.next")}</button>
               </div>
               <p className="subtle qcard-tip">{t("practice.lookupTip")}</p>

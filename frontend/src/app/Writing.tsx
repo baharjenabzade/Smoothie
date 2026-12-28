@@ -10,6 +10,7 @@ import { api, ApiError } from "../lib/api";
 import { StickyNotes } from "../components/StickyNotes";
 import { useDocumentTitle, useQuery } from "../lib/hooks";
 import { useI18n, type Key } from "../lib/i18n";
+import { useOwnKey } from "../lib/ownKey";
 import { checks, words } from "../lib/writingChecks";
 import type { WritingAnswer, WritingCriterion, WritingPrompt } from "../lib/types";
 import "../styles/writing.css";
@@ -137,7 +138,7 @@ function Writer({ id }: { id: string }) {
   const prompts = useQuery(() => api.writingPrompts(), []);
   const p = prompts.data?.items.find((x) => x.id === id);
   useDocumentTitle(p ? t("writing.taskN", { n: p.task }) : t("nav.writing"));
-  const draftKey = `smoothie:wdraft:${id}`;
+  const draftKey = useOwnKey()(`smoothie:wdraft:${id}`);
   const [text, setText] = useState(() => { try { return exam ? "" : localStorage.getItem(draftKey) ?? ""; } catch { return ""; } });
   const [elapsed, setElapsed] = useState(0);
   const [busy, setBusy] = useState(false);

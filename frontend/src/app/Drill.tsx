@@ -1,11 +1,11 @@
-import { ArrowRight, Check, RotateCcw, Volume2, X } from "lucide-react";
+import { ArrowRight, Check, RotateCcw, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { EmptyState, ErrorState, PageHeader, PageSkeleton } from "../components/ui";
 import { api } from "../lib/api";
 import { useDocumentTitle, useQuery } from "../lib/hooks";
 import { useI18n, type Key } from "../lib/i18n";
-import { speak, ttsSupported } from "../lib/speech";
+import { Say } from "../components/Say";
 
 /*
  * "Fix this" drill: the learner's own past mistakes, one at a time. They rewrite the sentence, check it,
@@ -113,7 +113,7 @@ export default function Drill() {
           <div className={`drill-verdict ${ok ? "is-ok" : "is-miss"}`} role="status">
             <p className="drill-v-head">{ok ? <Check aria-hidden="true" /> : <X aria-hidden="true" />}{t(`drill.v.${verdict}` as Key)}</p>
             <p className="en drill-fix"><ins>{item.correction}</ins>
-              {ttsSupported() && <button type="button" className="btn btn-quiet btn-icon btn-sm" onClick={() => speak(item.correction, { rate: 0.92 })} aria-label={t("drill.hear")}><Volume2 /></button>}
+              <Say text={item.correction} label={t("drill.hear")} />
             </p>
             {item.explanation && <p className="subtle">{item.explanation}</p>}
             <p className="subtle drill-say">{t("drill.sayIt")}</p>

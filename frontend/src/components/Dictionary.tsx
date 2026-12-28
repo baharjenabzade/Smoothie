@@ -2,15 +2,22 @@ import { Bookmark, BookmarkCheck, Search, Volume2 } from "lucide-react";
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { api, ApiError } from "../lib/api";
+import { useAuth } from "../lib/auth";
 import { useI18n, type Key } from "../lib/i18n";
-import { speak, ttsSupported } from "../lib/speech";
+import { Say } from "./Say";
 import type { DictResult, Suggestion, VocabItem } from "../lib/types";
 import { Loader } from "./Loader";
 import { ErrorState, Modal, useToast } from "./ui";
 
+// one list per account: several people can log in on the same browser
 const RECENT_KEY = "smoothie:recent-lookups";
-export const recentLookups = (): string[] => { try { return JSON.parse(localStorage.getItem(RECENT_KEY) || "[]"); } catch { return []; } };
-const pushRecent = (w: string) => localStorage.setItem(RECENT_KEY, JSON.stringify([w, ...recentLookups().filter((x) => x !== w)].slice(0, 8)));
+export const recentLookups = (uid: number): string[] => { try { return JSON.parse(localStorage.getItem(`${RECENT_KEY}:${uid}`) || "[]"); } catch { return []; } };
+export function pushRecent(uid: number, w: string) {
+  try {
+    localStorage.removeItem(RECENT_KEY); // the old list shared by every account
+    localStorage.setItem(`${RECENT_KEY}:${uid}`, JSON.stringify([w, ...recentLookups(uid).filter((x) => x !== w)].slice(0, 8)));
+  } catch { /* storage off: no history */ }
+}
 
 function playUrl(url: string) {
   const a = new Audio(url);
@@ -63,11 +70,7 @@ export function DictionaryCard({ data, onLookup }: { data: DictResult; onLookup?
               <Volume2 />{p.accent ? t(`dict.accent.${p.accent}` as Key) : t("dict.accent.other")}
             </button>
           ))}
-          {ttsSupported() && (
-            <button type="button" className="btn btn-quiet btn-sm" onClick={() => speak(data.word, { rate: 0.85 })} title={t("dict.deviceVoice")}>
-              <Volume2 />{t("dict.playDevice")}
-            </button>
-          )}
+          <Say text={data.word}>{t("dict.playDevice")}</Say>
           <button type="button" className="btn btn-primary btn-sm" onClick={save} disabled={saved || saving}>
             {saved ? <BookmarkCheck /> : <Bookmark />}{saved ? t("dict.saved") : t("dict.save")}
           </button>
@@ -148,7 +151,7 @@ export function DictionaryCard({ data, onLookup }: { data: DictResult; onLookup?
           {e.speaking_example && (
             <p className="dict-say"><span className="subtle">{t("dict.speakingExample")}</span>
               <span className="en">{e.speaking_example}</span>
-              {ttsSupported() && <button type="button" className="btn btn-quiet btn-icon btn-sm" onClick={() => speak(e.speaking_example)} aria-label={t("dict.playDevice")}><Volume2 /></button>}
+              <Say text={e.speaking_example} label={t("dict.playDevice")} />
             </p>
           )}
         </div>
@@ -159,19 +162,22 @@ export function DictionaryCard({ data, onLookup }: { data: DictResult; onLookup?
 }
 
 const suggestCache = new Map<string, Suggestion[]>();
+let cacheOwner = 0; // suggestions include the learner's own saved words, so another account starts empty
 
 /** Search box + result, used on the Vocabulary page and inside the lookup pop-up.
  *  Typing shows matching words instantly (saved words, curated and cached entries, then the dictionary), each with
  *  its meaning and level. Picking one shows that preview at once while the full entry loads; AI extras arrive last. */
 export function DictionarySearch({ initial, autoFocus, compact }: { initial?: string; autoFocus?: boolean; compact?: boolean }) {
   const { t } = useI18n();
+  const uid = useAuth().user?.id ?? 0;
+  if (cacheOwner !== uid) { suggestCache.clear(); cacheOwner = uid; }
   const [q, setQ] = useState(initial ?? "");
   const [word, setWord] = useState(initial ?? "");
   const [data, setData] = useState<DictResult | null>(null);
   const [preview, setPreview] = useState<Suggestion | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<unknown>(null);
-  const [recent, setRecent] = useState(recentLookups);
+  const [recent, setRecent] = useState(() => recentLookups(uid));
   const [sugg, setSugg] = useState<Suggestion[]>([]);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
@@ -188,7 +194,7 @@ export function DictionarySearch({ initial, autoFocus, compact }: { initial?: st
     try {
       const r = await api.lookup(term, false);              // dictionary data only: fast, often cached
       if (id !== reqId.current) return;
-      setData(r); setLoading(false); pushRecent(r.word); setRecent(recentLookups());
+      setData(r); setLoading(false); pushRecent(uid, r.word); setRecent(recentLookups(uid));
       if (r.enrichment_status === "pending") {              // AI extras follow without blocking the entry
         const e = await api.enrichWord(r.word).catch(() => null);
         if (id === reqId.current && e) setData((d) => d && { ...d, enrichment: e.enrichment, enrichment_status: e.enrichment_status });
@@ -196,7 +202,7 @@ export function DictionarySearch({ initial, autoFocus, compact }: { initial?: st
     } catch (e) {
       if (id === reqId.current) { setData(null); setError(e); }
     } finally { if (id === reqId.current) setLoading(false); }
-  }, []);
+  }, [uid]);
 
   useEffect(() => { if (initial) run(initial); }, [initial, run]);
 

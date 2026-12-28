@@ -1,5 +1,5 @@
-import { AlertTriangle, ArrowRight, AudioLines, Check, CircleAlert, Info, Mic, Volume2 } from "lucide-react";
-import { speak, ttsSupported } from "../lib/speech";
+import { AlertTriangle, ArrowRight, AudioLines, Check, CircleAlert, Info, Mic } from "lucide-react";
+import { Say } from "./Say";
 import { useCallback, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { api, ApiError } from "../lib/api";
@@ -92,7 +92,7 @@ export function AnswerResult({ answer, actions, showAnswer = false, headingLevel
             {f.pronunciation_issues!.map((p, i) => (
               <div key={i} className="pron-item">
                 <b className="en">{p.word}
-                  {ttsSupported() && <button type="button" className="btn btn-quiet btn-icon btn-sm" onClick={() => speak(p.word, { rate: 0.8 })} aria-label={`${t("dict.playDevice")}: ${p.word}`}><Volume2 /></button>}
+                  <Say text={p.word} label={`${t("dict.playDevice")}: ${p.word}`} />
                 </b>
                 <div><p>{p.issue}</p><p className="subtle">{p.tip}</p></div>
               </div>

@@ -102,7 +102,7 @@ export function ModelHighlighter({ answerId, text, initial, onSave, onCount }: {
 }) {
   const persist = onSave ?? api.saveHighlights;
   const { t, fmt } = useI18n();
-  const [hl, setHl] = useState<Highlight[]>(() => drafts.get(text) ?? initial);
+  const [hl, setHl] = useState<Highlight[]>(() => drafts.get(`${answerId}:${text}`) ?? initial);
   const [saved, setSaved] = useState<Highlight[]>(initial);
   const [pen, setPen] = useState<Pen>(null);
   const [only, setOnly] = useState(false);
@@ -122,8 +122,8 @@ export function ModelHighlighter({ answerId, text, initial, onSave, onCount }: {
 
   useEffect(() => { onCount?.(hl.length); }, [hl, onCount]);
   useEffect(() => {
-    if (!dirty) { drafts.delete(text); return; }
-    drafts.set(text, hl);
+    if (!dirty) { drafts.delete(`${answerId}:${text}`); return; }
+    drafts.set(`${answerId}:${text}`, hl);
     const warn = (e: BeforeUnloadEvent) => e.preventDefault();
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);

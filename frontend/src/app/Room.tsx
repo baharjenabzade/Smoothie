@@ -1,4 +1,4 @@
-import { ArrowLeft, Mic, Send, Volume2 } from "lucide-react";
+import { ArrowLeft, Mic, Send } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { Avatar, ReportButton } from "../components/Community";
@@ -9,7 +9,7 @@ import { api } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { useDocumentTitle, useQuery } from "../lib/hooks";
 import { useI18n, type Key } from "../lib/i18n";
-import { speak, ttsSupported } from "../lib/speech";
+import { Say } from "../components/Say";
 import type { RoomMessage } from "../lib/types";
 
 function useRoomSocket(roomId: number, enabled: boolean, onMessage: (m: RoomMessage) => void, onPresence: (ids: number[]) => void, onClosed: () => void) {
@@ -184,8 +184,7 @@ export default function Room() {
                 <h2 className="h-sec" style={{ fontSize: "var(--fs-lg)", marginBottom: 8 }}>{t("room.cue")}</h2>
                 <p className="en" style={{ fontFamily: "Young Serif, Georgia, serif", fontSize: "1.15rem", lineHeight: 1.35 }}>{r.question.text}</p>
                 <ul className="en subtle" style={{ listStyle: "none", display: "grid", gap: 2, marginTop: 8 }}>{r.question.cue_points.map((c) => <li key={c}>– {c}</li>)}</ul>
-                {ttsSupported() && <button type="button" className="btn btn-quiet btn-sm" style={{ marginTop: 8 }}
-                  onClick={() => speak(`${r.question!.text} You should say: ${r.question!.cue_points.join(". ")}.`)}><Volume2 />{t("practice.listen")}</button>}
+                <Say text={`${r.question.text} You should say: ${r.question.cue_points.join(". ")}.`} speaker={1} className="room-say">{t("practice.listen")}</Say>
               </section>
             )}
             <p className="subtle" style={{ fontSize: 13 }}>{t("room.tips")}</p>

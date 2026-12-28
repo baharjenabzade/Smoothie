@@ -316,13 +316,15 @@ READING_1 = {
     ],
 }
 
-# Listening scripts are read aloud by the browser's speech voices. voice: 0 = female, 1 = male, 2 = second female.
+# The recordings are these scripts read by the Kokoro voices; make them again when a script changes. voice: 0 = female,
+# 1 = male, 2 = second female. audio_start: where the talk begins, after the announcement and the reading time.
 LISTENING_1 = {
     "slug": "academic-listening-1", "skill": "listening", "title": "Listening — Test 1", "minutes": 30,
     "parts": [
         {
             "title": "Part 1",
             "instructions": "Questions 1–10. Complete the form below. Write ONE WORD AND/OR A NUMBER for each answer.",
+            "audio_url": "/audio/exam/listening-1-part1.mp3", "audio_start": 26.2,
             "script": [
                 (0, "Good morning, Riverside Community Kitchen. How can I help you?"),
                 (1, "Hello. I saw a poster about your evening cookery courses and I'd like to book a place."),
@@ -385,6 +387,7 @@ LISTENING_1 = {
         {
             "title": "Part 2",
             "instructions": "Questions 11–20.",
+            "audio_url": "/audio/exam/listening-1-part2.mp3", "audio_start": 26.7,
             "script": [
                 (2, "Good afternoon, everyone, and welcome to Hollins Park. My name is Grace and I manage the park for "
                     "the city council. As you know, the park has been closed for eighteen months for renovation, and "
@@ -449,6 +452,7 @@ LISTENING_1 = {
         {
             "title": "Part 3",
             "instructions": "Questions 21–30.",
+            "audio_url": "/audio/exam/listening-1-part3.mp3", "audio_start": 26.8,
             "script": [
                 (0, "Hi Tom. Have you had a chance to look at the survey results for our food waste project?"),
                 (1, "Yes, I went through them last night. We got a hundred and forty responses in the end, which is more than I expected."),
@@ -513,6 +517,7 @@ LISTENING_1 = {
         {
             "title": "Part 4",
             "instructions": "Questions 31–40. Complete the notes below. Write ONE WORD ONLY for each answer.",
+            "audio_url": "/audio/exam/listening-1-part4.mp3", "audio_start": 27.0,
             "script": [
                 (1, "Today I'm going to talk about the early history of the bicycle, a machine that changed transport, "
                     "society and even fashion in the nineteenth century."),

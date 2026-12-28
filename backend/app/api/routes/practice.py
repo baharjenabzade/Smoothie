@@ -196,14 +196,21 @@ def list_highlights(user: User = Depends(get_current_user), db: Session = Depend
     """Every model answer the learner has highlighted, newest first, for review."""
     rows = db.scalars(select(Answer).join(PracticeSession).where(PracticeSession.user_id == user.id)
                       .order_by(Answer.created_at.desc()).limit(300))
-    out = []
-    for a in rows:
-        if not a.highlights:
-            continue
-        out.append({"answer_id": a.id, "session_id": a.session_id, "question_text": a.question.text,
-                    "part": a.question.part, "model_answer": (a.feedback or {}).get("model_answer", ""),
-                    "target_band": a.target_band, "highlights": a.highlights, "created_at": a.created_at})
-    return out
+    return [_model_answer_row(a) for a in rows if a.highlights]
+
+
+def _model_answer_row(a: Answer) -> dict:
+    return {"answer_id": a.id, "session_id": a.session_id, "question_text": a.question.text,
+            "part": a.question.part, "model_answer": (a.feedback or {}).get("model_answer", ""),
+            "target_band": a.target_band, "highlights": a.highlights or [], "created_at": a.created_at}
+
+
+@router.get("/practice/model-answers", response_model=list[HighlightedAnswer])
+def list_model_answers(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """The learner's latest answers that have a model answer, newest first, to pick one for shadowing."""
+    rows = db.scalars(select(Answer).join(PracticeSession).where(PracticeSession.user_id == user.id)
+                      .order_by(Answer.created_at.desc(), Answer.id.desc()).limit(20))
+    return [_model_answer_row(a) for a in rows if (a.feedback or {}).get("model_answer")]
 
 
 @router.get("/sessions", response_model=SessionPage)

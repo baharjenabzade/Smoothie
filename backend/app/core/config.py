@@ -40,6 +40,7 @@ class Settings(BaseSettings):
     # Falls back to gemini_model when it is out of quota or unavailable. Empty: use gemini_model.
     gemini_writing_model: str = "gemini-3.1-flash-lite"
     llm_timeout_seconds: int = 60
+    speech_clips_per_day: int = 600  # new texts read by the natural voice, per learner; ones already made are free
 
     # Sign in with Google: the OAuth "Web application" client id from Google Cloud Console. Empty: no Google button.
     google_client_id: str = ""
@@ -94,6 +95,7 @@ class Settings(BaseSettings):
     free_writing_evaluations_per_day: int = 2  # one full writing test (Task 1 + Task 2)
 
     # Uploaded voice notes (club sessions)
+    voice_dir: Path = BACKEND_DIR / "content" / "voice"  # Kokoro: model.onnx and one .bin per voice
     upload_dir: Path = BACKEND_DIR / "uploads"
     max_voice_note_bytes: int = 3 * 1024 * 1024
     max_voice_answer_bytes: int = 12 * 1024 * 1024

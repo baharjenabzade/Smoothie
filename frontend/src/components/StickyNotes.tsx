@@ -5,6 +5,7 @@ import notesUrl from "../assets/sticky-notes.webp";
 import { api } from "../lib/api";
 import { useQuery, type QueryState } from "../lib/hooks";
 import { useI18n, type Key } from "../lib/i18n";
+import { useOwnKey } from "../lib/ownKey";
 import { findPassage, passageOf, type Passage } from "../lib/passage";
 import type { StickyNote } from "../lib/types";
 import { ConfirmDialog, ErrorState, Skeleton, useAct, useToast } from "./ui";
@@ -223,7 +224,7 @@ function PageNotes({ page, title }: { page: string; title: string }) {
   const opener = useRef<HTMLButtonElement>(null);
   const used = useRef(false);
   // an unsaved note waits in this browser
-  const draftKey = `smoothie:sticky:${page}`;
+  const draftKey = useOwnKey()(`smoothie:sticky:${page}`);
   const [first] = useState(() => { try { return localStorage.getItem(draftKey) ?? ""; } catch { return ""; } });
   const draft = useRef(first);
   const keep = (v: string) => {

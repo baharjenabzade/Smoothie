@@ -119,6 +119,7 @@ export const api = {
     post<AnswerOut>(`/answers/${id}/model-answer`, { band, feedback_language }),
   saveHighlights: (id: number, highlights: Highlight[]) => put<Highlight[]>(`/answers/${id}/highlights`, { highlights }),
   highlights: () => get<HighlightedAnswer[]>("/practice/highlights"),
+  modelAnswers: () => get<HighlightedAnswer[]>("/practice/model-answers"),
   reviews: (limit = 9) => get<ReviewsOut>("/reviews", { limit }),
   myReview: () => get<PublicReview | null>("/reviews/mine"),
   saveReview: (b: { rating: number; text: string; context: string }) => put<PublicReview>("/reviews/mine", b),

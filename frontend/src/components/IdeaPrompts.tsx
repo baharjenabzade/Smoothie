@@ -1,6 +1,7 @@
 import { Lightbulb } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useI18n, type Key } from "../lib/i18n";
+import { useOwnKey } from "../lib/ownKey";
 
 /*
  * Part 2 idea prompts for the one-minute preparation: six questions that turn a cue card into a story
@@ -9,20 +10,20 @@ import { useI18n, type Key } from "../lib/i18n";
  */
 
 const PROMPTS: Key[] = ["ideas.who", "ideas.when", "ideas.detail", "ideas.story", "ideas.feel", "ideas.why"];
-const NOTES = (id: number) => `smoothie:p2notes:${id}`;
 
 export function IdeaPrompts({ questionId }: { questionId: number }) {
   const { t } = useI18n();
+  const key = useOwnKey()(`smoothie:p2notes:${questionId}`);
   const [open, setOpen] = useState(false);
   const [notes, setNotes] = useState("");
-  useEffect(() => { setNotes(localStorage.getItem(NOTES(questionId)) ?? ""); }, [questionId]);
+  useEffect(() => { setNotes(localStorage.getItem(key) ?? ""); }, [key]);
   useEffect(() => {
     const id = setTimeout(() => {
-      if (notes.trim()) localStorage.setItem(NOTES(questionId), notes);
-      else localStorage.removeItem(NOTES(questionId));
+      if (notes.trim()) localStorage.setItem(key, notes);
+      else localStorage.removeItem(key);
     }, 300);
     return () => clearTimeout(id);
-  }, [notes, questionId]);
+  }, [notes, key]);
 
   return (
     <div className="ideas">

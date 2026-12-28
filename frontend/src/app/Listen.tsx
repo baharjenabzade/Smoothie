@@ -10,7 +10,8 @@ import { useDebounced, useDocumentTitle, useQuery } from "../lib/hooks";
 import { useI18n, type Key } from "../lib/i18n";
 import { NARRATION } from "../lib/narration";
 import { textPeaks } from "../lib/peaks";
-import { sentences, speak, stopSpeaking, ttsSupported } from "../lib/speech";
+import { hush, prepare, say } from "../lib/naturalVoice";
+import { sentences } from "../lib/speech";
 import type { ContentDetail, ContentKind, ContentSummary, Level } from "../lib/types";
 
 const LEVELS: Level[] = ["A1", "A2", "B1", "B2", "C1", "C2"];
@@ -136,7 +137,7 @@ export default function ListenItem() {
   const [playing, setPlaying] = useState(false);
   const [current, setCurrent] = useState(-1);
   const rec = NARRATION[slug!];
-  const [rate, setRate] = useState(rec ? 1 : 0.95);
+  const [rate, setRate] = useState(1);
   const [done, setDone] = useState(false);
   const [saved, setSaved] = useState<Set<string>>(new Set());
   const run = useRef(0); // bumps on every play/pause, so a cancelled sentence's end event is ignored
@@ -145,7 +146,7 @@ export default function ListenItem() {
   const [time, setTime] = useState(0);
 
   useEffect(() => { setDone(!!q.data?.completed); }, [q.data?.completed]);
-  useEffect(() => () => { run.current++; stopSpeaking(); }, []);
+  useEffect(() => () => { run.current++; hush(); }, []);
 
   useEffect(() => {
     if (!rec) return;
@@ -203,13 +204,13 @@ export default function ListenItem() {
   }
   function playFrom(i: number, single = false) {
     if (rec) { playRecording(...rec.cues[i]); return; } // only a tapped sentence comes here
-    stopSpeaking();
     const id = ++run.current;
     if (i >= utters.length) { setPlaying(false); setCurrent(-1); markDone(); return; }
     setPlaying(true);
     setCurrent(i);
-    speak(utters[i].text, {
-      rate, voiceIndex: utters[i].voice,
+    if (!single && utters[i + 1]) prepare(utters[i + 1].text, utters[i + 1].voice);
+    say(utters[i].text, {
+      speed: rate, speaker: utters[i].voice,
       onEnd: () => {
         if (run.current !== id) return;
         if (single) { setPlaying(false); setCurrent(-1); return; }
@@ -221,7 +222,7 @@ export default function ListenItem() {
     const to = Math.min(utters.length - 1, Math.max(0, i));
     if (playing) playFrom(to); else setCurrent(to);
   }
-  function pause() { run.current++; setPlaying(false); audio.current?.pause(); stopSpeaking(); }
+  function pause() { run.current++; setPlaying(false); audio.current?.pause(); hush(); }
 
   async function markDone() {
     if (done) return;
@@ -237,30 +238,26 @@ export default function ListenItem() {
     toast(t("dict.saved"));
   }
 
-  const canPlay = !!rec || ttsSupported();
   let idx = -1;
   const sentenceSpan = (text: string) => {
     idx += 1;
     const i = idx;
     return (
-      <span key={i} className={`sent ${current === i ? "is-current" : ""}`} onClick={() => canPlay && getSelection()?.isCollapsed !== false && playFrom(i, true)}>
+      <span key={i} className={`sent ${current === i ? "is-current" : ""}`} onClick={() => getSelection()?.isCollapsed !== false && playFrom(i, true)}>
         {withExpressions(text, exprRe, meanings)}{" "}
       </span>
     );
   };
 
+  // each tap goes one step faster; after 2x it starts again from the slowest
+  const speeds = [0.75, 0.85, 1, 1.2, 1.5, 2];
   const speedPicker = (
-    <label className="player-speed">
-      <span className="sr-only">{t("listen.speed")}</span>
-      <select className="select" value={rate} onChange={(e) => {
-        const r = Number(e.target.value);
-        setRate(r);
-        if (audio.current) audio.current.playbackRate = r;
-        else if (playing) pause();
-      }}>
-        {(rec ? [0.75, 0.85, 1, 1.2] : [0.75, 0.85, 0.95, 1.05, 1.2]).map((r) => <option key={r} value={r}>{r}×</option>)}
-      </select>
-    </label>
+    <button type="button" className="player-speed" aria-label={`${t("listen.speed")} ${rate}×`} onClick={() => {
+      const r = speeds.find((x) => x > rate) ?? speeds[0];
+      setRate(r);
+      if (audio.current) audio.current.playbackRate = r;
+      else if (playing) pause();
+    }}>{rate}×</button>
   );
 
   return (
@@ -286,7 +283,7 @@ export default function ListenItem() {
       ) : (
         <div className="reader">
           <div className="reader-main">
-            {canPlay && utters.length > 0 && (
+            {utters.length > 0 && (
               <div className="player" role="group" aria-label={t("listen.play")} dir="ltr">
                 <div className="player-keys">
                   <button type="button" className="btn btn-quiet btn-icon btn-sm" onClick={() => (rec ? seek((audio.current?.currentTime ?? 0) - 5) : goTo(current - 1))}
@@ -306,7 +303,7 @@ export default function ListenItem() {
                 {speedPicker}
               </div>
             )}
-            {canPlay && <p className="subtle" style={{ fontSize: 12, margin: "8px 0 24px" }}>{t(rec ? "listen.recorded" : "listen.deviceVoice")}</p>}
+            <p className="subtle" style={{ fontSize: 12, margin: "8px 0 24px" }}>{t(rec ? "listen.recorded" : "listen.deviceVoice")}</p>
 
             <div className="reader-text en lookup-scope" lang="en">
               {c.body.map((sec, si) => (

@@ -1,6 +1,7 @@
 """As-you-type dictionary suggestions and the split (fast entry, AI later) lookup."""
 from app.main import app
 from app.services.dictionary import get_suggester, level_from_frequency
+from tests.conftest import register
 
 
 async def fake_suggest(prefix):
@@ -30,3 +31,13 @@ def test_lookup_without_ai_is_pending_then_enrich_fills_it(authed):
 
 def test_frequency_levels():
     assert [level_from_frequency(f) for f in (500, 50, 12, 5, 1, 0.1)] == ["A1", "A2", "B1", "B2", "C1", "C2"]
+
+
+def test_saved_words_stay_with_their_owner(authed):
+    app.dependency_overrides[get_suggester] = lambda: fake_suggest
+    authed.post("/api/vocabulary", json={"term": "Resilient", "meaning": "my own note", "level": "B2"})
+    authed.post("/api/auth/logout")
+    register(authed, email="other@example.com")
+    assert authed.get("/api/vocabulary").json() == {"items": [], "total": 0, "topics": []}
+    items = authed.get("/api/dictionary/suggest", params={"q": "resil"}).json()["items"]
+    assert items and all(i["source"] != "saved" and i["meaning"] != "my own note" for i in items)

@@ -1,4 +1,4 @@
-import { Check, CircleAlert, Volume2 } from "lucide-react";
+import { Check, CircleAlert } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
 import { AutoCardsNote, SpeakingStats } from "../components/AnswerProgress";
 import { NoteList } from "../components/TeacherNotes";
@@ -7,7 +7,7 @@ import { api, ApiError } from "../lib/api";
 import { StickyNotes } from "../components/StickyNotes";
 import { useDocumentTitle, useQuery } from "../lib/hooks";
 import { useI18n, type Key } from "../lib/i18n";
-import { speak, ttsSupported } from "../lib/speech";
+import { Say } from "../components/Say";
 import type { MockDetail } from "../lib/types";
 import { MockBooking } from "./MockBooking";
 
@@ -94,7 +94,7 @@ export function MockReport({ test }: { test: MockDetail }) {
             {f.pronunciation_issues.map((p, i) => (
               <div key={i} className="pron-item">
                 <b className="en">{p.word}
-                  {ttsSupported() && <button type="button" className="btn btn-quiet btn-icon btn-sm" onClick={() => speak(p.word, { rate: 0.8 })} aria-label={`${t("dict.playDevice")}: ${p.word}`}><Volume2 /></button>}
+                  <Say text={p.word} label={`${t("dict.playDevice")}: ${p.word}`} />
                 </b>
                 <div><p>{p.issue}</p><p className="subtle">{p.tip}</p></div>
               </div>

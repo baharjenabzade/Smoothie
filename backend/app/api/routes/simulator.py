@@ -85,7 +85,7 @@ def key(t: dict) -> dict[str, dict]:
 
 
 def public(t: dict) -> dict:
-    """The test without its answer key. Listening scripts stay: the browser reads them aloud."""
+    """The test without its answer key. Listening scripts stay: the page shows them as transcripts."""
     if t["skill"] == "writing":
         return {**t, "tasks": [writing_content.public(writing_content.BY_ID[i]) for i in t["tasks"]]}
     parts = []

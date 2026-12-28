@@ -1,9 +1,10 @@
-import { Check, Layers, Plus, RotateCcw, Trash2, Volume2, X } from "lucide-react";
+import { Check, Layers, Plus, RotateCcw, Trash2, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { api } from "../lib/api";
 import { usePrefersReducedMotion } from "../lib/hooks";
 import { useI18n, type Key } from "../lib/i18n";
-import { speak, stopSpeaking, ttsSupported } from "../lib/speech";
+import { Say } from "./Say";
+import { hush } from "../lib/naturalVoice";
 import { CEFR_LEVELS, type CefrLevel, type Deck, type VocabItem } from "../lib/types";
 import { LevelMeter } from "./LevelMeter";
 import { ConfirmDialog, Field, Modal, Skeleton, useToast } from "./ui";
@@ -164,7 +165,7 @@ function StudySession({ deck, cards, onClose, onReviewed }: {
       else if (e.key === (rtl ? "ArrowRight" : "ArrowLeft")) answer(false);
     };
     window.addEventListener("keydown", onKey);
-    return () => { window.removeEventListener("keydown", onKey); stopSpeaking(); };
+    return () => { window.removeEventListener("keydown", onKey); hush(); };
   }, [answer, done]);
 
   if (done) {
@@ -211,11 +212,7 @@ function StudySession({ deck, cards, onClose, onReviewed }: {
               </div>
               <p className="fc-term en">{card.term}</p>
               {card.topic && <span className="fc-topic subtle">{card.topic}</span>}
-              {ttsSupported() && (
-                <button type="button" className="btn btn-quiet btn-sm fc-say" tabIndex={flipped ? -1 : 0} onClick={() => speak(card.term)}>
-                  <Volume2 />{t("fc.s.listen")}
-                </button>
-              )}
+              <Say text={card.term} className="fc-say" tabIndex={flipped ? -1 : 0}>{t("fc.s.listen")}</Say>
             </section>
             <section className="fc-face fc-back" aria-hidden={!flipped} aria-label={t("fc.s.back")}>
               <b className="fc-back-term en">{card.term}</b>
