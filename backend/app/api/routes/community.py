@@ -23,7 +23,9 @@ from app.models import (
     RoomMessage, SpeakingRoom, User,
 )
 from app.schemas import QuestionOut
-from app.services.community import blocked_ids, delete_voice_files, display_name, estimate, hub, partner_ids, public_user
+from app.services.community import (
+    blocked_ids, delete_voice_files, display_name, drop_old_recordings, estimate, hub, partner_ids, public_user, save_voice_file,
+)
 from app.services.notifications import forget_actor, notify, notify_once
 
 router = APIRouter(tags=["community"])
@@ -448,6 +450,7 @@ def send_voice(room_id: int, duration: float = Form(0), audio: UploadFile = File
     if r.status != "open":
         raise HTTPException(400, detail={"code": "room_closed", "message": "This session has ended."})
     limiter.check(f"voice:{user.id}", 10, 60)
+    limiter.check(f"voice-day:{user.id}", 60, 86400)  # one learner can't push everyone else's recordings out
     s = get_settings()
     mime = (audio.content_type or "").split(";")[0].lower()
     if mime not in VOICE_TYPES:
@@ -455,13 +458,13 @@ def send_voice(room_id: int, duration: float = Form(0), audio: UploadFile = File
     data = audio.file.read(s.max_voice_note_bytes + 1)
     if len(data) > s.max_voice_note_bytes:
         raise HTTPException(413, detail={"code": "audio_too_large", "message": "Voice notes can be up to about 2 minutes."})
-    folder = s.upload_dir / "voice"
-    folder.mkdir(parents=True, exist_ok=True)
     name = uuid.uuid4().hex + VOICE_TYPES[mime]
-    (folder / name).write_bytes(data)
-    msg = RoomMessage(room_id=r.id, user_id=user.id, kind="voice", audio_file=name, audio_mime=mime,
+    save_voice_file(name, data)
+    msg = RoomMessage(room_id=r.id, user_id=user.id, kind="voice", audio_file=name, audio_mime=mime, audio_data=data,
                       duration=max(0.0, min(float(duration), 600.0)))
     db.add(msg)
+    db.flush()
+    drop_old_recordings(db)
     db.commit()
     return _publish(db, r, msg, user)
 
@@ -473,7 +476,9 @@ def voice_file(message_id: int, user: User = Depends(get_current_user), db: Sess
         raise _404()
     path = get_settings().upload_dir / "voice" / m.audio_file
     if not path.is_file():
-        raise _404()
+        if not m.audio_data:
+            raise _404()
+        save_voice_file(m.audio_file, m.audio_data)  # the disk was emptied by a restart
     return FileResponse(path, media_type=m.audio_mime, headers={"Cache-Control": "private, max-age=3600"})
 
 

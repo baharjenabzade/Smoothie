@@ -1,5 +1,8 @@
 """Security and privacy guarantees: revoked sessions, voice notes really deleted, no email enumeration by status."""
+import shutil
+
 from app.core.config import get_settings
+from app.services import community
 from tests.conftest import register
 
 
@@ -27,6 +30,32 @@ def test_account_deletion_removes_voice_notes_from_disk(client, tmp_path, monkey
     assert len(files) == 1
     assert client.post("/api/account/delete", json={"password": "password123"}).status_code == 204
     assert list((tmp_path / "voice").iterdir()) == []
+
+
+def _voice_note(client, tmp_path, monkeypatch, size=4000):
+    monkeypatch.setattr(get_settings(), "upload_dir", tmp_path)
+    register(client, email="a@example.com")
+    club = client.get("/api/clubs").json()[0]
+    client.post(f"/api/clubs/{club['id']}/join")
+    room = client.post("/api/rooms", json={"title": "Practice room", "club_id": club["id"]}).json()
+    return lambda fill: client.post(f"/api/rooms/{room['id']}/voice", data={"duration": "3"},
+                                    files={"audio": ("n.webm", fill * size, "audio/webm")}).json()["audio_url"]
+
+
+def test_voice_notes_survive_an_emptied_disk(client, tmp_path, monkeypatch):
+    url = _voice_note(client, tmp_path, monkeypatch)(b"a")
+    shutil.rmtree(tmp_path / "voice")  # what a restart does on the free host
+    assert client.get(url).content == b"a" * 4000
+    part = client.get(url, headers={"range": "bytes=0-9"})  # iPhones only play audio served in parts
+    assert part.status_code == 206 and part.content == b"a" * 10
+
+
+def test_oldest_recordings_make_room_for_new_ones(client, tmp_path, monkeypatch):
+    monkeypatch.setattr(community, "VOICE_KEEP_BYTES", 9000)
+    send = _voice_note(client, tmp_path, monkeypatch)
+    urls = [send(fill) for fill in (b"a", b"b", b"c")]
+    shutil.rmtree(tmp_path / "voice")
+    assert [client.get(u).status_code for u in urls] == [404, 200, 200]
 
 
 def test_unknown_email_and_wrong_password_look_the_same(client):

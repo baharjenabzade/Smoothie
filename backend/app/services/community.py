@@ -1,10 +1,12 @@
 """Community helpers: privacy-safe user cards, blocks, partnerships, live room connections."""
 import asyncio
+import uuid
 from collections import defaultdict
+from pathlib import Path
 
 from fastapi import WebSocket
 from fastapi.encoders import jsonable_encoder
-from sqlalchemy import or_, select
+from sqlalchemy import func, or_, select, update
 from sqlalchemy.orm import Session
 
 from app.models import Answer, Block, PartnerRequest, PracticeSession, RoomMessage, SpeakingRoom, User
@@ -79,6 +81,30 @@ class RoomHub:
 
 
 hub = RoomHub()
+
+
+# Free database hosting stops accepting any writes once it is full (Neon: 512 MB), so old recordings make room for new ones.
+VOICE_KEEP_BYTES = 150 * 1024 * 1024
+
+
+def save_voice_file(name: str, data: bytes) -> Path:
+    from app.core.config import get_settings
+    path = get_settings().upload_dir / "voice" / name
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(f"{uuid.uuid4().hex}.tmp")
+    tmp.write_bytes(data)
+    tmp.replace(path)  # a reader never sees half a file
+    return path
+
+
+def drop_old_recordings(db: Session) -> None:
+    """Clears the oldest recordings beyond VOICE_KEEP_BYTES. Their messages stay."""
+    size, total = func.length(RoomMessage.audio_data), 0
+    for mid, n in db.execute(select(RoomMessage.id, size).where(RoomMessage.audio_data.is_not(None)).order_by(RoomMessage.id.desc())):
+        total += n
+        if total > VOICE_KEEP_BYTES:
+            db.execute(update(RoomMessage).where(RoomMessage.id <= mid).values(audio_data=None))
+            return
 
 
 def delete_voice_files(db: Session, *, user_id: int | None = None, club_id: int | None = None) -> None:

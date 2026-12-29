@@ -524,6 +524,8 @@ class RoomMessage(Base):
     body: Mapped[str] = mapped_column(Text, default="")
     audio_file: Mapped[str] = mapped_column(String(120), default="")
     audio_mime: Mapped[str] = mapped_column(String(60), default="")
+    # The recording itself: a free host empties its disk on every restart. Loaded only when the file is missing.
+    audio_data: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True, deferred=True)
     duration: Mapped[float] = mapped_column(Float, default=0)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
 
