@@ -1,5 +1,6 @@
 import { Check, Layers, Plus, RotateCcw, Trash2, X } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
+import smoothieCard from "../assets/smoothie-card.webp";
 import { api } from "../lib/api";
 import { usePrefersReducedMotion } from "../lib/hooks";
 import { useI18n, type Key } from "../lib/i18n";
@@ -13,10 +14,15 @@ import { ConfirmDialog, Field, Modal, Skeleton, useToast } from "./ui";
  * Flashcards and quizzes built from the learner's own saved vocabulary.
  * - Deck shelf: each deck is drawn as a small stack of cards (name, size, level spread, how much is learned).
  * - Builder: filter by topic and level, search, then pick words (or select everything shown).
- * - Study: a real two-sided card that flips in 3D; "Got it" / "Still learning" sends it off the stack.
+ * - Study: a real two-sided card that flips in 3D, written on the paper a clay smoothie holds up; "Got it" / "Still learning" sends it off the stack.
  * - Quiz: four-option questions in both directions (meaning -> word, word -> meaning).
  * Both modes report results to the server, which moves each term's mastery (0-5) up or down.
  */
+
+/** A clay card with `children` on its cream paper. */
+function HeldCard({ children }: { children: ReactNode }) {
+  return <div className="fc-stage"><div className="held-card"><img src={smoothieCard} width={900} height={1156} alt="" draggable={false} /><div className="held-paper" data-theme="light">{children}</div></div></div>;
+}
 
 function shuffle<T>(xs: T[]): T[] {
   const a = [...xs];
@@ -173,9 +179,12 @@ function StudySession({ deck, cards, onClose, onReviewed }: {
     const again = queue.filter((c) => results.current.get(c.id) === false);
     return (
       <div className="study-done">
-        <span className="study-done-art" aria-hidden="true"><Layers /></span>
-        <h2>{t("fc.s.doneTitle")}</h2>
-        <p className="muted">{t("fc.s.doneBody", { k: fmt.num(known), l: fmt.num(again.length) })}</p>
+        <HeldCard>
+          <div className="fc-done">
+            <h2>{t("fc.s.doneTitle")}</h2>
+            <p>{t("fc.s.doneBody", { k: fmt.num(known), l: fmt.num(again.length) })}</p>
+          </div>
+        </HeldCard>
         <div className="dialog-actions" style={{ justifyContent: "center" }}>
           {again.length > 0 && (
             <button type="button" className="btn btn-secondary" onClick={() => { results.current = new Map(); setQueue(shuffle(again)); setI(0); setDone(false); }}>
@@ -188,7 +197,6 @@ function StudySession({ deck, cards, onClose, onReviewed }: {
     );
   }
 
-  const left = queue.length - i;
   return (
     <div className="study">
       <div className="study-top">
@@ -197,15 +205,11 @@ function StudySession({ deck, cards, onClose, onReviewed }: {
       </div>
       <div className="study-bar" aria-hidden="true"><span style={{ transform: `scaleX(${i / queue.length})` }} /></div>
 
-      <div className="fc-stage">
-        {left > 2 && <div className="fc-ghost g2" aria-hidden="true" />}
-        {left > 1 && <div className="fc-ghost g1" aria-hidden="true" />}
+      <HeldCard>
         <div key={card.id} className={`fc ${flipped ? "is-flipped" : ""} ${leaving ? `is-${leaving}` : ""} ${instant ? "is-instant" : ""}`}
           onClick={(e) => { if (!(e.target as HTMLElement).closest("button")) setFlipped((f) => !f); }}>
           <div className="fc-inner">
             <section className="fc-face fc-front" aria-hidden={flipped} aria-label={t("fc.s.front")}>
-              <span className="fc-corner" aria-hidden="true">{card.level || "·"}</span>
-              <span className="fc-corner fc-corner-end" aria-hidden="true">{card.level || "·"}</span>
               <div className="fc-meta">
                 <LevelMeter level={card.level} compact />
                 <span className="chip">{t(`vocab.type.${card.type}` as Key)}</span>
@@ -222,7 +226,7 @@ function StudySession({ deck, cards, onClose, onReviewed }: {
             </section>
           </div>
         </div>
-      </div>
+      </HeldCard>
 
       <p className="study-hint subtle">{t("fc.s.hint")}</p>
       <div className="study-actions">
