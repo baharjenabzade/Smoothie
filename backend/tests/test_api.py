@@ -283,13 +283,18 @@ def test_speaking_vocab_priority():
 
 def test_copied_sentences_are_not_corrections():
     from app.ai import prompts
-    from app.ai.schemas import Correction, GrammarIssueOut
+    from app.ai.schemas import Correction, GrammarIssueOut, VoiceEvaluationOutput
     from app.services.evaluation import real_corrections, real_issues
     cs = [Correction(original="I live in Shiraz.", corrected="I live in Shiraz", explanation="", natural_alternative="I'm from Shiraz."),
           Correction(original="I go there yesterday", corrected="I went there yesterday", explanation="tense", natural_alternative="")]
-    assert [c["corrected"] for c in real_corrections(cs, 10)] == ["I went there yesterday"]
+    said = "I live in Shiraz. It is nice. Um, I go, uh, there yesterday, but I didn’t like it."
+    assert [c["corrected"] for c in real_corrections(cs, 10, said)] == ["I went there yesterday"]
+    assert real_corrections(cs, 10, "I went there yesterday.") == []  # a mistake the learner never made
+    typed = Correction(original="I didn't like it", corrected="I did not like it", explanation="", natural_alternative="")
+    assert len(real_corrections([typed], 10, said)) == 1  # phones type a curly apostrophe
     gi = [GrammarIssueOut(category="verb_tense", original="It is nice", correction="it is nice.", explanation="")]
-    assert real_issues(gi) == []
+    assert real_issues(gi, said) == []
+    assert next(iter(VoiceEvaluationOutput.model_fields)) == "transcript"  # written down before it is judged
     for system in (prompts.EVALUATION_SYSTEM, prompts.VOICE_EVALUATION_SYSTEM, prompts.WRITING_SYSTEM):
         assert 'Never list a sentence that is already correct' in system
     for system in (prompts.EVALUATION_SYSTEM, prompts.VOICE_EVALUATION_SYSTEM):

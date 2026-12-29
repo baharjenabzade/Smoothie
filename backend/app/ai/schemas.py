@@ -162,8 +162,12 @@ class PronunciationIssue(BaseModel):
     tip: str
 
 
-class VoiceEvaluationOutput(EvaluationOutput):
+class Transcribed(BaseModel):
     transcript: str
+
+
+class VoiceEvaluationOutput(EvaluationOutput, Transcribed):
+    """Fields of the last base come first: the model writes down what was said before it judges it."""
     pronunciation: CriterionFeedback
     pronunciation_issues: list[PronunciationIssue]
 

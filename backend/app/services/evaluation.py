@@ -23,14 +23,19 @@ def lexical_cap(profile) -> float:
     return LEX_CAP.get(profile.level, 9.0)
 
 
-def real_corrections(items, limit: int) -> list[dict]:
-    """Corrections that change something: the model sometimes copies a correct sentence back as its own "fix"."""
-    return [c.model_dump() for c in items if _norm(c.original) != _norm(c.corrected)][:limit]
+def _real(original: str, fixed: str, text: str) -> bool:
+    """The learner really said or wrote this, and the fix changes it: the model sometimes misquotes the answer, or
+    copies a correct sentence back as its own "fix"."""
+    said = _said(original)
+    return bool(said) and f" {said} " in f" {_said(text)} " and _norm(original) != _norm(fixed)
 
 
-def real_issues(items) -> list:
-    """Grammar issues whose correction differs from the learner's words (copied sentences are not mistakes)."""
-    return [g for g in items if _norm(g.original) != _norm(g.correction)][:15]
+def real_corrections(items, limit: int, text: str) -> list[dict]:
+    return [c.model_dump() for c in items if _real(c.original, c.corrected, text)][:limit]
+
+
+def real_issues(items, text: str) -> list:
+    return [g for g in items if _real(g.original, g.correction, text)][:15]
 
 
 def speaking_upgrades(ups) -> list[dict]:
@@ -67,7 +72,7 @@ async def run_voice_evaluation(provider: LLMProvider, *, question: Question, aud
     )
 
 
-def build_feedback(out: EvaluationOutput, feedback_language: str) -> tuple[dict, dict[str, float]]:
+def build_feedback(out: EvaluationOutput, feedback_language: str, text: str) -> tuple[dict, dict[str, float]]:
     voice = isinstance(out, VoiceEvaluationOutput)
     keys = TEXT_CRITERIA + (("pronunciation",) if voice else ())
     bands: dict[str, float] = {}
@@ -93,7 +98,7 @@ def build_feedback(out: EvaluationOutput, feedback_language: str) -> tuple[dict,
         },
         "strengths": out.strengths[:5],
         "priorities": out.priorities[:5],
-        "corrections": real_corrections(out.corrections, 12),
+        "corrections": real_corrections(out.corrections, 12, text),
         "vocabulary_upgrades": speaking_upgrades(out.vocabulary_upgrades),
         "lexical_profile": out.lexical_profile.model_dump(),
         "model_answer": out.model_answer,
@@ -106,7 +111,12 @@ def build_feedback(out: EvaluationOutput, feedback_language: str) -> tuple[dict,
 
 
 def _norm(s: str) -> str:
-    return " ".join(re.sub(r"[^\w\s']", " ", (s or "").lower()).split())
+    return " ".join(re.sub(r"[^\w\s']", " ", (s or "").lower().replace("’", "'")).split())
+
+
+def _said(s: str) -> str:
+    """Normalised words without hesitations: a transcript keeps "um", a quoted sentence usually drops it."""
+    return " ".join(w for w in _norm(s).split() if w not in {"um", "uh", "er", "erm", "hmm"})
 
 
 def compare_answers(prev: Answer, new_text: str, bands: dict[str, float]) -> dict:
@@ -141,14 +151,14 @@ def save_answer(db: Session, *, user: User, question: Question, session: Practic
                 feedback_language: str, provider: LLMProvider, prompt_version: str,
                 references: list[dict] | None = None, retry_of: Answer | None = None,
                 metrics: dict | None = None) -> Answer:
-    feedback, bands = build_feedback(out, feedback_language)
-    voice_out = isinstance(out, VoiceEvaluationOutput)
+    voice = isinstance(out, VoiceEvaluationOutput)
+    text = out.transcript if voice else text
+    feedback, bands = build_feedback(out, feedback_language, text)
     if retry_of is not None:
-        feedback["compare"] = compare_answers(retry_of, out.transcript if voice_out else text, bands)
+        feedback["compare"] = compare_answers(retry_of, text, bands)
     references = [r for r in references or [] if r.get("kind") != "teacher_evaluation"]  # other learners' tests stay private
     if references:  # transparency: which library documents informed this feedback
         feedback["references"] = [{"title": r["title"], "source": r.get("source", "")} for r in references]
-    voice = isinstance(out, VoiceEvaluationOutput)
 
     if session is None:
         topic = question.topics[0].name_en if question.topics else "Mixed topics"
@@ -158,7 +168,7 @@ def save_answer(db: Session, *, user: User, question: Question, session: Practic
         db.flush()
 
     answer = Answer(
-        session_id=session.id, question_id=question.id, text=out.transcript if voice else text,
+        session_id=session.id, question_id=question.id, text=text,
         input_mode="voice" if voice else "text",
         overall_band=bands["overall"], fluency_coherence=bands["fluency_coherence"],
         lexical_resource=bands["lexical_resource"], grammar=bands["grammar"],
@@ -169,7 +179,7 @@ def save_answer(db: Session, *, user: User, question: Question, session: Practic
     )
     db.add(answer)
     db.flush()
-    for gi in real_issues(out.grammar_issues):
+    for gi in real_issues(out.grammar_issues, text):
         db.add(GrammarIssue(user_id=user.id, answer_id=answer.id, category=gi.category,
                             original=gi.original, correction=gi.correction, explanation=gi.explanation))
     if out.is_relevant:

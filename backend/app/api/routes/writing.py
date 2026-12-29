@@ -109,7 +109,7 @@ async def evaluate(body: WritingIn, user: User = Depends(ai_rate_limit), db: Ses
         "is_relevant": out.is_relevant, "feedback_language": body.feedback_language,
         "criteria": {k: {"band": bands[k], "comment": getattr(out, k).comment} for k in CRITERIA},
         "examiner_summary": out.examiner_summary, "strengths": out.strengths[:5], "priorities": out.priorities[:5],
-        "corrections": real_corrections(out.corrections, 10),
+        "corrections": real_corrections(out.corrections, 10, text),
         "paragraph_notes": [x.model_dump() for x in out.paragraph_notes[:12]],
         "vocabulary_upgrades": [v.model_dump() for v in out.vocabulary_upgrades[:6]],
         "lexical_profile": out.lexical_profile.model_dump(),
@@ -121,7 +121,7 @@ async def evaluate(body: WritingIn, user: User = Depends(ai_rate_limit), db: Ses
                       provider=provider.name, model=used[0] if used else provider.model)
     db.add(a)
     db.flush()
-    for gi in real_issues(out.grammar_issues):
+    for gi in real_issues(out.grammar_issues, text):
         db.add(GrammarIssue(user_id=user.id, writing_answer_id=a.id, source="writing", category=gi.category,
                             original=gi.original, correction=gi.correction, explanation=gi.explanation))
     db.commit()

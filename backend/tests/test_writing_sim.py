@@ -74,7 +74,7 @@ def test_simulator_hides_key_and_grades(authed):
 def test_dashboard_skills_insights_and_coach(authed, provider):
     items = authed.get("/api/writing/prompts").json()["items"]
     t2 = next(p for p in items if p["task"] == 2)
-    essay = "Some people think working from home is better. " * 30
+    essay = "Some people think working from home is better. " * 30 + "Many employees feels tired."
     # not enough history yet: the coach says so instead of guessing
     c = authed.get("/api/insights/coach").json()
     assert c["report"] is None and c["ready"] is False

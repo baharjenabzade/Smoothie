@@ -135,7 +135,7 @@ async def submit_voice_answer(
                                      feedback_language=lang, references=refs, level=level)
     return save_answer(db, user=user, question=question, session=session, group_id=group_id, story_id=story_id,
                        text="", out=out, feedback_language=lang, provider=provider,
-                       prompt_version=prompts.EVALUATION_PROMPT_VERSION + "-voice", references=refs, retry_of=prev,
+                       prompt_version=prompts.EVALUATION_PROMPT_VERSION + "-voice2", references=refs, retry_of=prev,
                        metrics=speaking_metrics(out.transcript, duration_seconds, pauses, long_pauses))
 
 
