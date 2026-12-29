@@ -1,10 +1,9 @@
-"""Natural narration: one English text in, a WAV out. Made once by Kokoro on this server, then served from disk."""
+"""Natural narration: one English text in, an MP3 out. Made once by Kokoro on this server, then served from disk."""
 import asyncio
 import hashlib
 import io
 import logging
 import threading
-import wave
 from pathlib import Path
 
 from app.ai.provider import AIError
@@ -13,8 +12,9 @@ from app.core.slots import slot_released
 
 log = logging.getLogger("smoothie")
 
-VOICES = {"emma": "bf_emma", "george": "bm_george", "isabella": "bf_isabella", "fable": "bm_fable"}
-KEEP = 3000        # newest clips kept on disk, about 200 KB each
+VOICES = {"emma": "bf_emma", "george": "bm_george", "isabella": "bf_isabella", "fable": "bm_fable",
+          "heart": "af_heart"}  # heart is the American one
+KEEP = 3000        # newest clips kept on disk, about 30 KB each
 MAX_WAITING = 8    # clips are made one at a time; past this the learner's device reads instead
 
 _lock = threading.Lock()  # the pronunciation library isn't thread-safe
@@ -27,8 +27,8 @@ def _speed(text: str) -> float:
 
 
 def clip_path(text: str, voice: str) -> Path:
-    key = hashlib.sha256(f"kokoro-1.0|{voice}|{_speed(text)}|{text}".encode()).hexdigest()
-    return get_settings().upload_dir / "speech" / f"{key}.wav"
+    key = hashlib.sha256(f"kokoro-1.0-mp3|{voice}|{_speed(text)}|{text}".encode()).hexdigest()
+    return get_settings().upload_dir / "speech" / f"{key}.mp3"
 
 
 def store(path: Path, audio: bytes) -> None:
@@ -36,7 +36,7 @@ def store(path: Path, audio: bytes) -> None:
     tmp = path.with_suffix(".tmp")
     tmp.write_bytes(audio)
     tmp.replace(path)  # a reader never sees half a file
-    clips = sorted(path.parent.glob("*.wav"), key=lambda p: p.stat().st_mtime, reverse=True)
+    clips = sorted(path.parent.glob("*.*"), key=lambda p: p.stat().st_mtime, reverse=True)
     for old in clips[KEEP:]:
         old.unlink(missing_ok=True)
 
@@ -55,17 +55,16 @@ def _load():
 
 
 def _make(text: str, voice: str) -> bytes:
+    import soundfile
     global _engine
     with _lock:
         if _engine is None:
             _engine = _load()
-        samples, rate = _engine.create(text, voice=VOICES[voice], speed=_speed(text), lang="en-gb")
+        samples, rate = _engine.create(text, voice=VOICES[voice], speed=_speed(text),
+                                       lang="en-us" if voice == "heart" else "en-gb")
     out = io.BytesIO()
-    with wave.open(out, "wb") as w:
-        w.setnchannels(1)
-        w.setsampwidth(2)
-        w.setframerate(rate)
-        w.writeframes((samples.clip(-1, 1) * 32767).astype("<i2").tobytes())
+    # 48 kbps: an eighth of the size of a WAV, which took longer to download on a slow connection than to make
+    soundfile.write(out, samples, rate, format="MP3", bitrate_mode="CONSTANT", compression_level=0.75)
     return out.getvalue()
 
 

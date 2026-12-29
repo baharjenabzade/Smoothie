@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } fro
 import { api } from "../lib/api";
 import { usePrefersReducedMotion } from "../lib/hooks";
 import { useI18n, type Key } from "../lib/i18n";
-import { Say } from "./Say";
+import { Accents } from "./Say";
 import { hush } from "../lib/naturalVoice";
 import { CEFR_LEVELS, type CefrLevel, type Deck, type VocabItem } from "../lib/types";
 import { LevelMeter } from "./LevelMeter";
@@ -212,7 +212,7 @@ function StudySession({ deck, cards, onClose, onReviewed }: {
               </div>
               <p className="fc-term en">{card.term}</p>
               {card.topic && <span className="fc-topic subtle">{card.topic}</span>}
-              <Say text={card.term} className="fc-say" tabIndex={flipped ? -1 : 0}>{t("fc.s.listen")}</Say>
+              <Accents word={card.term} eager className="fc-say" tabIndex={flipped ? -1 : 0} />
             </section>
             <section className="fc-face fc-back" aria-hidden={!flipped} aria-label={t("fc.s.back")}>
               <b className="fc-back-term en">{card.term}</b>

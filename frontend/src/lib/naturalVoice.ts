@@ -4,11 +4,14 @@ import { speak, stopSpeaking, ttsSupported } from "./speech";
  * The server's natural voices. `say` is the one way to read English aloud: natural voice first, the device's own
  * voice when that one fails or is slow. Each clip is fetched once per visit.
  */
-export type Voice = "emma" | "george" | "isabella" | "fable";
-/** By speaker number: woman, man, second woman, second man. */
+export type Voice = "emma" | "george" | "isabella" | "fable" | "heart";
+/** Which person is talking, in texts with several; "us" is the American voice. */
+export type Speaker = number | "us";
+/** By speaker number: woman, man, second woman, second man. All British. */
 const VOICES: Voice[] = ["emma", "george", "isabella", "fable"];
+const voiceOf = (s: Speaker): Voice => s === "us" ? "heart" : VOICES[s % VOICES.length];
 export const SILENCE = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=";
-const WAIT_MS = 10_000;
+const WAIT_MS = 15_000;
 const REST_MS = 60_000;  // after a failure, don't make every next tap wait again
 
 const clips = new Map<string, Promise<string>>();
@@ -56,7 +59,7 @@ function wakeAudio(): HTMLAudioElement {
 export function hush() { turn++; player?.pause(); stopSpeaking(); }
 
 export interface SayOptions {
-  speaker?: number;   // which person is talking, in texts with several
+  speaker?: Speaker;
   speed?: number;     // 1 = as recorded
   onEnd?: () => void;
 }
@@ -66,7 +69,7 @@ export async function say(text: string, { speaker = 0, speed = 1, onEnd }: SayOp
   hush();
   const me = turn;
   const a = wakeAudio();
-  const url = Date.now() < restUntil ? null : await clipWithin(text, WAIT_MS, VOICES[speaker % VOICES.length]);
+  const url = Date.now() < restUntil ? null : await clipWithin(text, WAIT_MS, voiceOf(speaker));
   if (turn !== me) return;
   const end = () => { if (turn === me) onEnd?.(); };
   const byDevice = () => {
@@ -82,6 +85,6 @@ export async function say(text: string, { speaker = 0, speed = 1, onEnd }: SayOp
 }
 
 /** Get a text ready ahead of time, so it starts at once. */
-export function prepare(text: string, speaker = 0) {
-  if (Date.now() >= restUntil) naturalClip(text, VOICES[speaker % VOICES.length]).catch(() => {});
+export function prepare(text: string, speaker: Speaker = 0) {
+  if (Date.now() >= restUntil) naturalClip(text, voiceOf(speaker)).catch(() => {});
 }

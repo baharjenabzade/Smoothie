@@ -17,7 +17,7 @@ router = APIRouter(tags=["speech"])
 
 class SpeechIn(BaseModel):
     text: str = Field(min_length=1, max_length=600, pattern=r"[A-Za-z]")
-    voice: Literal["emma", "george", "isabella", "fable"] = "emma"
+    voice: Literal["emma", "george", "isabella", "fable", "heart"] = "emma"
 
 
 @router.post("/speech", response_class=FileResponse)
@@ -30,4 +30,4 @@ async def speech(data: SpeechIn, user: User = Depends(get_current_user), db: Ses
         limiter.check(f"speech:{user.id}", get_settings().speech_clips_per_day, 24 * 3600)
         db.commit()  # release the connection while the voice is made
         store(path, await synth(text, data.voice))
-    return FileResponse(path, media_type="audio/wav", headers={"Cache-Control": "private, max-age=86400"})
+    return FileResponse(path, media_type="audio/mpeg", headers={"Cache-Control": "private, max-age=86400"})

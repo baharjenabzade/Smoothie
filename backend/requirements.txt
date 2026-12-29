@@ -15,5 +15,6 @@ psycopg[binary]==3.3.9
 # Natural reading voice (Kokoro), run on this server. The model itself goes in content/voice
 kokoro-onnx==0.7.0
 onnxruntime==1.32.0
+soundfile==0.14.0
 # dev / test
 pytest==9.2.0

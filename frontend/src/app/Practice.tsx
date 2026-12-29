@@ -7,7 +7,7 @@ import { IdeaPrompts } from "../components/IdeaPrompts";
 import { MemorableSample } from "../components/MemorableSample";
 import type { PauseStats } from "../lib/recorder";
 import { VoiceRecorder } from "../components/VoiceRecorder";
-import { hush, say } from "../lib/naturalVoice";
+import { hush, prepare, say } from "../lib/naturalVoice";
 import { ConfirmDialog, ErrorState, PartTag, Skeleton } from "../components/ui";
 import { api } from "../lib/api";
 import { StickyNotes } from "../components/StickyNotes";
@@ -195,12 +195,13 @@ export default function Practice() {
     }
   }
 
+  const script = !question ? "" : question.part === 2 && question.cue_points.length
+    ? `${question.text} You should say: ${question.cue_points.join(". ")}.`
+    : question.text;
+  useEffect(() => { if (script) prepare(script, 1); }, [script]);  // ready before the tap
   function playQuestion() {
     if (!question) return;
     if (speaking) { hush(); setSpeaking(false); return; }
-    const script = question.part === 2 && question.cue_points.length
-      ? `${question.text} You should say: ${question.cue_points.join(". ")}.`
-      : question.text;
     setSpeaking(true);
     say(script, { speaker: 1, onEnd: () => setSpeaking(false) });
   }

@@ -1957,6 +1957,7 @@ label.period:hover { background: rgb(255 255 255 / 0.86); }
 .sh-controls { display: flex; align-items: center; gap: var(--s-2); flex-wrap: wrap; }
 .sh-auto { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-sm); color: var(--ink-2); }
 .sh-voice { justify-self: start; }
+.accents { display: inline-flex; gap: 4px; }
 .room-say { margin-top: 8px; }
 .sh-try { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }
 .sh-try .clip { width: 220px; }

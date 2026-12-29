@@ -24,7 +24,7 @@ export function englishVoices(): SpeechSynthesisVoice[] {
 
 export interface SpeakOptions {
   rate?: number;
-  voiceIndex?: number; // index into englishVoices(), for multi-speaker podcasts
+  voiceIndex?: number | "us"; // index into englishVoices(), for multi-speaker podcasts; "us": an American voice
   onEnd?: () => void;
   onStart?: () => void;
 }
@@ -33,9 +33,10 @@ export function speak(text: string, opts: SpeakOptions = {}): SpeechSynthesisUtt
   if (!ttsSupported()) return null;
   const u = new SpeechSynthesisUtterance(text);
   const voices = englishVoices();
-  const v = voices.length ? voices[(opts.voiceIndex ?? 0) % voices.length] : undefined;
+  const who = opts.voiceIndex ?? 0;
+  const v = who === "us" ? voices.find((x) => x.lang === "en-US") : voices.length ? voices[who % voices.length] : undefined;
   if (v) u.voice = v;
-  u.lang = v?.lang ?? "en-GB";
+  u.lang = v?.lang ?? (who === "us" ? "en-US" : "en-GB");
   u.rate = opts.rate ?? 0.95;
   u.onend = () => opts.onEnd?.();
   u.onerror = () => opts.onEnd?.();

@@ -1,6 +1,7 @@
 import { Plus, Sparkles, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { DictionarySearch } from "../components/Dictionary";
+import { Accents } from "../components/Say";
 import { FlashcardsPanel } from "../components/Flashcards";
 import { LevelMeter } from "../components/LevelMeter";
 import { ConfirmDialog, ErrorState, Field, Modal, Skeleton, StartCards, useToast } from "../components/ui";
@@ -279,6 +280,7 @@ export default function Vocabulary() {
                 <div className="vocab-term">
                   <LevelMeter level={v.level} />
                   <b className="en">{v.term}</b>
+                  {!grammar && <Accents word={v.term} />}
                   <div className="row" style={{ gap: 6 }}>
                     <span className="chip">{t(`vocab.type.${v.type}` as Key)}</span>
                     {v.topic && <span className="chip">{v.topic}</span>}

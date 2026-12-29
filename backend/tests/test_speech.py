@@ -1,6 +1,5 @@
 import asyncio
 import io
-import wave
 
 import pytest
 
@@ -28,13 +27,13 @@ def voice(client, monkeypatch, tmp_path):
 def test_a_sentence_is_made_once_and_reused(authed, voice):
     a = authed.post("/api/speech", json={"text": "I like  piano music."})
     b = authed.post("/api/speech", json={"text": "I like piano music."})
-    assert a.status_code == b.status_code == 200 and a.headers["content-type"] == "audio/wav"
+    assert a.status_code == b.status_code == 200 and a.headers["content-type"] == "audio/mpeg"
     assert a.content == b.content and voice == ["I like piano music."]
 
 
 def test_failures_are_not_saved_and_new_clips_are_limited(authed, voice, monkeypatch, tmp_path):
     assert authed.post("/api/speech", json={"text": "This is broken."}).status_code >= 400
-    assert not list(tmp_path.rglob("*.wav"))
+    assert not list(tmp_path.rglob("*.mp3"))
     monkeypatch.setattr(get_settings(), "speech_clips_per_day", 2)
     assert authed.post("/api/speech", json={"text": "Second."}).status_code == 200
     assert authed.post("/api/speech", json={"text": "Third."}).status_code == 429
@@ -43,7 +42,7 @@ def test_failures_are_not_saved_and_new_clips_are_limited(authed, voice, monkeyp
 
 def test_each_voice_has_its_own_clip(authed, voice):
     clips = {authed.post("/api/speech", json={"text": "Hello there.", "voice": v}).content for v in speech.VOICES}
-    assert len(clips) == 4
+    assert len(clips) == 5
     assert authed.post("/api/speech", json={"text": "Hello there.", "voice": "../x"}).status_code == 422
 
 
@@ -58,9 +57,11 @@ def test_a_long_queue_is_refused(monkeypatch, tmp_path):
 
 @pytest.mark.skipif(not (get_settings().voice_dir / "model.onnx").exists(), reason="voice files not downloaded")
 def test_the_real_voice_makes_sound():
+    import soundfile
     audio = asyncio.run(speech.synthesize("I like piano music.", "george"))
-    with wave.open(io.BytesIO(audio)) as w:
-        assert 0.8 < w.getnframes() / w.getframerate() < 4 and max(w.readframes(w.getnframes())) > 0
+    sound, rate = soundfile.read(io.BytesIO(audio))
+    assert 0.8 < len(sound) / rate < 4 and abs(sound).max() > 0.05
+    assert len(audio) < 30_000  # small enough for a slow phone connection
 
 
 def test_speech_needs_a_login_and_sane_text(client, voice):
@@ -76,5 +77,5 @@ def test_speech_rejects_long_or_empty_text(authed, voice):
 def test_old_clips_are_dropped(tmp_path, monkeypatch):
     monkeypatch.setattr(speech, "KEEP", 2)
     for i in range(4):
-        speech.store(tmp_path / f"{i}.wav", b"RIFF")
-    assert len(list(tmp_path.glob("*.wav"))) == 2
+        speech.store(tmp_path / f"{i}.mp3", b"RIFF")
+    assert len(list(tmp_path.glob("*.mp3"))) == 2

@@ -1,10 +1,10 @@
-import { Bookmark, BookmarkCheck, Search, Volume2 } from "lucide-react";
+import { Bookmark, BookmarkCheck, Search } from "lucide-react";
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { api, ApiError } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { useI18n, type Key } from "../lib/i18n";
-import { Say } from "./Say";
+import { Accents, Say } from "./Say";
 import type { DictResult, Suggestion, VocabItem } from "../lib/types";
 import { Loader } from "./Loader";
 import { ErrorState, Modal, useToast } from "./ui";
@@ -17,11 +17,6 @@ export function pushRecent(uid: number, w: string) {
     localStorage.removeItem(RECENT_KEY); // the old list shared by every account
     localStorage.setItem(`${RECENT_KEY}:${uid}`, JSON.stringify([w, ...recentLookups(uid).filter((x) => x !== w)].slice(0, 8)));
   } catch { /* storage off: no history */ }
-}
-
-function playUrl(url: string) {
-  const a = new Audio(url);
-  a.play().catch(() => {});
 }
 
 export function DictionaryCard({ data, onLookup }: { data: DictResult; onLookup?: (w: string) => void }) {
@@ -64,13 +59,7 @@ export function DictionaryCard({ data, onLookup }: { data: DictResult; onLookup?
           {ipa && <span className="dict-ipa en">{ipa}</span>}
         </div>
         <div className="row" style={{ gap: 6 }}>
-          {d?.phonetics.filter((p) => p.audio).map((p) => (
-            <button key={p.audio} type="button" className="btn btn-secondary btn-sm" onClick={() => playUrl(p.audio)}
-              aria-label={t("dict.play", { accent: t(`dict.accent.${p.accent || "other"}` as Key) })}>
-              <Volume2 />{p.accent ? t(`dict.accent.${p.accent}` as Key) : t("dict.accent.other")}
-            </button>
-          ))}
-          <Say text={data.word}>{t("dict.playDevice")}</Say>
+          <Accents word={data.word} eager />
           <button type="button" className="btn btn-primary btn-sm" onClick={save} disabled={saved || saving}>
             {saved ? <BookmarkCheck /> : <Bookmark />}{saved ? t("dict.saved") : t("dict.save")}
           </button>
