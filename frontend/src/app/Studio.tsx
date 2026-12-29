@@ -585,6 +585,37 @@ function MembersTab() {
   );
 }
 
+/** How the AI's marks hold up against the teacher's own bands, and with the students who read the feedback. */
+function MarkingCheck() {
+  const { t, fmt } = useI18n();
+  const q = useQuery(() => api.marking(), []);
+  if (q.error) return <ErrorState error={q.error} onRetry={q.reload} />;
+  if (!q.data) return <Skeleton h={120} r={14} />;
+  return (
+    <section>
+      <h2 className="h-sec">{t("marking.title")}</h2>
+      <p className="muted" style={{ marginBottom: 12 }}>{t("marking.sub")}</p>
+      <table className="stats-table">
+        <thead><tr><th scope="col">{t("marking.skill")}</th><th scope="col">{t("marking.gap")}</th><th scope="col">{t("marking.helpful")}</th></tr></thead>
+        <tbody>
+          {(["speaking", "writing"] as const).map((k) => {
+            const m = q.data![k], gap = m.gap, votes = m.helpful + m.not_helpful;
+            return (
+              <tr key={k}>
+                <th scope="row">{t(`sim.skill.${k}` as Key)}</th>
+                <td>{gap === null ? t("marking.none") : <>
+                  {gap === 0 ? t("marking.equal") : t(gap > 0 ? "marking.higher" : "marking.lower", { n: fmt.num(Math.abs(gap)) })}
+                  <span className="subtle"> · {t("marking.answers", { n: fmt.num(m.compared) })}</span></>}</td>
+                <td>{votes ? t("marking.votes", { n: fmt.num(m.helpful), total: fmt.num(votes) }) : t("marking.none")}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </section>
+  );
+}
+
 function StatsTab({ q }: { q: QueryState<SiteStats> }) {
   const { t, fmt, errorText } = useI18n();
   const toast = useToast();
@@ -597,6 +628,7 @@ function StatsTab({ q }: { q: QueryState<SiteStats> }) {
   return (
     <div className="stack" style={{ gap: 32 }}>
       <div><Visitors d={d} /><p className="subtle" style={{ marginTop: 8 }}>{t("studio.stats.note")}</p></div>
+      <MarkingCheck />
       <section>
         <h2 className="h-sec">{t("studio.stats.errors")}</h2>
         <p className="muted" style={{ marginBottom: 12 }}>{t(d.alerts_on ? "studio.stats.alertsOn" : "studio.stats.alertsOff")}</p>

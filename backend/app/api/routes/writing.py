@@ -15,9 +15,9 @@ from app.core.deps import ai_rate_limit, get_current_user
 from app.db import get_db
 from app.models import GrammarIssue, User, WritingAnswer
 from app.seed import writing as content
-from app.schemas import HighlightsIn
+from app.schemas import HelpfulIn, HighlightsIn
 from app.services.bands import round_half, writing_criterion
-from app.services.evaluation import SCORING_SEED, lexical_cap, real_corrections, real_issues
+from app.services.evaluation import SCORING_SEED, compare_answers, lexical_cap, real_corrections, real_issues
 from app.services.highlights import clean_highlights
 from app.seed import papers
 from app.services.plans import check_quota, is_premium
@@ -32,6 +32,7 @@ class WritingIn(BaseModel):
     mode: Literal["practice", "exam"] = "practice"
     seconds: int = Field(0, ge=0, le=6 * 3600)
     feedback_language: Literal["en", "fa"] = "en"
+    retry_of: int | None = None  # the marked answer this one rewrites
 
 
 def words(text: str) -> int:
@@ -43,7 +44,7 @@ def _out(a: WritingAnswer, full: bool = True) -> dict:
          "seconds": a.seconds, "overall_band": a.overall_band, "bands": a.bands, "created_at": a.created_at}
     if full:
         p = content.BY_ID.get(a.prompt_id)
-        d |= {"text": a.text, "feedback": a.feedback, "highlights": a.highlights or [], "prompt": content.public(p) if p else None}
+        d |= {"text": a.text, "feedback": a.feedback, "highlights": a.highlights or [], "helpful": a.helpful, "prompt": content.public(p) if p else None}
     return d
 
 
@@ -82,6 +83,12 @@ async def evaluate(body: WritingIn, user: User = Depends(ai_rate_limit), db: Ses
     n = words(text)
     if n < 20:
         raise HTTPException(422, detail={"code": "writing_too_short", "message": "Write at least 20 words before asking for marking."})
+    before = None
+    if body.retry_of:
+        prev = _mine(db, user, body.retry_of)
+        if prev.prompt_id != p["id"]:
+            raise HTTPException(422, detail={"code": "retry_mismatch", "message": "That answer is for another task."})
+        before = (prev.id, {"overall": prev.overall_band, **prev.bands}, (prev.feedback or {}).get("corrections", []))
     check_quota(db, user, "writing_evaluation")
     target, level = user.target_band, user.level_cefr
     # the course notes for this task (Writing Task 1 or 2) closest to the question
@@ -116,6 +123,8 @@ async def evaluate(body: WritingIn, user: User = Depends(ai_rate_limit), db: Ses
         "model_answer": out.model_answer, "limitations": out.limitations,
         "prompt_version": prompts.WRITING_PROMPT_VERSION,
     }
+    if before:
+        feedback["compare"] = compare_answers(*before, text, {"overall": overall, **bands})
     a = WritingAnswer(user_id=user.id, prompt_id=p["id"], task=p["task"], mode=body.mode, text=text, word_count=n,
                       seconds=body.seconds, overall_band=overall, bands=bands, feedback=feedback,
                       provider=provider.name, model=used[0] if used else provider.model)
@@ -146,6 +155,12 @@ def _mine(db: Session, user: User, answer_id: int) -> WritingAnswer:
 @router.get("/answers/{answer_id}")
 def get_answer(answer_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     return _out(_mine(db, user, answer_id))
+
+
+@router.put("/answers/{answer_id}/helpful", status_code=status.HTTP_204_NO_CONTENT)
+def rate_feedback(answer_id: int, data: HelpfulIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    _mine(db, user, answer_id).helpful = data.helpful
+    db.commit()
 
 
 @router.put("/answers/{answer_id}/highlights", response_model=list)

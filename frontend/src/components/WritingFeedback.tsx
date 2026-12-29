@@ -1,6 +1,8 @@
 import { ArrowRight, BookA, CheckCircle2, Layers, ListChecks, Shapes, Target } from "lucide-react";
 import { Link } from "react-router-dom";
 import { api } from "../lib/api";
+import { CompareCard } from "./AnswerProgress";
+import { HelpfulAsk } from "./HelpfulAsk";
 import { ModelHighlighter } from "./Highlighter";
 import { UpgradeCard } from "./UpgradeCard";
 import { CefrText, LexicalProfilePanel } from "./LexicalProfile";
@@ -37,6 +39,7 @@ export function WritingFeedback({ a, studentTarget }: { a: WritingAnswer; studen
         </ul>
       </div>
 
+      {f.compare && <CompareCard c={f.compare} task={a.task} />}
       {!f.is_relevant && <div className="alert alert-error">{f.limitations || t("writing.offTopic")}</div>}
       <section className="panel wfb-summary">
         <h3>{t("writing.summary")}</h3>
@@ -96,6 +99,7 @@ export function WritingFeedback({ a, studentTarget }: { a: WritingAnswer; studen
         <ModelHighlighter answerId={a.id} text={f.model_answer} initial={a.highlights ?? []} onSave={api.saveWritingHighlights} />
         <Link className="model-all" to="/app/highlights">{t("hl.viewAll")}<ArrowRight className="flip" aria-hidden="true" /></Link>
       </section>}
+      {studentTarget === undefined && <HelpfulAsk value={a.helpful} save={(v) => api.rateWriting(a.id, v)} />}
     </div>
   );
 }

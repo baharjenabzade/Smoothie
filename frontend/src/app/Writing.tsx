@@ -5,6 +5,7 @@ import { ConfirmDialog, EmptyState, ErrorState, PageHeader, PageSkeleton } from 
 import { fmtClock } from "../components/Waveform";
 import { WritingChart } from "../components/WritingChart";
 import { NoteList } from "../components/TeacherNotes";
+import { RetryBrief } from "../components/AnswerProgress";
 import { WritingFeedback } from "../components/WritingFeedback";
 import { api, ApiError } from "../lib/api";
 import { StickyNotes } from "../components/StickyNotes";
@@ -41,8 +42,9 @@ export function TaskPrompt({ p }: { p: WritingPrompt }) {
 /* ---------------------------------------------------------------- list */
 export default function Writing() {
   const { promptId, answerId } = useParams();
+  const retry = Number(useSearchParams()[0].get("retry")) || null;
   if (answerId) return <AnswerView id={Number(answerId)} />;
-  if (promptId) return <Writer id={promptId} />;
+  if (promptId) return <Writer key={`${promptId}:${retry}`} id={promptId} retry={retry} />;
   return <WritingHome />;
 }
 
@@ -130,15 +132,17 @@ function WritingHome() {
 }
 
 /* ---------------------------------------------------------------- writer */
-function Writer({ id }: { id: string }) {
+/** `retry`: the marked answer being rewritten; the editor starts with its text. */
+function Writer({ id, retry }: { id: string; retry: number | null }) {
   const { t, fmt, lang, errorText } = useI18n();
   const nav = useNavigate();
   const [sp] = useSearchParams();
-  const exam = sp.get("mode") === "exam";
+  const exam = !retry && sp.get("mode") === "exam";
+  const prev = useQuery(() => (retry ? api.writingAnswer(retry) : Promise.resolve(null)), [retry]);
   const prompts = useQuery(() => api.writingPrompts(), []);
   const p = prompts.data?.items.find((x) => x.id === id);
   useDocumentTitle(p ? t("writing.taskN", { n: p.task }) : t("nav.writing"));
-  const draftKey = useOwnKey()(`smoothie:wdraft:${id}`);
+  const draftKey = useOwnKey()(`smoothie:wdraft:${id}${retry ? `:${retry}` : ""}`);
   const [text, setText] = useState(() => { try { return exam ? "" : localStorage.getItem(draftKey) ?? ""; } catch { return ""; } });
   const [elapsed, setElapsed] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -148,6 +152,8 @@ function Writer({ id }: { id: string }) {
 
   useEffect(() => { const h = setInterval(() => setElapsed((e) => e + 1), 1000); return () => clearInterval(h); }, []);
   useEffect(() => { if (!exam) try { localStorage.setItem(draftKey, text); } catch { /* storage off */ } }, [text, exam, draftKey]);
+  useEffect(() => { if (prev.data?.text) setText((x) => x || prev.data!.text!); }, [prev.data]);
+  const same = !!prev.data && text.trim() === prev.data.text?.trim();  // marking it again would only use up a try
   const limit = (p?.minutes ?? 40) * 60;
   const left = Math.max(0, limit - elapsed);
 
@@ -157,7 +163,7 @@ function Writer({ id }: { id: string }) {
     setErr(null);
     setBusy(true);
     try {
-      const a = await api.evaluateWriting({ prompt_id: p.id, text, mode: exam ? "exam" : "practice", seconds: elapsed, feedback_language: lang });
+      const a = await api.evaluateWriting({ prompt_id: p.id, text, mode: exam ? "exam" : "practice", seconds: elapsed, feedback_language: lang, retry_of: retry });
       sent.current = true;
       try { localStorage.removeItem(draftKey); } catch { /* storage off */ }
       nav(`/app/writing/answers/${a.id}`, { replace: true });
@@ -173,8 +179,8 @@ function Writer({ id }: { id: string }) {
   useEffect(() => { if (exam && p && left === 0 && !sent.current && words(text) >= 20) submit(); }, [left]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const list = useMemo(() => (p ? checks(p.task, text, p.min_words) : []), [p, text]);
-  if (prompts.error) return <ErrorState error={prompts.error} onRetry={prompts.reload} />;
-  if (!prompts.data) return <PageSkeleton />;
+  if (prompts.error || prev.error) return <ErrorState error={prompts.error ?? prev.error} onRetry={() => { prompts.reload(); prev.reload(); }} />;
+  if (!prompts.data || (retry && !prev.data)) return <PageSkeleton />;
   if (!p) return <EmptyState icon={<FileText />} title={t("writing.notFound")} action={<Link to="/app/writing" className="btn btn-secondary">{t("nav.writing")}</Link>} />;
   const n = words(text);
 
@@ -189,6 +195,7 @@ function Writer({ id }: { id: string }) {
         </span>
       </div>
 
+      {prev.data && <RetryBrief written prev={prev.data} onCancel={() => nav(`/app/writing/${id}`, { replace: true })} />}
       <div className="writer-grid">
         <section className="panel writer-prompt"><TaskPrompt p={p} /></section>
         <section className="writer-main">
@@ -196,10 +203,11 @@ function Writer({ id }: { id: string }) {
             onChange={(e) => setText(e.target.value)} aria-label={t("writing.yourAnswer")} placeholder={t("writing.placeholder")} />
           <div className="writer-foot">
             <span className={n >= p.min_words ? "writer-count is-ok" : "writer-count"}>{t("writing.words", { n })} / {p.min_words}</span>
-            <button type="button" className="btn btn-primary" disabled={busy || n < 20} onClick={() => (n < p.min_words ? setConfirm(true) : submit())}>
+            <button type="button" className="btn btn-primary" disabled={busy || n < 20 || same} onClick={() => (n < p.min_words ? setConfirm(true) : submit())}>
               {busy && <span className="spinner" aria-hidden="true" />}{busy ? t("writing.marking") : t("writing.submit")}
             </button>
           </div>
+          {same && <p className="subtle">{t("rewrite.unchanged")}</p>}
           {err !== null && <div className="alert alert-error" role="alert"><CircleAlert aria-hidden="true" /><span>{err instanceof ApiError && err.code === "quota_reached" ? t("writing.quota") : errorText(err)}</span></div>}
         </section>
 
@@ -253,7 +261,10 @@ function AnswerView({ id }: { id: number }) {
       <Link to="/app/writing" className="btn btn-quiet btn-sm" style={{ marginBottom: 12, marginInlineStart: -12 }}><ArrowLeft className="flip" aria-hidden="true" />{t("nav.writing")}</Link>
       <PageHeader title={t("writing.result")}
         sub={`${t("writing.taskN", { n: a.task })} · ${t(a.mode === "exam" ? "writing.exam" : "writing.practice")} · ${t("writing.words", { n: a.word_count })} · ${fmtClock(a.seconds, fmt.num)}`}
-        actions={a.prompt && <Link className="btn btn-secondary" to={`/app/writing/${a.prompt_id}?mode=practice`}><PenLine aria-hidden="true" />{t("writing.again")}</Link>} />
+        actions={<>
+          {a.prompt && <Link className="btn btn-primary" to={`/app/writing/${a.prompt_id}?mode=practice&retry=${a.id}`}><PenLine aria-hidden="true" />{t("rewrite.start")}</Link>}
+          <Link className="btn btn-secondary" to="/app/writing">{t("writing.again")}</Link>
+        </>} />
       {a.prompt && <details className="panel wresult-prompt"><summary>{t("writing.theTask")}</summary><TaskPrompt p={a.prompt} /></details>}
       <NoteList notes={(notes.data ?? []).filter((n) => n.kind === "writing" && n.item_id === a.id)} />
       <WritingFeedback a={a} />

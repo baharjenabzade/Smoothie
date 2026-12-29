@@ -3,8 +3,8 @@ from datetime import datetime, timezone
 from typing import Literal
 
 from fastapi import APIRouter, Depends
-from pydantic import BaseModel, Field, field_validator
-from sqlalchemy import select
+from pydantic import BaseModel, Field, model_validator
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.api.routes import mock, simulator, writing
@@ -62,7 +62,7 @@ def _notes(db: Session, uid: int) -> list[dict]:
         elif kind == "test":
             title = BY_SLUG.get(work.test_slug, {}).get("title", work.test_slug)
         out.append({"id": n.id, "kind": kind, "item_id": item_id, "page_id": page_id, "title": title, "link": link,
-                    "text": n.text, "teacher": teachers.get(n.teacher_id, ""), "created_at": _utc(n.created_at)})
+                    "text": n.text, "band": n.band, "teacher": teachers.get(n.teacher_id, ""), "created_at": _utc(n.created_at)})
     return out
 
 
@@ -123,20 +123,23 @@ def work(uid: int, kind: Literal["speaking", "writing", "mock", "test"], item_id
 class NoteIn(BaseModel):
     kind: Kind = "general"
     item_id: int | None = None
-    text: str = Field(min_length=1, max_length=4000)
+    text: str = Field("", max_length=4000)
+    band: float | None = Field(None, ge=1, le=9, multiple_of=0.5)  # the teacher's own band for this answer
 
-    @field_validator("text")
-    @classmethod
-    def _clean(cls, v: str) -> str:
-        if not v.strip():
+    @model_validator(mode="after")
+    def _clean(self):
+        self.text = self.text.strip()
+        if self.band is not None and self.kind not in ("speaking", "writing"):
+            raise ValueError("Only speaking and writing answers take a band.")
+        if not self.text and self.band is None:
             raise ValueError("Write a comment first.")
-        return v.strip()
+        return self
 
 
 @router.post("/studio/members/{uid}/notes", status_code=201)
 def add_note(uid: int, data: NoteIn, teacher: User = A, db: Session = Depends(get_db)):
     _student(db, uid)
-    n = TeacherNote(user_id=uid, teacher_id=teacher.id, text=data.text)
+    n = TeacherNote(user_id=uid, teacher_id=teacher.id, text=data.text, band=data.band)
     if data.kind != "general":
         item = db.get(MODEL[data.kind], data.item_id) if data.item_id else None
         if not item or _owner_id(item) != uid:
@@ -149,6 +152,22 @@ def add_note(uid: int, data: NoteIn, teacher: User = A, db: Session = Depends(ge
     notify(db, uid, "teacher_note", actor_id=teacher.id, data={"name": teacher.name, "work": data.kind},
            link=out["link"] or "/app/insights#teacher")
     db.commit()
+    return out
+
+
+@router.get("/studio/marking")
+def marking(_: User = A, db: Session = Depends(get_db)):
+    """How the AI's marks hold up: against the teacher's own bands, and with the learners who read the feedback."""
+    out = {}
+    for kind, model in (("speaking", Answer), ("writing", WritingAnswer)):
+        col = getattr(TeacherNote, COLUMN[kind])
+        # the newest band counts when the teacher marked the same answer twice
+        rows = db.execute(select(col, TeacherNote.band, model.overall_band).join(model, model.id == col)
+                          .where(TeacherNote.band.is_not(None)).order_by(TeacherNote.id)).all()
+        gaps = list({item: ai - own for item, own, ai in rows}.values())
+        votes = dict(db.execute(select(model.helpful, func.count()).where(model.helpful.is_not(None)).group_by(model.helpful)).all())
+        out[kind] = {"compared": len(gaps), "gap": round(sum(gaps) / len(gaps), 2) if gaps else None,
+                     "helpful": votes.get(True, 0), "not_helpful": votes.get(False, 0)}
     return out
 
 

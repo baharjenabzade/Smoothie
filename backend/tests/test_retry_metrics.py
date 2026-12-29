@@ -1,5 +1,5 @@
 """Answering the same question again (compared with the first attempt) and measured speaking numbers."""
-from app.services.metrics import count_fillers, speaking_metrics
+from app.services.metrics import count_fillers, measured_note, speaking_metrics
 from tests.conftest import register
 from tests.test_api import ANSWER, first_question
 from tests.test_features import wav
@@ -40,7 +40,7 @@ def test_retry_must_be_same_question_and_own_answer(client):
     assert r.status_code == 404
 
 
-def test_voice_answer_stores_speaking_metrics(authed):
+def test_voice_answer_stores_speaking_metrics(authed, provider):
     q = first_question(authed)
     r = authed.post("/api/practice/voice-answers",
                     data={"question_id": q["id"], "duration_seconds": "12", "pauses": "3", "long_pauses": "1"},
@@ -48,6 +48,7 @@ def test_voice_answer_stores_speaking_metrics(authed):
     assert r.status_code == 201
     m = r.json()["metrics"]  # fake transcript: "Um I grew up near the sea" -> 6 words, 1 filler
     assert m == {"words": 6, "fillers": 1, "duration_seconds": 12.0, "wpm": 30, "pauses": 3, "long_pauses": 1}
+    assert "12 seconds long; 3 silences" in provider.calls[-1]["prompt"]  # the examiner gets the measured facts
 
 
 def test_filler_counting():
@@ -55,6 +56,11 @@ def test_filler_counting():
     assert count_fillers("I like my hometown.") == 0
     assert speaking_metrics("", 10, 0, 0) is None
     assert "wpm" not in speaking_metrics("one two three", 1, None, None)  # nonsense duration ignored
+
+
+def test_measured_note_leaves_out_nonsense():
+    assert measured_note(None, 3, 1) == "" and measured_note(9999, 3, 1) == ""
+    assert "silences" not in measured_note(20, 1, 5)  # more long pauses than pauses
 
 
 def test_drill_uses_own_mistakes(authed):

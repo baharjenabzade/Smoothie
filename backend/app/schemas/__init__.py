@@ -187,6 +187,7 @@ class AnswerOut(ORM):
     highlights: list = []
     retry_of_id: int | None = None
     metrics: dict | None = None
+    helpful: bool | None = None
     provider: str
     model: str
     prompt_version: str
@@ -195,6 +196,10 @@ class AnswerOut(ORM):
 
 
 HighlightKind = Literal["collocation", "grammar", "linking", "idiom"]
+
+
+class HelpfulIn(BaseModel):
+    helpful: bool | None  # null takes the vote back
 
 
 class HighlightIn(BaseModel):

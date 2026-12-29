@@ -1493,6 +1493,12 @@ label.period:hover { background: rgb(255 255 255 / 0.86); }
   border: 1px solid color-mix(in oklab, var(--violet) 40%, var(--line)); background: color-mix(in oklab, var(--violet) 7%, var(--surface)); }
 .tnote-top { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }
 .tnote-top svg { width: 17px; height: 17px; }
+.tnote-band { margin: 0; }
+.tnote-pick { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3); }
+.tnote-pick .select { width: auto; min-width: 7rem; }
+.helpful { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3); }
+.helpful [aria-pressed="true"] { border-color: var(--violet); background: color-mix(in oklab, var(--violet) 14%, var(--surface)); }
+.writer .retry-brief { margin: 0 0 var(--s-4); }
 .tnote-text { white-space: pre-line; overflow-wrap: anywhere; max-width: 72ch; }
 .stats-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .stats-table th, .stats-table td { padding: var(--s-3) var(--s-4); text-align: start; border-bottom: 1px solid var(--line); }

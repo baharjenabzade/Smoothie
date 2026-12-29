@@ -17,6 +17,17 @@ def count_fillers(transcript: str) -> int:
     return len(_HESITATION.findall(t)) + len(_PHRASES.findall(t)) + len(_LIKE.findall(t))
 
 
+def measured_note(duration_seconds: float | None, pauses: int | None, long_pauses: int | None) -> str:
+    """What the browser measured, for the examiner's prompt: hearing alone, the model guesses at length and silence."""
+    if not duration_seconds or not 3 <= duration_seconds <= 600:
+        return ""
+    facts = [f"{round(duration_seconds)} seconds long"]
+    if pauses is not None and long_pauses is not None and 0 <= long_pauses <= pauses <= 500:
+        facts.append(f"{pauses} silences of 0.7 seconds or more between words, {long_pauses} of them 2 seconds or longer")
+    return ("\n\nMeasured from the recording: " + "; ".join(facts) + ". Use this with your transcript to judge speaking rate and "
+            "hesitation in Fluency and Coherence. If it clearly contradicts what you hear, trust the audio.")
+
+
 def speaking_metrics(transcript: str, duration_seconds: float | None, pauses: int | None,
                      long_pauses: int | None) -> dict | None:
     # hesitation sounds are not words: counting them would reward "um"s with a higher speaking rate

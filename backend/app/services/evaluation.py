@@ -59,13 +59,14 @@ async def run_evaluation(provider: LLMProvider, *, question: Question, text: str
 
 async def run_voice_evaluation(provider: LLMProvider, *, question: Question, audio: bytes, mime: str,
                                target_band: float, feedback_language: str,
-                               references: list[dict] | None = None, level: str | None = None) -> VoiceEvaluationOutput:
+                               references: list[dict] | None = None, level: str | None = None,
+                               measured: str = "") -> VoiceEvaluationOutput:
     return await provider.generate(
         system=prompts.VOICE_EVALUATION_SYSTEM,
         prompt=prompts.voice_evaluation_prompt(
             part=question.part, question=question.text, cue_points=question.cue_points or [],
             target_band=target_band, feedback_language=feedback_language, references=references,
-        ) + prompts.level_note(level),
+        ) + measured + prompts.level_note(level),
         schema=VoiceEvaluationOutput,
         temperature=0, seed=SCORING_SEED,  # same answer, same bands
         audio=(audio, mime),
@@ -119,17 +120,14 @@ def _said(s: str) -> str:
     return " ".join(w for w in _norm(s).split() if w not in {"um", "uh", "er", "erm", "hmm"})
 
 
-def compare_answers(prev: Answer, new_text: str, bands: dict[str, float]) -> dict:
+def compare_answers(previous_id: int, before: dict, corrections: list[dict], new_text: str, after: dict[str, float]) -> dict:
     """How a second attempt went against the first: band changes per criterion, and for each correction
     the first attempt received, whether the learner applied it ("fixed"), said the same thing again
     ("repeated") or said it another way ("rephrased")."""
     text = f" {_norm(new_text)} "
-    keys = ["overall", "fluency_coherence", "lexical_resource", "grammar"]
-    if bands.get("pronunciation") is not None and prev.pronunciation is not None:
-        keys.append("pronunciation")
-    before = {k: getattr(prev, "overall_band" if k == "overall" else k) for k in keys}
+    keys = [k for k in after if before.get(k) is not None]  # a typed answer has no pronunciation band
     items = []
-    for c in (prev.feedback or {}).get("corrections", [])[:12]:
+    for c in corrections[:12]:
         orig, corr = _norm(c.get("original", "")), _norm(c.get("corrected", ""))
         if not orig or orig == corr:
             continue
@@ -137,9 +135,9 @@ def compare_answers(prev: Answer, new_text: str, bands: dict[str, float]) -> dic
                   "repeated" if f" {orig} " in text else "rephrased")
         items.append({"original": c.get("original", ""), "corrected": c.get("corrected", ""), "status": status})
     return {
-        "previous_id": prev.id,
-        "before": before,
-        "after": {k: bands[k] for k in keys},
+        "previous_id": previous_id,
+        "before": {k: before[k] for k in keys},
+        "after": {k: after[k] for k in keys},
         "corrections": items,
         "fixed": sum(1 for i in items if i["status"] == "fixed"),
         "repeated": sum(1 for i in items if i["status"] == "repeated"),
@@ -155,7 +153,8 @@ def save_answer(db: Session, *, user: User, question: Question, session: Practic
     text = out.transcript if voice else text
     feedback, bands = build_feedback(out, feedback_language, text)
     if retry_of is not None:
-        feedback["compare"] = compare_answers(retry_of, text, bands)
+        before = {"overall": retry_of.overall_band, **{k: getattr(retry_of, k) for k in (*TEXT_CRITERIA, "pronunciation")}}
+        feedback["compare"] = compare_answers(retry_of.id, before, (retry_of.feedback or {}).get("corrections", []), text, bands)
     references = [r for r in references or [] if r.get("kind") != "teacher_evaluation"]  # other learners' tests stay private
     if references:  # transparency: which library documents informed this feedback
         feedback["references"] = [{"title": r["title"], "source": r.get("source", "")} for r in references]

@@ -1,7 +1,7 @@
 import { ArrowRight, Check, Layers, Repeat2, RotateCcw, Shuffle, X } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useI18n, type Key } from "../lib/i18n";
-import type { AnswerCompare, AnswerOut, CompareKey, SpeakingMetrics } from "../lib/types";
+import type { AnswerCompare, Correction, SpeakingMetrics } from "../lib/types";
 
 /*
  * Pieces that turn feedback into progress:
@@ -10,33 +10,32 @@ import type { AnswerCompare, AnswerOut, CompareKey, SpeakingMetrics } from "../l
  * - SpeakingStats: measured numbers for a recorded answer (pace, fillers, pauses, length).
  */
 
-const ORDER: CompareKey[] = ["overall", "fluency_coherence", "lexical_resource", "grammar", "pronunciation"];
+const ORDER = ["overall", "task_response", "coherence_cohesion", "fluency_coherence", "lexical_resource", "grammar", "pronunciation"] as const;
 
-function crit(t: (k: Key) => string, k: CompareKey) {
-  return k === "overall" ? t("compare.overall") : t(`crit.short.${k === "pronunciation" ? "pronunciation" : k}` as Key);
-}
-
-export function RetryBrief({ prev, onCancel }: { prev: AnswerOut; onCancel: () => void }) {
+/** `written`: an essay being rewritten, with every correction listed, not a spoken answer. */
+export function RetryBrief({ prev, onCancel, written = false }: {
+  prev: { overall_band: number; feedback?: { corrections: Correction[]; priorities: string[] } }; onCancel: () => void; written?: boolean;
+}) {
   const { t, fmt } = useI18n();
-  const f = prev.feedback;
-  const fixes = f.corrections.slice(0, 3);
+  const f = prev.feedback ?? { corrections: [], priorities: [] };
+  const fixes = written ? f.corrections : f.corrections.slice(0, 3);
   const focus = f.priorities.slice(0, fixes.length ? 2 : 3);
   return (
     <section className="retry-brief" aria-labelledby="retry-h">
       <div className="retry-top">
         <span className="retry-icon" aria-hidden="true"><Repeat2 /></span>
         <div>
-          <h3 id="retry-h">{t("retry.title")}</h3>
-          <p className="subtle">{t("retry.sub", { band: fmt.band(prev.overall_band) })}</p>
+          <h3 id="retry-h">{t(written ? "rewrite.title" : "retry.title")}</h3>
+          <p className="subtle">{t(written ? "rewrite.sub" : "retry.sub", { band: fmt.band(prev.overall_band) })}</p>
         </div>
-        <button type="button" className="btn btn-quiet btn-icon btn-sm" onClick={onCancel} aria-label={t("retry.cancel")}><X /></button>
+        <button type="button" className="btn btn-quiet btn-icon btn-sm" onClick={onCancel} aria-label={t(written ? "rewrite.cancel" : "retry.cancel")}><X /></button>
       </div>
       {focus.length > 0 && (
         <ul className="retry-focus">{focus.map((p, i) => <li key={i}>{p}</li>)}</ul>
       )}
       {fixes.length > 0 && (
         <div className="retry-fixes">
-          <span className="retry-k">{t("retry.sayInstead")}</span>
+          <span className="retry-k">{t(written ? "rewrite.writeInstead" : "retry.sayInstead")}</span>
           {fixes.map((c, i) => (
             <p key={i} className="en"><del>{c.original}</del><ArrowRight className="flip" aria-hidden="true" /><ins>{c.corrected}</ins></p>
           ))}
@@ -52,7 +51,8 @@ function DeltaChip({ d }: { d: number }) {
   return <span className={`cmp-d ${d > 0 ? "is-up" : "is-down"}`}>{d > 0 ? "+" : "−"}{fmt.band(Math.abs(d))}</span>;
 }
 
-export function CompareCard({ c }: { c: AnswerCompare }) {
+/** `task`: set for an essay, whose criteria have their own names. */
+export function CompareCard({ c, task }: { c: AnswerCompare; task?: 1 | 2 }) {
   const { t, fmt } = useI18n();
   const keys = ORDER.filter((k) => c.before[k] !== undefined && c.after[k] !== undefined);
   const overallD = (c.after.overall ?? 0) - (c.before.overall ?? 0);
@@ -69,7 +69,7 @@ export function CompareCard({ c }: { c: AnswerCompare }) {
           const b = c.before[k]!, a = c.after[k]!;
           return (
             <li key={k} className={k === "overall" ? "is-overall" : ""} style={{ ["--i" as string]: i }}>
-              <span className="cmp-name">{crit(t, k)}</span>
+              <span className="cmp-name">{k === "overall" ? t("compare.overall") : t((!task ? `crit.short.${k}` : k === "task_response" ? `wcrit.${k}.${task}` : `wcrit.${k}`) as Key)}</span>
               <span className="cmp-vals num">
                 <span className="was">{fmt.band(b)}</span>
                 <ArrowRight className="flip" aria-hidden="true" />
@@ -90,7 +90,7 @@ export function CompareCard({ c }: { c: AnswerCompare }) {
                   {x.status === "fixed" ? <Check /> : x.status === "repeated" ? <RotateCcw /> : <Shuffle />}
                 </span>
                 <span className="en">{x.status === "fixed" ? x.corrected : x.original}</span>
-                <span className="cmp-tag">{t(`compare.status.${x.status}` as Key)}</span>
+                <span className="cmp-tag">{t(task && x.status === "rephrased" ? "compare.status.changed" : `compare.status.${x.status}` as Key)}</span>
               </li>
             ))}
           </ul>

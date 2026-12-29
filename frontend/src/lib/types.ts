@@ -95,10 +95,11 @@ export interface BandCheck {
 }
 
 export type CompareKey = "overall" | "fluency_coherence" | "lexical_resource" | "grammar" | "pronunciation";
+/** Bands by name: Speaking and Writing have different criteria. */
 export interface AnswerCompare {
   previous_id: number;
-  before: Partial<Record<CompareKey, number>>;
-  after: Partial<Record<CompareKey, number>>;
+  before: Partial<Record<CompareKey | WritingCriterion, number>>;
+  after: Partial<Record<CompareKey | WritingCriterion, number>>;
   corrections: { original: string; corrected: string; status: "fixed" | "repeated" | "rephrased" }[];
   fixed: number;
   repeated: number;
@@ -117,6 +118,7 @@ export interface HighlightedAnswer {
 export interface AnswerOut {
   id: number;
   session_id: number;
+  helpful?: boolean | null;
   question: QuestionOut;
   text: string;
   input_mode: string;
@@ -469,11 +471,13 @@ export interface WritingFeedback {
   paragraph_notes: { paragraph: number; comment: string }[];
   vocabulary_upgrades: VocabUpgrade[];
   lexical_profile?: LexicalProfile;
+  compare?: AnswerCompare;
   model_answer: string; limitations: string;
 }
 export interface WritingAnswer {
   id: number; prompt_id: string; task: 1 | 2; mode: "practice" | "exam"; word_count: number; seconds: number;
   overall_band: number; bands: Record<WritingCriterion, number>; created_at: string;
+  helpful?: boolean | null;
   text?: string; feedback?: WritingFeedback; prompt?: WritingPrompt | null; highlights?: Highlight[];
 }
 export interface WritingHighlighted {
@@ -491,7 +495,9 @@ export interface TeacherNote {
   id: number; kind: "general" | "speaking" | "writing" | "mock" | "test"; item_id: number | null;
   page_id: number | null;  // the page it shows on: for Speaking the session, otherwise the same as item_id
   title: string; link: string; text: string; teacher: string; created_at: string;
+  band: number | null;  // the teacher's own overall band for a speaking or writing answer
 }
+export interface MarkingCheck { compared: number; gap: number | null; helpful: number; not_helpful: number }
 /** The learner's own note on a page; `page` is that page's path, `quote` the passage it points to
  * ("" for the whole page) and `nth` which copy of those words. */
 export interface StickyNote { id: number; page: string; title: string; quote: string; nth: number; text: string; color: "peach" | "coral" | "violet"; created_at: string }

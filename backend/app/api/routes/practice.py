@@ -13,11 +13,11 @@ from app.api.routes.sticky import drop_notes
 from app.core.deps import ai_rate_limit, get_current_user
 from app.db import get_db
 from app.models import Answer, CoachReport, PracticeSession, Question, Story, TopicGroup, User
-from app.schemas import AnswerIn, AnswerOut, HighlightedAnswer, HighlightsIn, ModelAnswerIn, SessionDetail, SessionPage
+from app.schemas import AnswerIn, AnswerOut, HelpfulIn, HighlightedAnswer, HighlightsIn, ModelAnswerIn, SessionDetail, SessionPage
 from app.services import insights as insight_svc
 from app.core.config import get_settings
 from app.services.evaluation import find_references, run_evaluation, run_voice_evaluation, save_answer, teacher_examples
-from app.services.metrics import speaking_metrics
+from app.services.metrics import measured_note, speaking_metrics
 from app.services.highlights import clean_highlights
 from app.services.plans import check_quota, record_usage
 from app.services.sample_answers import write_checked
@@ -132,10 +132,11 @@ async def submit_voice_answer(
     db.commit()
 
     out = await run_voice_evaluation(provider, question=question, audio=data, mime=mime, target_band=target,
-                                     feedback_language=lang, references=refs, level=level)
+                                     feedback_language=lang, references=refs, level=level,
+                                     measured=measured_note(duration_seconds, pauses, long_pauses))
     return save_answer(db, user=user, question=question, session=session, group_id=group_id, story_id=story_id,
                        text="", out=out, feedback_language=lang, provider=provider,
-                       prompt_version=prompts.EVALUATION_PROMPT_VERSION + "-voice2", references=refs, retry_of=prev,
+                       prompt_version=prompts.EVALUATION_PROMPT_VERSION + "-voice3", references=refs, retry_of=prev,
                        metrics=speaking_metrics(out.transcript, duration_seconds, pauses, long_pauses))
 
 
@@ -177,6 +178,15 @@ async def model_answer_at_band(answer_id: int, data: ModelAnswerIn, user: User =
     db.commit()
     db.refresh(a)
     return a
+
+
+@router.put("/answers/{answer_id}/helpful", status_code=status.HTTP_204_NO_CONTENT)
+def rate_feedback(answer_id: int, data: HelpfulIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    a = db.get(Answer, answer_id)
+    if not a or a.session.user_id != user.id:
+        raise _not_found("Answer")
+    a.helpful = data.helpful
+    db.commit()
 
 
 @router.put("/answers/{answer_id}/highlights", response_model=list)

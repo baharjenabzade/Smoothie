@@ -5,7 +5,7 @@ import type {
   CefrLevel, CuratedWord, Deck, Suggestion, Highlight, HighlightedAnswer, PublicReview, ReviewsOut, ImportResult, RagHit, StudioContent, StudioDoc, StudioOverview, StudioQuestion,
   AdaptResult, AnswerOut, Billing, Checkout, Club, ClubDetail, ClubPost, Cluster, ContentDetail, ContentSummary, Dashboard,
   DictResult, GenerateResult, CoachState, Group, Insights, MissionsOverview, PartnersOut, PublicUser, QuestionDetail,
-  SimMark, SimResult, SimTest, SimPaper, WritingAnswer, WritingHighlighted, WritingPrompt,
+  MarkingCheck, SimMark, SimResult, SimTest, SimPaper, WritingAnswer, WritingHighlighted, WritingPrompt,
   QuestionOut, RoomDetail, RoomMessage, RoomSummary, SessionDetail, SessionSummary, Story, StoryDetail, User, VocabItem, VocabPage, QuizAnswerResult, QuizStart, VocabQuizOverview, LevelQuestion, LevelResult, OnboardingIn, StudioMember, SiteStats, StudentProfile, StudentWork, TeacherNote } from "./types";
 
 export class ApiError extends Error {
@@ -130,7 +130,10 @@ export const api = {
   sendNews: (b: { title: string; body: string; link: string }) => post<{ sent: number }>("/studio/news", b),
   student: (uid: number) => get<StudentProfile>(`/studio/members/${uid}/profile`),
   studentWork: (uid: number, kind: string, id: number) => get<StudentWork>(`/studio/members/${uid}/work/${kind}/${id}`),
-  addNote: (uid: number, b: { kind: TeacherNote["kind"]; item_id?: number; text: string }) => post<TeacherNote>(`/studio/members/${uid}/notes`, b),
+  addNote: (uid: number, b: { kind: TeacherNote["kind"]; item_id?: number; text: string; band?: number | null }) => post<TeacherNote>(`/studio/members/${uid}/notes`, b),
+  marking: () => get<Record<"speaking" | "writing", MarkingCheck>>("/studio/marking"),
+  rateFeedback: (id: number, helpful: boolean | null) => put<void>(`/answers/${id}/helpful`, { helpful }),
+  rateWriting: (id: number, helpful: boolean | null) => put<void>(`/writing/answers/${id}/helpful`, { helpful }),
   deleteNote: (id: number) => del(`/studio/notes/${id}`),
   sticky: (page?: string) => get<StickyNote[]>("/notes", { page }),
   addSticky: (b: Pick<StickyNote, "page" | "title" | "quote" | "nth" | "text" | "color">) => post<StickyNote>("/notes", b),
@@ -185,7 +188,7 @@ export const api = {
   // v2: voice answers, dictionary, library, plans, missions, community
   submitVoiceAnswer: (f: FormData) => form<AnswerOut>("/practice/voice-answers", f),
   writingPrompts: () => get<{ items: WritingPrompt[] }>("/writing/prompts"),
-  evaluateWriting: (body: { prompt_id: string; text: string; mode: "practice" | "exam"; seconds: number; feedback_language: string }) =>
+  evaluateWriting: (body: { prompt_id: string; text: string; mode: "practice" | "exam"; seconds: number; feedback_language: string; retry_of?: number | null }) =>
     post<WritingAnswer>("/writing/evaluate", body),
   writingAnswers: () => get<{ items: WritingAnswer[] }>("/writing/answers"),
   writingAnswer: (id: number) => get<WritingAnswer>(`/writing/answers/${id}`),

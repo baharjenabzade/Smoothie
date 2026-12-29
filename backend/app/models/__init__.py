@@ -2,7 +2,7 @@
 from datetime import date, datetime, timezone
 
 from sqlalchemy import (
-    JSON,
+    Boolean, JSON,
     Column,
     Date,
     DateTime,
@@ -183,6 +183,7 @@ class Answer(Base):
     # "answer again": the earlier answer to the same question this one improves on
     retry_of_id: Mapped[int | None] = mapped_column(
         ForeignKey("answers.id", ondelete="SET NULL"), nullable=True, index=True)
+    helpful: Mapped[bool | None] = mapped_column(Boolean, nullable=True)  # the learner's answer to "Was this feedback helpful?"
     # measured speaking numbers for voice answers: duration, words per minute, pauses, fillers
     metrics: Mapped[dict | None] = mapped_column(JSON, nullable=True)
 
@@ -655,6 +656,7 @@ class WritingAnswer(Base):
     feedback: Mapped[dict] = mapped_column(JSON, default=dict)
     # learner's own highlights on the model answer: [{start, end, kind}] as character offsets
     highlights: Mapped[list] = mapped_column(JSON, default=list, server_default="[]")
+    helpful: Mapped[bool | None] = mapped_column(Boolean, nullable=True)  # the learner's answer to "Was this feedback helpful?"
     provider: Mapped[str] = mapped_column(String(40), default="")
     model: Mapped[str] = mapped_column(String(80), default="")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
@@ -742,6 +744,7 @@ class TeacherNote(Base):
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)  # the student
     teacher_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     text: Mapped[str] = mapped_column(Text)
+    band: Mapped[float | None] = mapped_column(Float, nullable=True)  # the teacher's own overall band, next to the AI's
     # at most one of these is set
     answer_id: Mapped[int | None] = mapped_column(ForeignKey("answers.id", ondelete="CASCADE"), index=True, nullable=True)
     writing_answer_id: Mapped[int | None] = mapped_column(ForeignKey("writing_answers.id", ondelete="CASCADE"), index=True, nullable=True)

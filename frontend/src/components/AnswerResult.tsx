@@ -8,6 +8,7 @@ import type { AnswerOut } from "../lib/types";
 import { useToast } from "./ui";
 import { CriteriaBoard } from "./CriteriaBoard";
 import { AutoCardsNote, CompareCard, SpeakingStats } from "./AnswerProgress";
+import { HelpfulAsk } from "./HelpfulAsk";
 import { ModelHighlighter } from "./Highlighter";
 import { LexicalProfilePanel } from "./LexicalProfile";
 import { ShadowWithProgress } from "./Shadowing";
@@ -177,6 +178,7 @@ export function AnswerResult({ answer, actions, showAnswer = false, headingLevel
         </section>
       )}
 
+      <HelpfulAsk value={answer.helpful} save={(v) => api.rateFeedback(answer.id, v)} />
       <div className="result-actions">
         {actions}
         {answer.question.part === 2 && (
@@ -186,7 +188,7 @@ export function AnswerResult({ answer, actions, showAnswer = false, headingLevel
       {(f.references?.length ?? 0) > 0 && (
         <p className="result-meta">{t("result.references", { titles: f.references!.map((r) => r.title).join(", ") })}</p>
       )}
-      <p className="result-meta">{t("result.meta", { date: fmt.dateTime(answer.created_at), model: answer.model })}</p>
+      <p className="result-meta">{t("result.meta", { date: fmt.dateTime(answer.created_at) })}</p>
     </div>
   );
 }

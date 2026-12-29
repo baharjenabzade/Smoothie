@@ -32,7 +32,8 @@ export function NoteList({ notes, about = false, onDelete }: { notes: TeacherNot
             {onDelete && <button type="button" className="btn btn-quiet btn-icon btn-sm" onClick={() => onDelete(n.id)} aria-label={t("teacher.delete")}><Trash2 /></button>}
           </div>
           {about && <p className="subtle">{label(n)}{n.kind !== "test" && n.title && <> · <bdi className="en">{n.title}</bdi></>}</p>}
-          <p className="tnote-text" dir="auto">{n.text}</p>
+          {n.band != null && <p className="tnote-band">{t("teacher.band")}: <b className="num">{fmt.band(n.band)}</b></p>}
+          {n.text && <p className="tnote-text" dir="auto">{n.text}</p>}
           {about && !onDelete && n.link && <Link className="btn btn-secondary btn-sm" to={n.link}>{t("teacher.open")}</Link>}
         </li>
       ))}
@@ -45,9 +46,10 @@ export function NoteList({ notes, about = false, onDelete }: { notes: TeacherNot
 export function NoteEditor({ uid, kind = "general", itemId, notes, onChange, about, quotes = [] }: {
   uid: number; kind?: TeacherNote["kind"]; itemId?: number; notes: TeacherNote[]; onChange: () => void; about?: boolean; quotes?: Quote[];
 }) {
-  const { t, errorText } = useI18n();
+  const { t, fmt, errorText } = useI18n();
   const toast = useToast();
   const id = useId();
+  const [band, setBand] = useState("");  // speaking and writing: the band the teacher would give
   // an unsent comment waits in this browser until it is sent
   const draft = useOwnKey()(`smoothie:note:${uid}:${kind}:${itemId ?? ""}`);
   const [text, setText] = useState(() => { try { return localStorage.getItem(draft) ?? ""; } catch { return ""; } });
@@ -68,7 +70,7 @@ export function NoteEditor({ uid, kind = "general", itemId, notes, onChange, abo
   }
   return (
     <div className="stack" style={{ gap: 12 }}>
-      <form className="stack" style={{ gap: 8 }} onSubmit={(e) => { e.preventDefault(); run(() => api.addNote(uid, { kind, item_id: itemId, text }), "teacher.sent", () => setText("")); }}>
+      <form className="stack" style={{ gap: 8 }} onSubmit={(e) => { e.preventDefault(); run(() => api.addNote(uid, { kind, item_id: itemId, text, band: band ? Number(band) : null }), "teacher.sent", () => { setText(""); setBand(""); }); }}>
         <label htmlFor={id}><b>{t(kind === "general" ? "teacher.writeGeneral" : "teacher.write")}</b></label>
         <textarea ref={box} id={id} className="input tnote-box" dir="auto" rows={5} maxLength={4000} value={text} onChange={(e) => setText(e.target.value)} />
         {quotes.length > 0 && (
@@ -81,7 +83,15 @@ export function NoteEditor({ uid, kind = "general", itemId, notes, onChange, abo
             ))}
           </div>
         )}
-        <button type="submit" className="btn btn-primary btn-sm" style={{ justifySelf: "start", alignSelf: "start" }} disabled={busy || !text.trim()}>{t("teacher.send")}</button>
+        {(kind === "speaking" || kind === "writing") && (
+          <label className="tnote-pick"><span>{t("teacher.bandPick")}</span>
+            <select className="select" value={band} onChange={(e) => setBand(e.target.value)}>
+              <option value="">{t("teacher.bandNone")}</option>
+              {Array.from({ length: 17 }, (_, i) => 9 - i / 2).map((b) => <option key={b} value={b}>{fmt.band(b)}</option>)}
+            </select>
+          </label>
+        )}
+        <button type="submit" className="btn btn-primary btn-sm" style={{ justifySelf: "start", alignSelf: "start" }} disabled={busy || (!text.trim() && !band)}>{t("teacher.send")}</button>
       </form>
       <NoteList notes={all ? notes : notes.slice(0, 3)} about={about} onDelete={setDeleting} />
       {!all && notes.length > 3 && <button type="button" className="btn btn-quiet btn-sm" style={{ justifySelf: "start", alignSelf: "start" }} onClick={() => setAll(true)}>{t("student.showAll", { n: notes.length })}</button>}
