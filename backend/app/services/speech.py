@@ -3,6 +3,7 @@ import asyncio
 import hashlib
 import io
 import logging
+import re
 import threading
 from pathlib import Path
 
@@ -17,6 +18,13 @@ VOICES = {"emma": "bf_emma", "george": "bm_george", "isabella": "bf_isabella", "
 KEEP = 3000        # newest clips kept on disk, about 30 KB each
 MAX_WAITING = 8    # clips are made one at a time; past this the learner's device reads instead
 
+LEAD_IN = 0.15     # seconds of silence first: speakers and headphones swallow a soft opening sound while they wake up
+
+# The pronunciation library reads these with an S; they are said with a Z. (sounds before it, sounds after it)
+Z_NOT_S = re.compile("(?<=ɹ[ɪᵻ])s(?=[ˈˌ]?ɪliən)"    # resilient, resilience
+                     "|(?<=ɹ[ɪᵻ])s(?=[ˈˌ]?aɪd)"      # reside, resides
+                     "|(?<=dɪ)s(?=[ˈˌ]?(?:ɒ|ɑː)lv)")  # dissolve, dissolved
+
 _lock = threading.Lock()  # the pronunciation library isn't thread-safe
 _engine = None
 _waiting = 0
@@ -26,8 +34,12 @@ def _speed(text: str) -> float:
     return 0.85 if len(text.split()) < 3 else 0.95  # a single word is a pronunciation model: say it slower
 
 
+def corrected(sounds: str) -> str:
+    return Z_NOT_S.sub("z", sounds)
+
+
 def clip_path(text: str, voice: str) -> Path:
-    key = hashlib.sha256(f"kokoro-1.0-mp3|{voice}|{_speed(text)}|{text}".encode()).hexdigest()
+    key = hashlib.sha256(f"kokoro-1.0-mp3-2|{voice}|{_speed(text)}|{text}".encode()).hexdigest()
     return get_settings().upload_dir / "speech" / f"{key}.mp3"
 
 
@@ -55,13 +67,15 @@ def _load():
 
 
 def _make(text: str, voice: str) -> bytes:
+    import numpy as np
     import soundfile
     global _engine
     with _lock:
         if _engine is None:
             _engine = _load()
-        samples, rate = _engine.create(text, voice=VOICES[voice], speed=_speed(text),
-                                       lang="en-us" if voice == "heart" else "en-gb")
+        sounds = corrected(_engine.tokenizer.phonemize(text, "en-us" if voice == "heart" else "en-gb"))
+        samples, rate = _engine.create(sounds, voice=VOICES[voice], speed=_speed(text), is_phonemes=True)
+    samples = np.concatenate([np.zeros(int(LEAD_IN * rate), samples.dtype), samples])
     out = io.BytesIO()
     # 48 kbps: an eighth of the size of a WAV, which took longer to download on a slow connection than to make
     soundfile.write(out, samples, rate, format="MP3", bitrate_mode="CONSTANT", compression_level=0.75)

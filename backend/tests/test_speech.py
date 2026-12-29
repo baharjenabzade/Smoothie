@@ -55,6 +55,14 @@ def test_a_long_queue_is_refused(monkeypatch, tmp_path):
     assert e.value.code == "voice_busy"
 
 
+def test_words_the_library_gets_wrong_are_corrected():
+    for wrong, right in (("ɹɪsˈɪliənt", "ɹɪzˈɪliənt"), ("ɹᵻsˈɪliəns", "ɹᵻzˈɪliəns"), ("ɹɪsˈaɪdz", "ɹɪzˈaɪdz"),
+                         ("dɪsˈɒlv", "dɪzˈɒlv"), ("dɪsˈɑːlvd", "dɪzˈɑːlvd")):
+        assert speech.corrected(wrong) == right
+    for fine in ("sɪsˈɪliən", "dɪsˈaɪd", "ɹɪsˈaɪt", "dˌɪsəlˈuːʃən", "ɹɪsˈɜːtʃ"):  # Sicilian, decide, recite, dissolution, research
+        assert speech.corrected(fine) == fine
+
+
 @pytest.mark.skipif(not (get_settings().voice_dir / "model.onnx").exists(), reason="voice files not downloaded")
 def test_the_real_voice_makes_sound():
     import soundfile
